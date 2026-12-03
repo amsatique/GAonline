@@ -1,0 +1,975 @@
+(function (root) {
+  "use strict";
+
+  const units = [
+    {
+      id: "gundam", team: "fed", name: "Gundam", model: "RX-78-2", role: "The Battle Begins",
+      hp: 11, vp: 5, tl: 2, card: "assets/cards/units/classic/card-001.jpg", portrait: "right",
+      icon: "assets/icons/gundam.png",
+      weapons: [
+        { id: "beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 2, effect: "shieldBreak", critical: "gainStrength", criticalTiming: "afterCombatDamage" },
+        { id: "beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 5, critical: "damage2" }
+      ],
+      command: { id: "white-base-unity", name: "White Base Unity", energy: 1, text: "เลือก Unit ฝ่ายเดียวกันใน Range 3 ที่มี Upgrade ไม่เกิน 1 ชิ้น แล้วเลือกมอบ Upgrade 1 ชิ้น" },
+      ongoing: { name: "Newtype Instincts", text: "หลัง Attack Roll เมื่อ Gundam เป็นฝ่ายโจมตี อาจเลือกทอยลูกเต๋าที่พลาดใหม่ได้ 1 ลูก" }
+    },
+    {
+      id: "guncannon", team: "fed", name: "Guncannon", model: "RX-77-2", role: "Rookie Artillery",
+      hp: 10, vp: 4, tl: 2, card: "assets/cards/units/classic/card-000.jpg", portrait: "right",
+      icon: "assets/icons/guncannon.png",
+      weapons: [
+        { id: "gc-rifle", name: "Beam Rifle", timeline: 2, range: 3, strength: 2, critical: "slow" },
+        { id: "low-recoil-240", name: "240mm Low-Recoil Cannon", timeline: 3, range: 3, strength: 4, critical: "dashRescueTimeline0", criticalTiming: "afterCombatDamage" }
+      ],
+      command: { id: "critical-shot", name: "Critical Shot", energy: 1, text: "ให้ศัตรูในระยะ 3 ติด Fracture" },
+      ongoing: { name: "Federation Courage", text: "เมื่อมีอัปเกรด 2 ชิ้นขึ้นไป ผล 7–8 เป็น Critical" }
+    },
+    {
+      id: "guntank", team: "fed", name: "Guntank", model: "RX-75", role: "Tanks Deploy",
+      hp: 9, vp: 3, tl: 3, card: "assets/cards/units/classic/card-002.jpg", portrait: "right",
+      icon: "assets/icons/guntank.png",
+      weapons: [
+        { id: "bop-missile", name: "Quadruple Bop Missile", timeline: 2, range: 3, strength: 2, effect: "objectiveBonus", critical: "fracture", criticalTiming: "afterCombatDamage" },
+        { id: "low-recoil-120", name: "120mm Low-Recoil Cannon", timeline: 4, range: 4, strength: 4, ignoreLos: true, critical: "slow" }
+      ],
+      command: { id: "saturated-fire", name: "Saturated Fire", energy: 1, text: "ทอย 5 ลูก; ทุก Critical สร้าง Damage 1 แก่ศัตรูทุกตัวในระยะ 4" },
+      ongoing: { name: "Targeted Shot", text: "เมื่อมีอัปเกรด 2 ชิ้นขึ้นไป ได้ Accuracy +1" }
+    },
+    {
+      id: "chars-zaku", team: "zeon", name: "Char’s Zaku II", model: "MS-06S", role: "The Red Rival",
+      hp: 8, vp: 5, tl: 1, card: "assets/cards/units/classic/card-003.jpg", portrait: "right", weaponBadge: "AXE",
+      icon: "assets/icons/chars-zaku.png",
+      weapons: [
+        { id: "char-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 3, critical: "fracture", criticalTiming: "afterCombatDamage" },
+        { id: "char-machine-gun", name: "Machine Gun", timeline: 3, range: 2, strength: 5, critical: "dashTimeline0", criticalTiming: "afterCombatDamage" }
+      ],
+      command: { id: "burst-attack", name: "Burst Attack", energy: 1, text: "โจมตีด้วย Heat Hawk โดยใช้ Timeline 0" },
+      ongoing: { name: "Three Times Faster", text: "เมื่อ Dash สามารถเคลื่อนที่เพิ่มได้อีก 1 ช่อง" },
+      response: { name: "Char Kick", text: "หลัง Dash สร้าง Damage 1 แก่ Unit ศัตรูหรือ Garrison ศัตรูที่อยู่ติดกัน" }
+    },
+    {
+      id: "zaku-line", team: "zeon", name: "Zaku II", model: "MS-06", role: "Line Breaker",
+      hp: 9, vp: 4, tl: 2, card: "assets/cards/units/classic/card-004.jpg", portrait: "right", weaponBadge: "BZK",
+      icon: "assets/icons/zaku-bazooka.png",
+      weapons: [
+        { id: "cracker-grenade", name: "Cracker Grenade", timeline: 2, range: 3, strength: 2, effect: "splash", critical: "splashDamage1" },
+        { id: "bazooka", name: "Bazooka", timeline: 3, range: 3, strength: 4, critical: "rescuedGarrisonDamage" }
+      ],
+      command: { id: "zeon-zealotry", name: "Zeon Zealotry", energy: 1, text: "เคลื่อนที่สูงสุด 5 ช่องเข้าหา Unit ศัตรูที่มี Damage โดยไม่สนใจผลของภูมิประเทศ" },
+      response: { name: "Rescue the Mechanics", text: "หลัง Zaku II ช่วยเหลือ Garrison สำเร็จ อาจซ่อมแซม Damage 2 ให้ Unit ฝ่ายเรา 1 ตัว" }
+    },
+    {
+      id: "zaku-enforcer", team: "zeon", name: "Zaku II", model: "MS-06", role: "Enforcer",
+      hp: 11, vp: 4, tl: 2, card: "assets/cards/units/classic/card-005.jpg", portrait: "right", weaponBadge: "AXE",
+      icon: "assets/icons/zaku-heat-hawk.png",
+      weapons: [
+        { id: "shoulder-bash", name: "Shoulder Bash", timeline: 2, range: 1, strength: 3, critical: "push2" },
+        { id: "enforcer-heat-hawk", name: "Heat Hawk", timeline: 4, range: 1, strength: 5, effect: "destroyUpgrade", critical: "slow" }
+      ],
+      command: { id: "domination", name: "Domination", energy: 1, text: "ยึด Objective ที่อยู่บนช่องเดียวกันหรือช่องติดกัน" },
+      ongoing: { name: "Suppressing Presence", text: "ได้ Strength +1 เมื่อโจมตี Unit ศัตรูที่มี Damage อยู่แล้ว" }
+    },
+    {
+      id: "wing-zero-ew", team: "white-devil", name: "Wing Gundam Zero [EW]", model: "XXXG-00W0", role: "Wing of Destruction",
+      hp: 12, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-wing-gundam-zero.jpg", portrait: "right",
+      icon: "assets/icons/icon-wing-gundam-zero.png",
+      weapons: [
+        { id: "wing-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 4, critical: "move2IgnoreEngagement", criticalTiming: "afterCombatDamage" },
+        { id: "twin-buster-rifle", name: "Twin Buster Rifle", timeline: 4, range: "SP", strength: 6, aoe: "twinBuster", critical: "criticalDamageUpTo4" }
+      ],
+      command: { id: "full-power", name: "Full Power", energy: 1, text: "ได้รับ Strength +3 จนจบ Activation นี้" },
+      ongoing: { name: "Zero System", text: "ผลทอย 7 และ 8 เป็น Critical" },
+      ongoing2: { name: "Hover", text: "ไม่สนใจผลของภูมิประเทศระหว่างการเคลื่อนที่" }
+    },
+    {
+      id: "gundam-vidar", team: "rival", name: "Gundam Vidar", model: "ASW-G-XX", role: "Hunter of the Guilty",
+      hp: 13, vp: 7, tl: 1, card: "assets/cards/units/st01/unit-gundam-vidar.jpg", portrait: "right",
+      icon: "assets/icons/icon-gundam-vidar.png",
+      weapons: [
+        { id: "vidar-handgun", name: "Handgun", timeline: 3, range: 2, strength: 3, critical: "repeatAtTimeline0", criticalTiming: "afterCombatDamage" },
+        { id: "buret-saber", name: "Buret Saber", timeline: 4, range: 1, strength: 8, critical: "damage2" }
+      ],
+      command: { id: "hunters-edge", name: "Hunter’s Edge", energy: 1, text: "ผลัก Unit ศัตรูที่อยู่ติดกันได้สูงสุด 2 ช่อง แล้วสร้าง Damage 1 ให้ Unit นั้น" },
+      command2: { id: "alaya-type-e", name: "Alaya-Vijnana Type E System", energy: 0, text: "หากควบคุม Objective อย่างน้อย 2 จุด ได้ Move +2 และ Strength +1 ใน Activation นี้" }
+    },
+    {
+      id: "barbatos-lupus-rex", team: "white-devil", name: "Gundam Barbatos Lupus Rex", model: "ASW-G-08", role: "Final Stand",
+      hp: 17, vp: 10, tl: 2, card: "assets/cards/units/st01/unit-gundam-barbatos-lupus-rex.jpg", portrait: "right",
+      icon: "assets/icons/icon-gundam-barbatos-lupus-rex.png",
+      weapons: [
+        { id: "rex-claws", name: "Rex Claws", timeline: 2, range: 1, strength: 3, critical: "slow" },
+        { id: "tail-blade", name: "Tail Blade", timeline: 4, range: 2, strength: 7, preAttack: "pull1", critical: "damage1" }
+      ],
+      command: { id: "annihilate", name: "Annihilate", energy: 1, text: "หากยูนิตนี้โจมตีด้วย Tail Blade ใน Activation นี้ ให้โจมตีด้วย Rex Claws เพิ่มอีก 1 ครั้งที่ Timeline 0" },
+      command2: { id: "alaya-exertion", name: "Alaya-Vijnana Exertion", energy: 0, text: "สร้าง Damage 3 ให้ยูนิตนี้เพื่อเคลื่อนที่ 2 ช่อง" },
+      ongoing: { name: "Fight to the End", text: "เมื่อมี Damage 6 ขึ้นไป ได้ Strength +1 และเมื่อมี Damage 12 ขึ้นไป ได้ Strength เพิ่มอีก +1" }
+    },
+    {
+      id: "hero-gundam", team: "white-devil", name: "Gundam [Hero of Side 7]", model: "RX-78-2", role: "Legendary Hero",
+      hp: 15, vp: 8, tl: 2, card: "assets/cards/units/st01/unit-hero-gundam.jpg", portrait: "right",
+      icon: "assets/icons/icon-hero-gundam.png",
+      weapons: [
+        { id: "hero-vulcan", name: "Vulcan Cannons", timeline: 2, range: 2, strength: 3, critical: "extraDice2" },
+        { id: "hero-beam-saber", name: "Beam Saber", timeline: 3, range: 1, strength: 6, effect: "disableAllShields", critical: "damage2" }
+      ],
+      command: { id: "frenzied-charge", name: "Frenzied Charge", energy: 1, text: "เคลื่อนที่ 2 ช่อง; Beam Saber ได้ Strength +1 ใน Activation นี้ ต่อ Garrison ทุก 1 อันที่ฝ่ายเราช่วยเหลือไว้" },
+      response: { name: "Escape from Side 7", text: "หลังช่วยเหลือ Garrison สำเร็จ ได้รับ Energy 1" }
+    },
+    {
+      id: "red-comet-zaku", team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "The Red Comet",
+      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/st01/unit-red-comet-zaku.jpg", portrait: "right", weaponBadge: "AXE",
+      icon: "assets/icons/icon-red-comet-zaku.png",
+      weapons: [
+        { id: "red-comet-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 4, critical: "fracture", criticalTiming: "afterCombatDamage" },
+        { id: "red-comet-bazooka", name: "Bazooka", timeline: 4, range: 4, strength: 7, critical: "dashTimeline0", criticalTiming: "afterCombatDamage" }
+      ],
+      command: { id: "checkmate", name: "Checkmate", energy: 1, text: "ได้รับ Accuracy +2 ใน Activation นี้; หลังโจมตีทำลาย Upgrade 1 ชิ้นบนเป้าหมาย" },
+      ongoing: { name: "Three Times Faster", text: "เมื่อ Dash สามารถเคลื่อนที่เพิ่มได้อีก 1 ช่อง" },
+      response: { name: "Char Kick", text: "หลัง Dash สร้าง Damage 1 แก่ Unit ศัตรูหรือ Garrison ศัตรูที่อยู่ติดกัน" }
+    },
+    {
+      id: "gundam-epyon", team: "rival", name: "Gundam Epyon", model: "OZ-13MS", role: "Crimson Cataclysm",
+      hp: 15, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-gundam-epyon.jpg", portrait: "right",
+      icon: "assets/icons/icon-gundam-epyon.png",
+      weapons: [
+        { id: "epyon-heat-rod", name: "Heat Rod", timeline: 2, range: 2, strength: 3, preAttack: "pull1", critical: "disarm" },
+        { id: "epyon-beam-sword", name: "Beam Sword", timeline: 3, range: 1, strength: 7, critical: "damage2" }
+      ],
+      command: { id: "no-escape", name: "No Escape", energy: 1, text: "เลือก Unit ศัตรูภายใน Range 2 ให้ติด Slow" },
+      ongoing: { name: "Exploit Weakness", text: "ได้ Strength +2 เมื่อโจมตี Unit ศัตรูที่มีสถานะผิดปกติ" },
+      ongoing2: { name: "Hover", text: "ไม่สนใจผลของภูมิประเทศระหว่างการเคลื่อนที่" }
+    },
+    {
+      id: "eva-01", team: "secret", name: "EVA-01", model: "EVA-01", role: "Berserk Test Type",
+      hp: 12, vp: 9, tl: 3, card: "assets/cards/units/secret/unit-eva-01.jpg", portrait: "right",
+      icon: "assets/icons/icon-eva-01.png",
+      weapons: [
+        { id: "progressive-knife", name: "Progressive Knife", timeline: 3, range: 1, strength: 3, critical: "fractureRepeatTimeline0", criticalTiming: "afterCombatDamage" },
+        { id: "positron-rifle", name: "Positron Rifle", timeline: 4, range: 5, strength: 8, critical: "slow" }
+      ],
+      command: { id: "at-field", name: "AT Field", energy: 1, text: "หากไม่มี Shield Upgrade ได้รับ Shield Upgrade 1" },
+      ongoing: { name: "Don’t Run Away", text: "ยูนิตนี้จะไม่ถูก Engaged" }
+    },
+    {
+      id: "mazinger-z", team: "secret", name: "Mazinger Z", model: "MAZINGER Z", role: "Invincible Super Robot",
+      hp: 17, vp: 10, tl: 4, card: "assets/cards/units/secret/unit-mazinger-z.jpg", portrait: "right",
+      icon: "assets/icons/icon-mazinger-z.png",
+      weapons: [
+        { id: "rocket-punch", name: "Rocket Punch", timeline: 2, range: 3, strength: 3, ignoreLos: true, critical: "damage2" },
+        { id: "breast-fire", name: "Breast Fire", timeline: 4, range: "SP", strength: 6, aoe: "breastFire", effect: "adjacentDamage2", critical: "fracture" }
+      ],
+      command: { id: "mazin-power", name: "Mazin Power", energy: 1, text: "ผลทอย 6–8 เป็น Critical ใน Activation นี้" },
+      ongoing: { name: "Super Alloy Z", text: "เมื่อ Deploy จาก Base ได้รับ Shield Upgrade 1 ทุกครั้ง" }
+    },
+    {
+      id: "mechazawa", team: "secret", name: "Mechazawa", model: "MECHAZAWA", role: "Steel Delinquent",
+      hp: 10, vp: 4, tl: 1, card: "assets/cards/units/secret/unit-mechazawa-beta04.jpg", portrait: "right",
+      icon: "assets/icons/icon-mechazawa.png",
+      weapons: [
+        { id: "mechazawa-drill", name: "Drill", timeline: 2, range: 1, strength: 3, critical: "push1Slow" },
+        { id: "laser-eyes", name: "Laser Eyes", timeline: 3, range: 3, strength: 4, critical: "push1Slow" }
+      ],
+      command: { id: "motorcycle", name: "Motorcycle", energy: 1, text: "เคลื่อนที่ได้อีกสูงสุด 2 ช่อง แม้จะ Move หรือ Dash ไปแล้ว" },
+      response: { name: "Hacking System", text: "เมื่อ Mechazawa ทำลาย Garrison ศัตรูหรือช่วยเหลือ Garrison ฝ่ายเรา ซ่อม Damage 1 ให้ Unit ฝ่ายเรา 1 ตัวต่อ Garrison" }
+    },
+    {
+      id: "gquuuuuux", team: "gqx", name: "GQuuuuuuX", model: "gMS-Ω", role: "Machu's Kira-Kira",
+      hp: 13, vp: 8, tl: 2, card: "assets/cards/units/gqx/unit-gquuuuuux.jpg", portrait: "right",
+      icon: "assets/icons/icon-gquuuuuux.png",
+      ignoreForcedCollisionDamage: true, omegaPsycommuMove: 2,
+      weapons: [
+        { id: "gqx-heat-hawk", name: "Tomenosuke Heat Hawk", timeline: 2, range: 1, strength: 5, critical: "damage1" },
+        { id: "gqx-vulcan", name: "Vulcan Guns", timeline: 2, range: 2, strength: 3, critical: "slow" }
+      ],
+      command: { id: "machu-kira-kira", name: "Machu Kira Kira", energy: 1, text: "ได้รับ Strength +2 จนจบ Activation" },
+      ongoing: { name: "High Mobility Frame", text: "ไม่รับ Collision Damage ที่เกิดจาก Push หรือ Pull แต่ยังถูก Push/Pull และเคลื่อนตำแหน่งตามปกติ" },
+      ongoing2: { name: "Omega Psycommu Active", text: "หลัง Resolve การโจมตี หากมี Critical อย่างน้อย 1 ลูก Move ได้สูงสุด 2 ช่อง" }
+    },
+    {
+      id: "gfred", team: "gqx", name: "GFreD", model: "gMS-κ", role: "Nyaan's Psycommu",
+      hp: 12, vp: 8, tl: 3, card: "assets/cards/units/gqx/unit-gfred.jpg", portrait: "right",
+      icon: "assets/icons/icon-gfred.png",
+      ignoreForcedCollisionDamage: true, omegaPsycommuMove: 1,
+      weapons: [
+        { id: "gfred-luna", name: "ES Bits — Luna", timeline: 2, range: 4, strength: 4, ignoreLos: true, critical: "slow" },
+        { id: "gfred-artemis", name: "ES Bits — Artemis", timeline: 3, range: 5, strength: 5, ignoreLos: true, critical: "damage2" }
+      ],
+      command: { id: "nyaan-focus", name: "Nyaan Focus", energy: 1, text: "ได้รับ Accuracy +1 และผล 8 ถือเป็น Critical จนจบ Activation" },
+      ongoing: { name: "High Mobility Frame", text: "ไม่รับ Collision Damage ที่เกิดจาก Push หรือ Pull แต่ยังถูก Push/Pull ตามปกติ" },
+      ongoing2: { name: "Omega Psycommu Active", text: "หลัง Resolve การโจมตี หากมี Critical อย่างน้อย 1 ลูก Move ได้สูงสุด 1 ช่อง" }
+    },
+    {
+      id: "red-gundam", team: "gqx", name: "Red Gundam", model: "RX-78-02", role: "Shuji's Red Gundam",
+      hp: 13, vp: 8, tl: 1, card: "assets/cards/units/gqx/unit-red-gundam.jpg", portrait: "right",
+      icon: "assets/icons/icon-red-gundam.png", dashBonus: 1,
+      weapons: [
+        { id: "red-gundam-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 3, critical: "damage2" },
+        { id: "red-gundam-bits", name: "Bits", timeline: 3, range: 4, strength: 5, critical: "disarm" }
+      ],
+      ongoing: { name: "Three Times Faster", text: "เมื่อใช้ Dash สามารถเคลื่อนที่เพิ่มได้อีก 1 ช่อง" },
+      response: { name: "Shuji Kick", text: "หลัง Dash เลือก Unit ศัตรูที่อยู่ติดกัน 1 ตัว (ใช้กับ Garrison ไม่ได้) แล้ว Push up to 1" }
+    }
+  ];
+
+  const tactics = [
+    { id: "built-to-last", team: "fed", name: "Built to Last", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-built-to-last.jpg", text: "ซ่อมแซม Unit ที่กำลังใช้งาน Damage 1 ต่อ Upgrade Token ทุก 1 อันที่ติดอยู่บน Unit นั้น" },
+    { id: "entrenched-position", team: "fed", name: "Entrenched Position", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-entrenched-position.jpg", text: "Guntank ได้รับ Shield Upgrade 1 จากนั้นยึด Objective ที่ตัวเองยืนอยู่หรือ Objective ที่อยู่ในช่องติดกันได้ทันที" },
+    { id: "forward-artillery", team: "fed", name: "Forward Artillery Position", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-forward-artillery.jpg", text: "Guncannon ได้รับ Energy 1 จากนั้นได้รับ Strength 1 ต่อ Garrison ทุก 1 อันที่ช่วยเหลือไว้; Strength นี้หมดเมื่อจบ Turn ของ Guncannon" },
+    { id: "last-shot-counts", team: "fed", name: "Last Shot Counts", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-last-shot-counts.jpg", text: "Gundam ได้รับ Strength Upgrade 1; การโจมตีของ Gundam ในครั้งนี้ใช้ Timeline -1 และถ้าทำลาย Unit ศัตรูได้ จะได้รับ Strength Upgrade เพิ่มอีก 1" },
+    { id: "return-fire", team: "fed", name: "Return Fire", timing: "RESPONSE", trigger: "After Combat Damage", card: "assets/cards/tactics/classic/tactic-return-fire.jpg", text: "หลังคำนวณ Damage และ Unit ฝ่ายป้องกันรอดจากการโจมตี Unit นั้นโจมตีกลับทันที โดยการโจมตีครั้งนี้ใช้ Timeline -1" },
+    { id: "rookies-momentum", team: "fed", name: "Rookie’s Momentum", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rookies-momentum.jpg", text: "Unit ที่กำลังใช้งานได้รับ Strength 2 และการโจมตีของ Unit นั้นนับผลทอย 7 และ 8 เป็น Critical; เอฟเฟกต์ทั้งหมดหมดเมื่อจบ Turn ของ Unit นี้" },
+    { id: "lock-down", team: "fed", name: "Lock Down the Perimeter", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-lock-down.jpg", text: "Unit ที่กำลังใช้งานอาจทำลาย Upgrade Token 1 อันบน Unit ศัตรูภายใน Range 3 จากนั้นทำให้ Unit นั้นติด Slow" },
+    { id: "shield-recovery", team: "fed", name: "Shield the Recovery", timing: "RESPONSE", trigger: "After Rescue", card: "assets/cards/tactics/classic/tactic-shield-recovery.jpg", text: "หลัง Unit ฝ่ายเราช่วยเหลือ Garrison สำเร็จ Unit นั้นได้รับ Shield Upgrade 1" },
+    { id: "federation-shield", team: "fed", name: "Earth Federation Shield", timing: "RESPONSE", trigger: "After Attack Roll", card: "assets/cards/tactics/classic/tactic-federation-shield.jpg", text: "หลังฝ่ายตรงข้ามทอยลูกเต๋าโจมตีแล้ว ลด Damage ที่ Unit ฝ่ายเราจะได้รับจากการโจมตีครั้งนี้ลง 2" },
+    { id: "rescued-extraction", team: "zeon", name: "Rescued Extraction", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rescued-extraction.jpg", text: "Zaku II: Line Breaker ช่วยเหลือ Garrison ฝ่ายเดียวกันภายใน Range 3 โดยใช้ Timeline 0 จากนั้น Zaku II ได้รับ Energy 1" },
+    { id: "logistics-relay", team: "zeon", name: "Logistics Relay", timing: "RESPONSE", trigger: "After Rescue", card: "assets/cards/tactics/classic/tactic-logistics-relay.jpg", text: "หลัง Unit ฝ่ายเราช่วยเหลือ Garrison สำเร็จ Unit นั้นได้รับ Speed Upgrade 1" },
+    { id: "exploited-chaos", team: "zeon", name: "Exploited Chaos", timing: "RESPONSE", trigger: "After Combat Damage", card: "assets/cards/tactics/classic/tactic-exploited-chaos.jpg", text: "เมื่อการโจมตีของ Unit ฝ่ายเราจบลง Unit ฝ่ายเราที่เป็นฝ่ายโจมตีได้รับ Energy 1 และ Strength Upgrade 1" },
+    { id: "shattered-formation", team: "zeon", name: "Shattered Formation", timing: "RESPONSE", trigger: "After Combat Damage", card: "assets/cards/tactics/classic/tactic-shattered-formation.jpg", text: "หลังรับ Combat Damage หาก Unit ฝ่ายเราที่เป็นฝ่ายป้องกันรอดจากการโจมตี จะสร้าง Damage 2 ให้กับผู้โจมตี" },
+    { id: "drive-them-back", team: "zeon", name: "Drive Them Back", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-drive-them-back.jpg", text: "Unit ที่กำลังใช้งานเคลื่อนที่เพิ่ม 2 ช่อง จากนั้นผลัก Unit ศัตรูที่อยู่ติดกัน 1 ช่องและสร้าง Damage 1 ให้ Unit นั้น" },
+    { id: "iron-grip", team: "zeon", name: "Iron Grip", timing: "RESPONSE", trigger: "After Enemy Movement", card: "assets/cards/tactics/classic/tactic-iron-grip.jpg", text: "เมื่อ Unit ศัตรูเคลื่อนที่มาหยุดอยู่ติดกับ Zaku II: Enforcer สร้าง Damage 3 แก่ศัตรูตัวนั้น" },
+    { id: "sudden-pressure", team: "zeon", name: "Sudden Pressure", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-sudden-pressure.jpg", text: "Unit ที่กำลังใช้งานสร้าง Damage 2 แก่ Unit ศัตรูทุกตัวและ Garrison ศัตรูทุกอันภายใน Range 3" },
+    { id: "breaking-line", team: "zeon", name: "Breaking the Line", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-breaking-line.jpg", text: "Unit ที่กำลังใช้งานอาจทำลาย Upgrade Token 1 อันบน Unit ศัตรูภายใน Range 3 จากนั้นทำให้ Unit นั้นติด Fracture" },
+    { id: "crimson-execution", team: "zeon", sharedWith:["rival"], name: "Crimson Execution", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-crimson-execution-th.webp", text: "Char’s Zaku II ทำ Dash เพิ่ม 1 ครั้งโดยใช้ Timeline 0 จากนั้นโจมตีด้วย Heat Hawk เพิ่ม 1 ครั้งโดยใช้ Timeline 0" },
+
+    // White Devil base cards and ST-01 common tactics
+    { id: "iron-blooded-tenacity", team: "white-devil", name: "Iron-Blooded Tenacity", timing: "RESPONSE", trigger: "When Destroyed", unitOnly: "barbatos-lupus-rex", card: "assets/cards/tactics/st01/st01-tactic-iron-blooded-tenacity-th.webp", text: "เมื่อ Gundam Barbatos Lupus Rex ถูกทำลาย ให้ตั้ง HP เป็น 1 แทน จากนั้น Move 2 และโจมตีด้วย Rex Claws ที่ Timeline 0" },
+    { id: "heros-might", team: "st01-common", sharedWith:["white-devil","rival"], name: "Hero’s Might", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-heros-might-th.webp", text: "ถ้าฝ่ายคุณ Rescue Garrison สำเร็จอย่างน้อย 3 แห่ง Unit ที่กำลังใช้งานได้รับ Energy 2" },
+    { id: "breaking-blow", team: "st01-common", sharedWith:["white-devil","rival"], name: "Breaking Blow", timing: "RESPONSE", trigger: "Before Attack Roll", card: "assets/cards/tactics/st01/st01-tactic-breaking-blow-th.webp", text: "ก่อน Attack Roll ผู้โจมตีได้รับ Strength +2 สำหรับการโจมตีครั้งนี้ และทำลาย Upgrade 1 ใบบน Target Unit ทุกตัวที่ถูกโจมตี" },
+    { id: "armor-upgrade", team: "st01-common", sharedWith:["white-devil","rival"], name: "Armor Upgrade", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-armor-upgrade-th.webp", text: "Unit ที่กำลังใช้งานได้รับ Shield Upgrade 1" },
+    { id: "renewed-power", team: "st01-common", sharedWith:["white-devil","rival"], name: "Renewed Power", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-renewed-power-th.webp", text: "Unit ที่กำลังใช้งานได้รับ Strength Upgrade 1" },
+    { id: "limiter-release", team: "st01-common", sharedWith:["white-devil","rival"], name: "Limiter Release", timing: "RESPONSE", trigger: "Before Attack Roll", card: "assets/cards/tactics/st01/st01-tactic-limiter-release-th.webp", text: "ก่อน Attack Roll ผู้โจมตีได้รับ Strength +3 สำหรับการโจมตีครั้งนี้" },
+    { id: "strikethrough", team: "st01-common", sharedWith:["white-devil","rival"], name: "Strikethrough", timing: "RESPONSE", trigger: "After Attack Roll", card: "assets/cards/tactics/st01/st01-tactic-strikethrough-th.webp", text: "หลัง Attack Roll การโจมตีครั้งนี้สร้าง Damage +1 แก่ Target ทุกตัว" },
+    { id: "epic-shot", team: "white-devil", name: "Epic Shot", timing: "ATTACK", unitOnly: "hero-gundam", card: "assets/cards/tactics/st01/st01-tactic-epic-shot-th.webp", text: "Gundam [Hero of Side 7] โจมตีด้วย Beam Rifle; Strength +2 ต่อ Unit ฝ่ายเดียวกันตัวอื่นใน Range 3 และ Critical Damage +2", weapon:{id:"epic-shot-beam-rifle",name:"Epic Shot · Beam Rifle",timeline:3,range:5,strength:7,effect:"heroAlliesStrength",critical:"damage2",tacticAttack:true} },
+    { id: "sacrificial-overload", team: "white-devil", name: "Sacrificial Overload", timing: "RESPONSE", trigger: "After Combat Damage", card: "assets/cards/tactics/st01/st01-tactic-sacrificial-overload-th.webp", text: "หลัง Wing Gundam Zero เป็นฝ่ายโจมตี สร้าง Damage 2 ให้ Wing Gundam Zero และ Target แต่ละตัว" },
+
+    // The Rival base cards and remaining ST-01 common tactics
+    { id: "armor-shatter", team: "st01-common", sharedWith:["white-devil","rival"], name: "Armor Shatter", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-armor-shatter-th.webp", text: "Unit ที่กำลังใช้งานทำให้ Unit ศัตรูที่อยู่ติดกัน 1 ตัวติด Fracture" },
+    { id: "field-engineers", team: "st01-common", sharedWith:["white-devil","rival"], name: "Field Engineers", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-field-engineers-th.webp", text: "Unit ที่กำลังใช้งาน Repair Damage 4" },
+    { id: "thrust-boosters", team: "st01-common", sharedWith:["white-devil","rival"], name: "Thrust Boosters", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-thrust-boosters-th.webp", text: "Unit ที่กำลังใช้งานได้รับ Speed Upgrade 1" },
+    { id: "quick-block", team: "st01-common", sharedWith:["white-devil","rival"], name: "Quick Block", timing: "RESPONSE", trigger: "After Attack Roll", card: "assets/cards/tactics/st01/st01-tactic-quick-block-th.webp", text: "หลัง Attack Roll Unit ฝ่ายป้องกันที่ใช้การ์ดนี้ได้รับ Damage -3 จากการโจมตีครั้งนี้" },
+    { id: "claiming-vengeance", team: "rival", name: "Claiming Vengeance", timing: "ATTACK", unitOnly: "gundam-vidar", card: "assets/cards/tactics/st01/st01-tactic-claiming-vengeance-th.webp", text: "โจมตีด้วย 110mm Rifle; หลัง Attack Roll เลือก Objective 1 จุดที่ Target ยืนอยู่หรือติดกันและยึดเป็นของฝ่ายคุณทันที; Critical ทำให้ Target ติด Disarm", weapon:{id:"claiming-vengeance-rifle",name:"Claiming Vengeance · 110mm Rifle",timeline:2,range:3,strength:4,effect:"claimObjectiveAfterRoll",critical:"disarm",tacticAttack:true} },
+    { id: "ghost-step", team: "st01-common", sharedWith:["white-devil","rival"], name: "Ghost Step", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-ghost-step-th.webp", text: "Unit ที่กำลังใช้งาน Move 2 Hex" },
+    { id: "neutralize", team: "st01-common", sharedWith:["white-devil","rival"], name: "Neutralize", timing: "RESPONSE", trigger: "Before Attack Roll", card: "assets/cards/tactics/st01/st01-tactic-neutralize-th.webp", text: "ก่อน Attack Roll Unit ฝ่ายป้องกันได้รับ Damage -2 จากการโจมตีครั้งนี้ และทำลาย Upgrade 1 ใบบนผู้โจมตี" },
+    { id: "war-edge", team: "rival", name: "War Edge", timing: "ATTACK", unitOnly: "gundam-epyon", card: "assets/cards/tactics/st01/st01-tactic-war-edge-th.webp", text: "Gundam Epyon โจมตีด้วย Beam Sword แบบพื้นที่ SP; Critical Damage +1", weapon:{id:"war-edge-beam-sword",name:"War Edge · Beam Sword",timeline:3,range:"SP",strength:8,aoe:"warEdge",critical:"damage1",tacticAttack:true} },
+
+    { id: "berserk", team: "secret", name: "Berserk", timing: "COMMAND", unitOnly: "eva-01", card: "assets/cards/tactics/secret/tactic-berserk.jpg", text: "EVA-01 ที่มี HP มากกว่า 1 ลด HP เหลือ 1 แล้วได้รับ Speed +3, Strength +3 และ Shield +3; เมื่อถูกทำลายให้นำ Upgrade ทั้งหมดออก" },
+    { id: "god-drill", team: "secret", name: "God Drill", timing: "ATTACK", unitOnly: "mechazawa", card: "assets/cards/tactics/secret/tactic-god-drill.jpg", text: "Mechazawa โจมตีแบบพื้นที่ SP; Critical Damage +1 ต่อ Critical สูงสุด +4", weapon:{id:"god-drill-attack",name:"God Drill",timeline:4,range:"SP",strength:6,aoe:"godDrill",critical:"criticalDamageUpTo4",tacticAttack:true} },
+    { id: "jet-scrander", team: "secret", name: "Jet Scrander", timing: "COMMAND", unitOnly: "mazinger-z", card: "assets/cards/tactics/secret/tactic-jet-scrander.jpg", text: "Mazinger Z เคลื่อนที่ได้สูงสุด 5 ช่องเข้าหา Unit ศัตรู โดยไม่สนใจผลของภูมิประเทศ" },
+    { id: "gundam-go", team: "gqx", name: "GUNDAM GO!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-gundam-go.jpg", text: "ยูนิตฝ่ายเดียวกันทุกตัวสามารถ Move up to 1" },
+    { id: "kira-kira", team: "gqx", name: "KIRA KIRA!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-kira-kira.jpg", text: "ใช้ก่อนประกาศการโจมตี; สำหรับการโจมตีครั้งนี้ Damage +1 ต่อ Critical ทุก 1 ลูกที่ทอยได้ โดยไม่มีเพดาน" },
+    { id: "another-timeline", team: "gqx", name: "Another Timeline", timing: "RESPONSE", trigger: "After Attack Roll", card: "assets/cards/tactics/gqx/tactic-another-timeline.jpg", text: "หลังทอย Attack Dice แต่ก่อน Resolve สามารถทอย Attack Dice ทั้งหมดใหม่ 1 ครั้ง และต้องใช้ผลจากการทอยครั้งใหม่ทั้งหมด" }
+  ];
+
+  // English reading aids only; these fields do not participate in game rules.
+  const abilityEnglish = {
+    "gundam": ["Choose an allied unit within Range 3 with no more than 1 Upgrade. Give it 1 Upgrade of your choice.", "After your Attack Roll, you may re-roll 1 die that missed."],
+    "guncannon": ["Apply Fracture to an enemy within Range 3.", "While this unit has at least 2 Upgrades, rolls of 7 and 8 also count as Critical Hits."],
+    "guntank": ["Roll 5 dice. For each Critical rolled, deal 1 damage to every enemy within Range 4.", "While this unit has at least 2 Upgrades, gain Accuracy +1."],
+    "chars-zaku": ["Make an additional Heat Hawk attack at TL 0.", "When Dashing, you may move 1 additional hex.", "After Dashing, deal 1 damage to an adjacent enemy unit or enemy Garrison."],
+    "zaku-line": ["Move up to 5 hexes toward a damaged enemy unit, ignoring terrain penalties.", "After this unit Rescues a Garrison, you may repair 2 damage on 1 allied unit."],
+    "zaku-enforcer": ["Immediately capture an Objective on or adjacent to this unit's hex.", "Gain Strength +1 when attacking a damaged enemy unit."],
+    "wing-zero-ew": ["Gain Strength +3 until the end of this activation.", "Rolls of 7 and 8 also count as Critical Hits.", "Ignore terrain and elevation penalties while moving."],
+    "gundam-vidar": ["Push an adjacent enemy unit up to 2 hexes, then deal 1 damage to that unit.", "If you control at least 2 Objectives, gain Move +2 and Strength +1 for this activation."],
+    "barbatos-lupus-rex": ["If this unit made a Tail Blade attack this activation, it makes an additional Rex Claws attack at Timeline 0.", "Deal 3 damage to this unit to move 2 hexes.", "While this unit has taken at least 6 damage, gain Strength +1. At 12 or more damage, gain another Strength +1."],
+    "hero-gundam": ["Move 2 hexes. For this activation, Beam Saber gains Strength +1 for each Garrison your side has Rescued.", "After this unit Rescues a Garrison, gain 1 Energy."],
+    "red-comet-zaku": ["Gain Accuracy +2 for this activation. After attacking, destroy 1 Upgrade on the target.", "When Dashing, you may move 1 additional hex.", "After Dashing, deal 1 damage to an adjacent enemy unit or enemy Garrison."],
+    "gundam-epyon": ["Apply Slow to an enemy unit within Range 2.", "Gain Strength +2 when attacking an enemy unit with a status effect.", "Ignore terrain and elevation penalties while moving."],
+    "eva-01": ["If this unit has no Shield Upgrades, gain 1 Shield Upgrade.", "This unit ignores Engagement."],
+    "mazinger-z": ["Rolls of 6, 7 and 8 also count as Critical Hits for this activation.", "Each time this unit deploys from a Base, gain 1 Shield Upgrade."],
+    "mechazawa": ["Move up to 2 additional hexes, even if this unit has already moved or Dashed.", "Whenever this unit destroys an enemy Garrison or Rescues an allied Garrison, repair 1 damage on 1 allied unit per Garrison."],
+    "gquuuuuux": ["Gain Strength +2 until the end of this activation.", "Take no collision damage from Push or Pull. This unit can still be Pushed or Pulled normally.", "After resolving an attack with at least 1 Critical rolled, you may Move up to 2 hexes."],
+    "gfred": ["Gain Accuracy +1 for this activation. Rolls of 8 also count as Critical Hits.", "Take no collision damage from Push or Pull. This unit can still be Pushed or Pulled normally.", "After resolving an attack with at least 1 Critical rolled, you may Move up to 1 hex."],
+    "red-gundam": ["When Dashing, you may move 1 additional hex.", "After Dashing, choose 1 adjacent enemy unit and Push it up to 1 hex. Cannot target Garrisons."]
+  };
+  for (const unit of units) {
+    const abilities = [unit.command, unit.command2, unit.ongoing, unit.ongoing2, unit.response].filter(Boolean);
+    abilities.forEach((ability, index) => { ability.textEn = abilityEnglish[unit.id][index]; });
+  }
+  const tacticEnglish = {
+    "built-to-last": "Repair 1 damage on the active unit for each Upgrade token it has.",
+    "entrenched-position": "Guntank gains 1 Shield Upgrade, then immediately captures an Objective on or adjacent to its hex.",
+    "forward-artillery": "Guncannon gains 1 Energy, then gains Strength +1 for each Garrison your side has Rescued, until the end of its activation.",
+    "last-shot-counts": "Gundam gains 1 Strength Upgrade. Its next attack costs TL -1. If that attack defeats an enemy unit, gain 1 additional Strength Upgrade.",
+    "return-fire": "After Combat Damage, if the defending allied unit survives, it immediately makes a counterattack at TL -1.",
+    "rookies-momentum": "The active unit gains Strength +2, and rolls of 7 and 8 also count as Critical Hits, until the end of its activation.",
+    "lock-down": "You may destroy 1 Upgrade on an enemy unit within Range 3 of the active unit, then apply Slow to that enemy unit.",
+    "shield-recovery": "After an allied unit Rescues a Garrison, that unit gains 1 Shield Upgrade.",
+    "federation-shield": "After the opponent's Attack Roll, reduce the damage an allied unit would take from that attack by 2.",
+    "rescued-extraction": "Zaku II: Line Breaker Rescues an allied Garrison within Range 3 at TL 0, then gains 1 Energy.",
+    "logistics-relay": "After an allied unit Rescues a Garrison, that unit gains 1 Speed Upgrade.",
+    "exploited-chaos": "After an allied unit's attack resolves, the attacking unit gains 1 Energy and 1 Strength Upgrade.",
+    "shattered-formation": "After Combat Damage, if the defending allied unit survives, it deals 2 damage to the attacker.",
+    "drive-them-back": "The active unit moves 2 additional hexes, then Pushes an adjacent enemy unit up to 1 hex and deals 1 damage to that unit.",
+    "iron-grip": "When an enemy unit ends a movement adjacent to Zaku II: Enforcer, deal 3 damage to that enemy unit.",
+    "sudden-pressure": "The active unit deals 2 damage to every enemy unit and enemy Garrison within Range 3.",
+    "breaking-line": "You may destroy 1 Upgrade on an enemy unit within Range 3 of the active unit, then apply Fracture to that enemy unit.",
+    "crimson-execution": "Char's Zaku II makes an additional Dash at Timeline 0. Then, it makes an additional Heat Hawk attack at Timeline 0.",
+    "iron-blooded-tenacity": "When Gundam Barbatos Lupus Rex would be defeated: Set its HP to 1 instead. It Moves 2 and makes a Rex Claws attack at Timeline 0.",
+    "heros-might": "If you've Rescued 3 or more Garrisons, your active unit gains Energy 2.",
+    "breaking-blow": "Before Attack Roll: The attacker gains Strength +2 this attack. Destroy 1 Upgrade on each of the targets.",
+    "armor-upgrade": "Your active unit gains 1 Shield Upgrade.",
+    "limiter-release": "Before Attack Roll: The attacker gains Strength +3 this attack.",
+    "strikethrough": "After Attack Roll: This attack deals Damage +1.",
+    "renewed-power": "Your active unit gains 1 Strength Upgrade.",
+    "sacrificial-overload": "After Combat Damage: If Wing Gundam Zero (EW) attacked, deal Damage 2 to it and to each target.",
+    "epic-shot": "Beam Rifle — Timeline 3, Range 5, Strength 7. Strength +2 for each other allied unit within Range 3. Critical: Damage +2.",
+    "war-edge": "Beam Sword — Timeline 3, Range SP, Strength 8. Critical: Damage +1.",
+    "armor-shatter": "Your active unit Fractures an adjacent enemy unit.",
+    "field-engineers": "Your active unit Repairs Damage 4.",
+    "thrust-boosters": "Your active unit gains 1 Speed Upgrade.",
+    "quick-block": "After Attack Roll: A defender is dealt Damage -3 this attack.",
+    "claiming-vengeance": "110mm Rifle — Timeline 2, Range 3, Strength 4. After Attack Roll: Capture an Objective the target is on or adjacent to. Critical: Disarm the target.",
+    "ghost-step": "Your active unit Moves 2.",
+    "neutralize": "Before Attack Roll: A defender is dealt Damage -2 this attack and destroys 1 Upgrade on the attacker.",
+    "berserk": "If EVA-01 has more than 1 HP, reduce it to 1 HP, then gain 3 Speed, 3 Strength and 3 Shield Upgrades. When EVA-01 is defeated, remove all its Upgrades.",
+    "god-drill": "Mechazawa makes an area attack using the SP pattern: TL 4, Strength 6. Critical: Damage +1 per Critical rolled, up to +4.",
+    "jet-scrander": "Mazinger Z moves up to 5 hexes toward an enemy unit, ignoring terrain penalties.",
+    "gundam-go": "Each allied unit may Move up to 1 hex.",
+    "kira-kira": "Play before declaring an attack. For this attack, Damage +1 for each Critical rolled, with no maximum.",
+    "another-timeline": "After your Attack Roll, before resolving it, you may re-roll the entire attack dice pool once. You must keep all of the new results."
+  };
+  tactics.forEach(card => { card.textEn = tacticEnglish[card.id]; });
+
+
+  // EX-02 — supplied Thai art; official English wording.
+  const rwsTypes = {
+  "bit-stave": {
+    "id": "bit-stave",
+    "name": "BIT Stave",
+    "hp": 1,
+    "vp": 2,
+    "range": 3,
+    "text": "Blocking BIT: พันธมิตรที่อยู่ติดกันได้รับ Damage -1 จากการโจมตีของศัตรู",
+    "textEn": "Blocking BIT: Allies adjacent to this are dealt Damage -1 from enemy attacks.",
+    "card": "assets/cards/rws/rws-bit-stave-th.webp",
+    "icon": "assets/icons/rws-bit-stave.png"
+  },
+  "corax": {
+    "id": "corax",
+    "name": "Corax",
+    "hp": 1,
+    "vp": 2,
+    "range": 4,
+    "text": "Hold In Position: พันธมิตรได้ Accuracy +1 เมื่อโจมตีศัตรูที่อยู่ติด Corax",
+    "textEn": "Hold In Position: Allies gain Accuracy +1 while attacking enemies adjacent to this.",
+    "card": "assets/cards/rws/rws-corax-th.webp",
+    "icon": "assets/icons/rws-corax.png"
+  },
+  "isvara": {
+    "id": "isvara",
+    "name": "Íśvara B Type",
+    "hp": 1,
+    "vp": 2,
+    "range": 2,
+    "text": "Beam Saber Drones: หลัง Deploy หรือ Reposition ทำ Damage 1 แก่ Enemy Unit ที่อยู่ติดกัน 1 ตัว",
+    "textEn": "Beam Saber Drones: After this is deployed or repositioned: Deal Damage 1 to an adjacent enemy unit.",
+    "card": "assets/cards/rws/rws-isvara-th.webp",
+    "icon": "assets/icons/rws-isvara.png"
+  }
+};
+  units.push(...[
+  {
+    "id": "aerial",
+    "team": "witch",
+    "name": "Gundam Aerial",
+    "model": "XVX-016",
+    "role": "Protective Heroine",
+    "hp": 16,
+    "vp": 10,
+    "tl": 1,
+    "rwsType": "bit-stave",
+    "card": "assets/cards/units/ex02/unit-aerial-th.webp",
+    "icon": "assets/icons/icon-aerial.png",
+    "portrait": "right",
+    "weapons": [
+      {
+        "id": "aerial-beam-sabers",
+        "name": "Beam Sabers",
+        "timeline": 2,
+        "range": 1,
+        "strength": 3,
+        "critical": "aerialRepeat",
+        "criticalTiming": "afterCombatDamage"
+      },
+      {
+        "id": "aerial-beam-rifle",
+        "name": "Beam Rifle",
+        "timeline": 4,
+        "range": 4,
+        "strength": 6,
+        "effect": "rwsAdjacentStrength",
+        "critical": "damage2"
+      }
+    ],
+    "command": {
+      "id": "bit-stave-direct",
+      "name": "BIT Stave Direct",
+      "energy": 0,
+      "text": "Deploy หรือ Reposition BIT Stave ของยูนิตนี้ในช่องว่างภายใน Range 3",
+      "textEn": "Deploy or reposition this unit’s BIT Stave on an empty hex within Range 3."
+    },
+    "response": {
+      "id": "permet-burst",
+      "name": "Permet Burst",
+      "energy": 1,
+      "text": "หลัง Attack Roll ของยูนิตนี้หรือ Allied Unit ใน Range 3 เปลี่ยนเต๋า 1 ลูกเป็น Critical",
+      "textEn": "After Attack Roll: If this unit or another allied unit within Range 3 is attacking, set 1 die to a Critical."
+    },
+    "response2": {
+      "id": "challenge",
+      "name": "Challenge",
+      "energy": 0,
+      "text": "ก่อน Attack Roll ถ้ายูนิตนี้ไม่ได้ป้องกัน สลับตำแหน่งกับพันธมิตรที่กำลังป้องกันใน Range 2 แล้วเป็นผู้ป้องกันแทน",
+      "textEn": "Before Attack Roll: If this unit is not defending, swap it with a defending ally within Range 2. This unit becomes the defender."
+    }
+  },
+  {
+    "id": "pharact",
+    "team": "witch",
+    "name": "Gundam Pharact",
+    "model": "FP/A-77",
+    "role": "Silent Hunter",
+    "hp": 12,
+    "vp": 7,
+    "tl": 2,
+    "rwsType": "corax",
+    "card": "assets/cards/units/ex02/unit-pharact-th.webp",
+    "icon": "assets/icons/icon-pharact.png",
+    "portrait": "right",
+    "weapons": [
+      {
+        "id": "beak-foot",
+        "name": "Beak Foot",
+        "timeline": 2,
+        "range": 3,
+        "strength": 3,
+        "critical": "extraDice2"
+      },
+      {
+        "id": "beam-arquebus",
+        "name": "Beam Arquebus",
+        "timeline": 4,
+        "range": 5,
+        "strength": 6,
+        "effect": "disableAllShields",
+        "critical": "move2IgnoreEngagement",
+        "criticalTiming": "afterCombatDamage"
+      }
+    ],
+    "hover": true,
+    "command": {
+      "id": "corax-direct",
+      "name": "Corax Direct",
+      "energy": 0,
+      "text": "Deploy หรือ Reposition Corax ของยูนิตนี้ในช่องว่างภายใน Range 4",
+      "textEn": "Deploy or reposition this unit’s Corax on an empty hex within Range 4."
+    },
+    "ongoing": {
+      "id": "hover",
+      "name": "Hover",
+      "energy": 0,
+      "text": "ไม่สนใจผลของภูมิประเทศระหว่างเคลื่อนที่",
+      "textEn": "This unit ignores terrain movement penalties."
+    },
+    "response": {
+      "id": "lockdown",
+      "name": "Lockdown",
+      "energy": 1,
+      "text": "หลัง Combat Damage ถ้าโจมตีศัตรูที่อยู่ติด Corax ของยูนิตนี้ ทำให้ Enemy Unit นั้นติด Slow",
+      "textEn": "After Combat Damage: If this unit attacked an enemy adjacent to this unit’s Corax, it applies Slow to that enemy unit."
+    }
+  },
+  {
+    "id": "darilbalde",
+    "team": "witch",
+    "name": "Darilbalde",
+    "model": "MD-0064",
+    "role": "Frontline Duelist",
+    "hp": 13,
+    "vp": 8,
+    "tl": 3,
+    "rwsType": "isvara",
+    "card": "assets/cards/units/ex02/unit-darilbalde-th.webp",
+    "icon": "assets/icons/icon-darilbalde.png",
+    "portrait": "right",
+    "weapons": [
+      {
+        "id": "shackle-claw",
+        "name": "Shackle Claw",
+        "timeline": 2,
+        "range": 2,
+        "strength": 4,
+        "effect": "moveToward1",
+        "critical": "disarm"
+      },
+      {
+        "id": "darilbalde-beam-saber",
+        "name": "Beam Saber",
+        "timeline": 3,
+        "range": 1,
+        "strength": 7,
+        "critical": "isvaraDamage2"
+      }
+    ],
+    "command": {
+      "id": "sundering-strike",
+      "name": "Sundering Strike",
+      "energy": 1,
+      "text": "ทำให้ Enemy Unit ที่อยู่ติดกันติด Fracture",
+      "textEn": "Fracture an adjacent enemy unit."
+    },
+    "command2": {
+      "id": "isvara-direct",
+      "name": "Íśvara B Type Direct",
+      "energy": 0,
+      "text": "Deploy หรือ Reposition Íśvara B Type ของยูนิตนี้ในช่องว่างภายใน Range 2",
+      "textEn": "Deploy or reposition this unit’s Íśvara B Type on an empty hex within Range 2."
+    }
+  }
+]);
+  tactics.push(...[
+  {
+    "id": "bit-assault",
+    "team": "witch",
+    "name": "Bit Assault",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex02/tactic-bit-assault-th.webp",
+    "text": "Aerial ย้าย RWS ทั้งฝ่ายเราและศัตรูไปช่องว่างใดก็ได้ แล้ว RWS แต่ละตัวทำ Damage 1 แก่ Enemy Unit ที่ติดกัน",
+    "textEn": "Gundam Aerial repositions all ally and enemy Remote Weapon Systems onto any empty hexes on the battlefield. Each RWS deals Damage 1 to an enemy unit adjacent to it.",
+    "unitOnly": "aerial"
+  },
+  {
+    "id": "cold-silence",
+    "team": "witch",
+    "name": "Cold Silence",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex02/tactic-cold-silence-th.webp",
+    "text": "Enemy Unit ทุกตัวที่ติด Corax ของ Pharact เลื่อน Timeline +1",
+    "textEn": "All enemy units adjacent to Gundam Pharact’s Corax move up 1 Timeline.",
+    "unitOnly": "pharact"
+  },
+  {
+    "id": "isvara-assault",
+    "team": "witch",
+    "name": "Íśvara Assault",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex02/tactic-isvara-assault-th.webp",
+    "text": "Reposition Darilbalde ไปติด Íśvara B Type ของตนเอง การโจมตีทำ Damage +2 ใน Activation นี้",
+    "textEn": "Reposition Darilbalde to a hex adjacent to its Íśvara B Type. Darilbalde’s attacks deal Damage +2 this activation.",
+    "unitOnly": "darilbalde"
+  },
+  {
+    "id": "dismantle",
+    "team": "witch",
+    "name": "Dismantle",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex02/tactic-dismantle-th.webp",
+    "text": "ทำลาย Upgrade ทั้งหมดบน Enemy Unit 1 ตัวที่ติด Allied RWS",
+    "textEn": "Your active unit destroys all Upgrades on an enemy unit adjacent to an allied RWS."
+  },
+  {
+    "id": "drone-assault",
+    "team": "witch",
+    "name": "Drone Assault",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex02/tactic-drone-assault-th.webp",
+    "text": "Allied RWS แต่ละตัวทำ Damage 1 แก่ Enemy ที่อยู่ติดกัน",
+    "textEn": "Each allied RWS deals Damage 1 to an adjacent enemy."
+  },
+  {
+    "id": "interference-pattern",
+    "team": "witch",
+    "name": "Interference Pattern",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex02/tactic-interference-pattern-th.webp",
+    "text": "Active Asticassia Unit ทำให้ Enemy Unit ทุกตัวใน Range 3 ติด Disarm",
+    "textEn": "Your active Asticassia unit applies Disarm to each enemy unit within Range 3."
+  },
+  {
+    "id": "bit-shield",
+    "team": "witch",
+    "name": "BIT Shield",
+    "timing": "RESPONSE",
+    "card": "assets/cards/tactics/ex02/tactic-bit-shield-th.webp",
+    "text": "Defender ได้ Damage -3 และลดอีก 1 ต่อ Allied RWS ใน Range 2",
+    "textEn": "After Attack Roll: A defender is dealt Damage -3 this attack and an additional Damage -1 for each allied RWS within Range 2.",
+    "trigger": "After Attack Roll"
+  },
+  {
+    "id": "linked-strike",
+    "team": "witch",
+    "name": "Linked Strike",
+    "timing": "RESPONSE",
+    "card": "assets/cards/tactics/ex02/tactic-linked-strike-th.webp",
+    "text": "Attacker ได้ Strength +3 และเพิ่มอีก 1 ต่อ Allied RWS ที่ติดเป้าหมาย",
+    "textEn": "Before Attack Roll: The attacker gains Strength +3 this attack and an additional Strength +1 for each allied RWS adjacent to the target.",
+    "trigger": "Before Attack Roll"
+  },
+  {
+    "id": "interception",
+    "team": "witch",
+    "name": "Interception",
+    "timing": "RESPONSE",
+    "card": "assets/cards/tactics/ex02/tactic-interception-th.webp",
+    "text": "Allied Unit ได้ Challenge ในการโจมตีครั้งนี้",
+    "textEn": "Before Attack Roll: An allied unit gains Challenge this attack. (If this unit is not defending, swap it with a defending ally within Range 2. This unit becomes the defender.)",
+    "trigger": "Before Attack Roll"
+  }
+]);
+
+  units.push(...[
+  {
+    "id": "unicorn-gundam",
+    "team": "unicorn",
+    "name": "Unicorn Gundam (Destroy Mode)",
+    "model": "RX-0",
+    "role": "Laplace’s Guardian",
+    "hp": 14,
+    "vp": 10,
+    "tl": 3,
+    "card": "assets/cards/units/ex01/unit-unicorn-gundam-th.webp",
+    "icon": "assets/icons/icon-unicorn-gundam.png",
+    "portrait": "right",
+    "weapons": [
+      {
+        "id": "unicorn-beam-saber",
+        "name": "Beam Saber",
+        "timeline": 2,
+        "range": 1,
+        "strength": 4,
+        "critical": "gainStrength",
+        "criticalTiming": "afterCombatDamage"
+      },
+      {
+        "id": "beam-magnum",
+        "name": "Beam Magnum",
+        "timeline": 4,
+        "range": 4,
+        "strength": 8,
+        "critical": "unicornUpgradeDamage"
+      }
+    ],
+    "londoBell": true,
+    "response": {
+      "id": "psycho-frame-synchrony",
+      "name": "Psycho-Frame Synchrony",
+      "energy": 1,
+      "text": "ก่อน Attack Roll: ผู้โจมตีฝ่ายเดียวกันตัวอื่นใน Range 3 ได้ Strength +1 ต่อ Strength Upgrade ของ Unicorn",
+      "textEn": "Before Attack Roll: Another attacker within Range 3 gets Strength +1 this attack for each Strength Upgrade on this unit."
+    },
+    "ongoing": {
+      "id": "newtype-destroyer",
+      "name": "Newtype Destroyer",
+      "energy": 0,
+      "text": "ศัตรูไม่สามารถใช้ RESPONSE เมื่อยูนิตนี้โจมตีหรือถูกโจมตี",
+      "textEn": "Enemies can’t use RESPONSE abilities while this unit is attacking or being attacked."
+    }
+  },
+  {
+    "id": "delta-plus",
+    "team": "unicorn",
+    "name": "Delta Plus",
+    "model": "MSN-001A1",
+    "role": "Rapid Response",
+    "hp": 11,
+    "vp": 7,
+    "tl": 2,
+    "card": "assets/cards/units/ex01/unit-delta-plus-th.webp",
+    "icon": "assets/icons/icon-delta-plus.png",
+    "portrait": "right",
+    "weapons": [
+      {
+        "id": "delta-grenade",
+        "name": "Twin-Barreled Grenade Launcher",
+        "timeline": 2,
+        "range": 3,
+        "strength": 3,
+        "critical": "slow"
+      },
+      {
+        "id": "delta-beam-rifle",
+        "name": "Beam Rifle",
+        "timeline": 4,
+        "range": 5,
+        "strength": 6,
+        "effect": "speedStrength",
+        "critical": "gainSpeed"
+      }
+    ],
+    "londoBell": true,
+    "response": {
+      "id": "blitzing-slash",
+      "name": "Blitzing Slash",
+      "energy": 1,
+      "text": "หลังจบการเคลื่อนที่ สร้าง Damage 1 แก่ศัตรูทุกตัวที่เคลื่อนที่ประชิดผ่าน",
+      "textEn": "After this unit ends its movement: It deals Damage 1 to each enemy it moved adjacent to."
+    },
+    "ongoing": {
+      "id": "jet-through",
+      "name": "Jet Through",
+      "energy": 0,
+      "text": "มี Speed Upgrade อย่างน้อย 1 ใบ จะมี Hover",
+      "textEn": "While this unit has at least 1 Speed Upgrade, it has Hover."
+    }
+  },
+  {
+    "id": "torohachi",
+    "team": "unicorn",
+    "name": "Torohachi",
+    "model": "TOLRO-800",
+    "role": "Petite Mobile Suit",
+    "hp": 8,
+    "vp": 5,
+    "tl": 1,
+    "card": "assets/cards/units/ex01/unit-torohachi-th.webp",
+    "icon": "assets/icons/icon-torohachi.png",
+    "portrait": "right",
+    "weapons": [
+      {
+        "id": "armored-frame",
+        "name": "Armored Frame",
+        "timeline": 2,
+        "range": 1,
+        "strength": 3,
+        "critical": "shieldUpgradeDamage"
+      }
+    ],
+    "command": {
+      "id": "rescue-maneuver",
+      "name": "Rescue Maneuver",
+      "energy": 1,
+      "text": "Rescue Garrison ฝ่ายเดียวกันใน Range 3",
+      "textEn": "Rescue an allied Garrison within Range 3."
+    },
+    "command2": {
+      "id": "material-transfer",
+      "name": "Material Transfer",
+      "energy": 0,
+      "text": "จัดสรร Upgrade ใหม่ระหว่าง Torohachi กับ Allied Unit อื่นใน Range 3",
+      "textEn": "Redistribute Upgrades among this unit and another allied unit within Range 3."
+    },
+    "response": {
+      "id": "supply",
+      "name": "Supply",
+      "energy": 0,
+      "text": "หลัง Rescue Garrison ได้ Shield Upgrade 1",
+      "textEn": "After this unit Rescues a Garrison: Gain 1 Shield Upgrade."
+    }
+  }
+]);
+  tactics.push(...[
+  {
+    "id": "psycho-frame-overload",
+    "team": "unicorn",
+    "name": "Psycho-Frame Overload",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-psycho-frame-overload-th.webp",
+    "text": "Unicorn ทำ Damage เท่าจำนวน Upgrade ของตนแก่ศัตรู 1 ตัวใน Range 2",
+    "textEn": "Unicorn Gundam deals Damage equal to the number of Upgrades on it to an enemy within Range 2.",
+    "unitOnly": "unicorn-gundam"
+  },
+  {
+    "id": "critical-rescue",
+    "team": "unicorn",
+    "name": "Critical Rescue",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-critical-rescue-th.webp",
+    "text": "Torohachi Move 5 แล้ว Rescue Garrison ฝ่ายเราทุกแห่งที่เคลื่อนที่ประชิดผ่าน",
+    "textEn": "Torohachi Moves 5. After it ends its movement, it Rescues each allied Garrison it moved adjacent to.",
+    "unitOnly": "torohachi"
+  },
+  {
+    "id": "swift-appropriation",
+    "team": "unicorn",
+    "name": "Swift Appropriation",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-swift-appropriation-th.webp",
+    "text": "Delta Plus นำ Energy 1 และ Upgrade 1 จาก Unit ใน Range 3",
+    "textEn": "Delta Plus takes Energy 1 and 1 Upgrade from a unit within Range 3.",
+    "unitOnly": "delta-plus"
+  },
+  {
+    "id": "full-system-burn",
+    "team": "unicorn",
+    "name": "Full System Burn",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-full-system-burn-th.webp",
+    "text": "Active Londo Bell Unit ได้ Speed +3 และ Hover ใน Activation นี้",
+    "textEn": "Your active Londo Bell unit gains Speed +3 and Hover this activation."
+  },
+  {
+    "id": "on-site-integration",
+    "team": "unicorn",
+    "name": "On-Site Integration",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-on-site-integration-th.webp",
+    "text": "Active Unit ได้ Upgrade 1 ใบตามที่เลือก",
+    "textEn": "Your active unit gains 1 Upgrade of your choice."
+  },
+  {
+    "id": "salvage-systems",
+    "team": "unicorn",
+    "name": "Salvage Systems",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-salvage-systems-th.webp",
+    "text": "Active Unit Repair Damage 3 ถ้า HP เต็ม ได้ Energy 1",
+    "textEn": "Your active unit Repairs Damage 3. Then, if it has full HP, it gains Energy 1."
+  },
+  {
+    "id": "special-ops",
+    "team": "unicorn",
+    "name": "Special OPs",
+    "timing": "COMMAND",
+    "card": "assets/cards/tactics/ex01/tactic-special-ops-th.webp",
+    "text": "เลือก Londo Bell Unit บนสนามสูงสุด 3 ตัว ได้ Upgrade ตัวละ 1 ใบ คนละประเภท",
+    "textEn": "Up to three of your Londo Bell units on the battlefield gain 1 different Upgrade of your choice."
+  },
+  {
+    "id": "target-reacquisition",
+    "team": "unicorn",
+    "name": "Target Reacquisition",
+    "timing": "RESPONSE",
+    "card": "assets/cards/tactics/ex01/tactic-target-reacquisition-th.webp",
+    "text": "ทอย Miss ใหม่กี่ลูกก็ได้ หากทอยใหม่อย่างน้อย 3 ลูก จั่ว 1 ใบ",
+    "textEn": "Reroll any number of misses. If you reroll 3 or more misses, draw 1 card.",
+    "trigger": "After Attack Roll"
+  },
+  {
+    "id": "grunts-guard",
+    "team": "unicorn",
+    "name": "Grunt’s Guard",
+    "timing": "RESPONSE",
+    "card": "assets/cards/tactics/ex01/tactic-grunts-guard-th.webp",
+    "text": "Defender 1 ตัวได้รับ Damage -4 หากมี VP ต่ำกว่า Attacker",
+    "textEn": "A defender is dealt Damage -4 this attack if it is worth less VP than the attacker.",
+    "trigger": "After Attack Roll"
+  }
+]);
+  const featureCoordinates = {
+    bases: [{ q: 7, r: 0, team: "zeon" }, { q: 7, r: 12, team: "fed" }],
+    garrisons: {
+      zeon: [[0,3],[13,3],[8,5],[3,6],[2,9],[11,9],[8,10]],
+      fed: [[3,3],[6,3],[12,4],[11,6],[6,8],[1,10],[14,10]]
+    },
+    objectives: [[8,8],[6,5],[1,6],[13,6]],
+    energy: [[12,5],[2,8]],
+    upgrades: [[1,2],[11,2],[4,4],[7,6],[0,7],[14,6],[10,9],[3,10],[13,10]]
+  };
+
+  // Registered against the unobstructed Sleeping Leviathan terrain reference.
+  // The terrain is rotationally symmetric around the center hex (7,6): dark crown = level 2, light mesas/ring = level 1.
+  const elevation2 = [[7,5],[6,6],[7,6],[8,6],[6,7],[7,7],[8,7]];
+  const elevation1 = [
+    [1,2],[11,2],
+    [1,3],[3,3],[4,3],[6,3],[10,3],
+    [7,4],[12,4],
+    [5,5],[6,5],[8,5],[9,5],[12,5],
+    [3,6],[4,6],[5,6],[9,6],[10,6],[11,6],
+    [4,7],[5,7],[9,7],[10,7],
+    [2,8],[6,8],[7,8],[8,8],
+    [2,9],[11,9],[13,9],
+    [3,10],[4,10],[8,10],[10,10],[13,10]
+  ];
+
+  // Scenario data is intentionally separated from the renderer so new maps can be
+  // added without duplicating combat logic. Sleeping Leviathan remains the default.
+  const sleepingLeviathan = {
+    id: "sleeping-leviathan", name: "Sleeping Leviathan", cols: 15, rows: 13,
+    featureCoordinates, objectiveValues: [5,5,8,8], elevation1, elevation2, water: []
+  };
+
+  // Azure Fang reconstructed against the official board reference supplied for Beta14.
+  // The printed board has 14 cells in even columns and 13 in odd columns; the seven
+  // bottom odd-column coordinates are outside the physical board. Water is level 0
+  // terrain, while every pink-marked/dark-green hill hex in the reference is level 1.
+  const azureFangFeatures = {
+    bases: [{ q: 14, r: 0, team: "zeon" }, { q: 0, r: 13, team: "fed" }],
+    garrisons: {
+      zeon: [[7,0],[0,5],[2,6],[7,5],[12,5],[3,10],[12,10],[9,12]],
+      fed: [[5,0],[2,3],[11,2],[2,8],[7,7],[12,7],[14,8],[7,12]]
+    },
+    objectives: [[4,4],[8,5],[6,8],[10,9]],
+    energy: [[2,7],[12,6]],
+    upgrades: [[2,1],[7,2],[14,4],[5,5],[7,6],[9,7],[0,9],[7,10],[12,12]]
+  };
+  const azureFangWater = [
+    [3,5],[3,6],[3,7],[3,8],
+    [4,6],[4,7],[4,8],[4,9],
+    [5,6],[5,7],[5,8],[5,9],
+    [6,3],[6,4],[6,5],[6,6],[6,7],[6,8],[6,9],[6,10],
+    [7,3],[7,4],[7,8],[7,9],
+    [8,3],[8,4],[8,5],[8,6],[8,7],[8,8],[8,9],[8,10],
+    [9,3],[9,4],[9,5],[9,6],
+    [10,4],[10,5],[10,6],[10,7],
+    [11,4],[11,5],[11,6],[11,7]
+  ];
+  const azureFangElevation1 = [
+    [0,5],[0,6],[0,8],[0,9],[0,13],
+    [2,1],[2,6],[2,7],[2,10],
+    [3,4],[3,9],[3,10],
+    [4,4],[4,10],
+    [5,0],[5,3],
+    [6,0],[6,1],
+    [7,0],[7,2],[7,10],[7,12],
+    [8,12],[8,13],
+    [9,9],[9,12],
+    [10,3],[10,9],
+    [11,2],[11,3],[11,8],
+    [12,3],[12,6],[12,7],[12,12],
+    [14,0],[14,4],[14,5],[14,7],[14,8]
+  ];
+  const azureFangInvalidCells = [[1,13],[3,13],[5,13],[7,13],[9,13],[11,13],[13,13]];
+  const azureFang = {
+    id: "azure-fang", name: "Azure Fang", cols: 15, rows: 14, invalidCells: azureFangInvalidCells,
+    featureCoordinates: azureFangFeatures, elevation1: azureFangElevation1, elevation2: [], water: azureFangWater
+  };
+
+  const maps = {
+    "sleeping-leviathan": sleepingLeviathan,
+    "azure-fang": azureFang
+  };
+
+  const data = {
+    teams: {
+      fed: { name: "Earth Federation", short: "E.F.S.F.", color: "#36b7ff", phaseTwoTacticDraw: 3 },
+      zeon: { name: "Principality of Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3 },
+      "white-devil": { name: "White Devil", short: "WHITE DEVIL", color: "#36b7ff", phaseTwoTacticDraw: 3 },
+      rival: { name: "The Rival", short: "THE RIVAL", color: "#ff405a", phaseTwoTacticDraw: 3 },
+      secret: { name: "Secret", short: "SECRET", color: "#36b7ff", phaseTwoTacticDraw: 0 },
+      gqx: { name: "GQX", short: "GQX", color: "#bdf7ff", phaseTwoTacticDraw: 0 },
+      witch: { name: "The Witch from Mercury", short: "WITCH", color: "#82dfcf", phaseTwoTacticDraw: 3 },
+      unicorn: { name: "Unicorn Gundam", short: "UNICORN", color: "#e8bd75", phaseTwoTacticDraw: 3 }
+    },
+    factionOrder: ["fed", "zeon", "white-devil", "rival", "secret", "gqx", "witch", "unicorn"],
+    // Each ST-01 side samples independently from this pool, then shuffles with its three base cards.
+    st01CommonPool: ["armor-shatter","field-engineers","heros-might","thrust-boosters","breaking-blow","quick-block","armor-upgrade","ghost-step","renewed-power","limiter-release","neutralize","strikethrough"],
+    st01CommonDraw: 6,
+    tacticDecks: {
+      fed: ["built-to-last","entrenched-position","forward-artillery","last-shot-counts","return-fire","rookies-momentum","lock-down","shield-recovery","federation-shield"],
+      zeon: ["rescued-extraction","logistics-relay","exploited-chaos","shattered-formation","drive-them-back","iron-grip","sudden-pressure","breaking-line","crimson-execution"],
+      "white-devil": ["epic-shot","sacrificial-overload","iron-blooded-tenacity"],
+      rival: ["crimson-execution","war-edge","claiming-vengeance"],
+      secret: ["berserk","god-drill","jet-scrander"],
+      gqx: ["gundam-go","kira-kira","another-timeline"],
+      witch: ["bit-assault", "cold-silence", "isvara-assault", "dismantle", "drone-assault", "interference-pattern", "bit-shield", "linked-strike", "interception"],
+      unicorn: ["psycho-frame-overload", "critical-rescue", "swift-appropriation", "full-system-burn", "on-site-integration", "salvage-systems", "special-ops", "target-reacquisition", "grunts-guard"]
+    },
+    rules: {
+      advance: { distance: 3, timeline: 0 },
+      dash: { distance: 2, timeline: 2 },
+      rescue: { timeline: 2, vp: 2 },
+      movement: { garrisonsBlock: true },
+      garrison: { defeatVp: 2 },
+      objective: { phaseVp: 5 }
+    },
+    units,
+    tactics,
+    rwsTypes,
+    maps,
+    map: sleepingLeviathan,
+    mysteryPool: ["shield","shield","shield","shield","shield","speed","speed","speed","speed","speed","strength","strength","strength","strength","strength"]
+  };
+
+  root.GA_DATA = data;
+  if (typeof module !== "undefined" && module.exports) module.exports = data;
+})(typeof window !== "undefined" ? window : globalThis);
