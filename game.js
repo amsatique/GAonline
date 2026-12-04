@@ -190,18 +190,18 @@
   function uniBlitz(unit,path,done){
     if(!uniType(unit,"delta-plus")||unit.zone!=="board"||unit.energy<1||uniCombatBlocked(unit.team)){done();return;}
     const targets=E.pathAdjacentTargets(path,E.allEnemies(state,unit));if(!targets.length){done();return;}
-    const play=()=>{clearAdvanceUndo(unit);unit.energy--;addLog(`Blitzing Slash: Dégâts 1 × ${targets.length}`);const queue=targets.slice().sort((a,b)=>Number(b.entityType==="rws")-Number(a.entityType==="rws"));const next=()=>{const t=queue.shift();if(!t){renderAll();done();return;}if(t.weapons&&t.zone!=="board"||t.entityType==="rws"&&t.zone!=="board"||!t.weapons&&!t.entityType&&!state.garrisons.includes(t)){next();return;}exDeal(unit,t,1,"Blitzing Slash",next);};next();};
+    const play=()=>{clearAdvanceUndo(unit);unit.energy--;addLog(`Blitzing Slash : Dégâts 1 × ${targets.length}`);const queue=targets.slice().sort((a,b)=>Number(b.entityType==="rws")-Number(a.entityType==="rws"));const next=()=>{const t=queue.shift();if(!t){renderAll();done();return;}if(t.weapons&&t.zone!=="board"||t.entityType==="rws"&&t.zone!=="board"||!t.weapons&&!t.entityType&&!state.garrisons.includes(t)){next();return;}exDeal(unit,t,1,"Blitzing Slash",next);};next();};
     clearAdvanceUndo(unit);if(isAiTeam(unit.team)){play();return;}
     exChoose(unit.team,[{name:`Dégâts 1 × ${targets.length} (${targets.map(t=>t.name||"Garnison").join(", ")})`}],"Blitzing Slash · Énergie 1",play,done);
   }
-  function uniSupply(unit,done){if(!uniType(unit,"torohachi")||unit.zone!=="board"||uniCombatBlocked(unit.team)){done();return;}const play=()=>{grantUpgrade(unit,"shield",1);addLog("Supply: Amélioration Bouclier +1");renderAll();done();};if(isAiTeam(unit.team)){play();return;}exChoose(unit.team,[{name:"Amélioration Bouclier +1"}],"Supply · Après Secours",play,done);}
+  function uniSupply(unit,done){if(!uniType(unit,"torohachi")||unit.zone!=="board"||uniCombatBlocked(unit.team)){done();return;}const play=()=>{grantUpgrade(unit,"shield",1);addLog("Supply : Amélioration Bouclier +1");renderAll();done();};if(isAiTeam(unit.team)){play();return;}exChoose(unit.team,[{name:"Amélioration Bouclier +1"}],"Supply · Après Secours",play,done);}
   function uniRescuePath(unit,path,done){
-    const targets=E.pathAdjacentTargets(path,state.garrisons.filter(g=>g.team===unit.team));const next=()=>{const target=targets.shift();if(!target||unit.zone!=="board"){renderAll();done();return;}if(!state.garrisons.includes(target)){next();return;}state.garrisons=state.garrisons.filter(g=>g!==target);state.vp[unit.team]+=D.rules.rescue.vp;E.recordGarrisonRescue(state,unit);addLog(`Critical Rescue: +${D.rules.rescue.vp} PV`);uniSupply(unit,next);};next();
+    const targets=E.pathAdjacentTargets(path,state.garrisons.filter(g=>g.team===unit.team));const next=()=>{const target=targets.shift();if(!target||unit.zone!=="board"){renderAll();done();return;}if(!state.garrisons.includes(target)){next();return;}state.garrisons=state.garrisons.filter(g=>g!==target);state.vp[unit.team]+=D.rules.rescue.vp;E.recordGarrisonRescue(state,unit);addLog(`Critical Rescue : +${D.rules.rescue.vp} PV`);uniSupply(unit,next);};next();
   }
   function uniUpgradeChoice(unit,types,label,done,skip=null){exChoose(unit.team,types.map(type=>({name:frUpgradeLabel(type),type})),label,x=>done(x.type),skip,x=>x.name,x=>A.chooseUpgrade(unit,false)===x.type?2:1);}
   function uniTransfer(unit,target,spend){
     const types=["shield","speed","strength"],initial={...unit.upgrades},totals=Object.fromEntries(types.map(t=>[t,(unit.upgrades[t]||0)+(target.upgrades[t]||0)])),draft={...initial};
-    const apply=()=>{const inactiveTotal=(unit.inactiveShields||0)+(target.inactiveShields||0);spend();for(const t of types){unit.upgrades[t]=draft[t];target.upgrades[t]=totals[t]-draft[t];}unit.inactiveShields=Math.max(0,Math.min(unit.upgrades.shield,Math.max(inactiveTotal-target.upgrades.shield,unit.inactiveShields||0)));target.inactiveShields=Math.min(target.upgrades.shield,inactiveTotal-unit.inactiveShields);addLog(`Material Transfer: ${unit.name} ↔ ${target.name}`);closeModal();renderAll();};
+    const apply=()=>{const inactiveTotal=(unit.inactiveShields||0)+(target.inactiveShields||0);spend();for(const t of types){unit.upgrades[t]=draft[t];target.upgrades[t]=totals[t]-draft[t];}unit.inactiveShields=Math.max(0,Math.min(unit.upgrades.shield,Math.max(inactiveTotal-target.upgrades.shield,unit.inactiveShields||0)));target.inactiveShields=Math.min(target.upgrades.shield,inactiveTotal-unit.inactiveShields);addLog(`Material Transfer : ${unit.name} ↔ ${target.name}`);closeModal();renderAll();};
     if(isAiTeam(unit.team)){draft.strength=0;draft.speed=Math.min(1,totals.speed);draft.shield=Math.min(2,totals.shield);apply();return;}
     const modal=ensureModal();const render=()=>{modal.innerHTML=`<div class="modal-card"><span class="eyebrow">TRANSFERT DE MATÉRIEL</span><h2>${unit.name} ↔ ${target.name}</h2><p>Répartissez les Améliorations sans changer le total de chaque type</p>${types.map(t=>`<div class="modal-actions"><button class="action-btn" data-transfer="${t}:1" ${draft[t]>=totals[t]?"disabled":""}>‹</button><span>${draft[t]} · ${frUpgradeLabel(t)} · ${totals[t]-draft[t]}</span><button class="action-btn" data-transfer="${t}:-1" ${draft[t]<=0?"disabled":""}>›</button></div>`).join("")}<div class="modal-actions"><button class="primary-btn" data-transfer-confirm>Confirmer</button><button class="action-btn" data-transfer-cancel>Annuler</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelectorAll("[data-transfer]").forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.transfer.split(":");draft[t]=Math.max(0,Math.min(totals[t],draft[t]+Number(d)));render();});modal.querySelector("[data-transfer-confirm]").onclick=apply;modal.querySelector("[data-transfer-cancel]").onclick=()=>{closeModal();renderAll();};};render();
   }
@@ -229,7 +229,7 @@
     if(E.responsesBlocked(attacker,targets,attacker.team)){done();return;}
     const sources=state.units.filter(u=>uniType(u,"unicorn-gundam")&&u!==attacker&&u.team===attacker.team&&u.zone==="board"&&u.energy>0&&u.upgrades.strength>0&&uniInRange(u,attacker,3));
     if(!sources.length){done();return;}
-    exChoose(attacker.team,sources,"Psycho-Frame Synchrony · Énergie 1",u=>{u.energy--;weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+u.upgrades.strength;addLog(`Psycho-Frame Synchrony: Force +${u.upgrades.strength}`);renderAll();done();},done,u=>`${u.name} +${u.upgrades.strength}`,u=>u.upgrades.strength);
+    exChoose(attacker.team,sources,"Psycho-Frame Synchrony · Énergie 1",u=>{u.energy--;weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+u.upgrades.strength;addLog(`Psycho-Frame Synchrony : Force +${u.upgrades.strength}`);renderAll();done();},done,u=>`${u.name} +${u.upgrades.strength}`,u=>u.upgrades.strength);
   }
   function uniReacquisition(attacker,defender,weapon,result,done){
     if(!result||result.reacquisitionOffered){done();return;}result.reacquisitionOffered=true;
@@ -237,7 +237,7 @@
     if(state.factions?.[attacker.team]!=="unicorn"||E.responsesBlocked(attacker,targets,attacker.team)||!responseCardReady(attacker.team,"target-reacquisition")){done();return;}
     const classifications=targets.map(t=>E.attackResultFromDice(state,attacker,t,weapon,result.dice).results);
     const choices=result.dice.map((d,i)=>i).filter(i=>classifications.every(r=>r[i]==="miss"));if(!choices.length){done();return;}
-    const card=getTactic("target-reacquisition",attacker.team),apply=indices=>{if(!indices.length){done();return;}useResponse(card);const dice=[...result.dice];indices.forEach(i=>dice[i]=Math.floor(Math.random()*10)+1);const fresh=E.attackResultFromDice(state,attacker,defender,weapon,dice,{criticalEffectsDisabled:result.criticalEffectsDisabled});Object.assign(result,{dice:fresh.dice,results:fresh.results,hits:fresh.hits,criticals:fresh.criticals,damage:fresh.damage,criticalBonusDamage:fresh.criticalBonusDamage});if(result.sharedThreshold)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,targets);if(indices.length>=3&&state.tacticDecks[attacker.team].length){state.hands[attacker.team].push(state.tacticDecks[attacker.team].shift());addLog("Target Reacquisition: Pioche 1");}lastDice=result;addLog(`Target Reacquisition: Relance ${indices.length}`);renderAll();showDiceRoll(result,"TARGET REACQUISITION",done,{sharedThreshold:!!result.sharedThreshold,aoeDisplay:result.aoeDisplay,manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});};
+    const card=getTactic("target-reacquisition",attacker.team),apply=indices=>{if(!indices.length){done();return;}useResponse(card);const dice=[...result.dice];indices.forEach(i=>dice[i]=Math.floor(Math.random()*10)+1);const fresh=E.attackResultFromDice(state,attacker,defender,weapon,dice,{criticalEffectsDisabled:result.criticalEffectsDisabled});Object.assign(result,{dice:fresh.dice,results:fresh.results,hits:fresh.hits,criticals:fresh.criticals,damage:fresh.damage,criticalBonusDamage:fresh.criticalBonusDamage});if(result.sharedThreshold)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,targets);if(indices.length>=3&&state.tacticDecks[attacker.team].length){state.hands[attacker.team].push(state.tacticDecks[attacker.team].shift());addLog("Target Reacquisition : Pioche 1");}lastDice=result;addLog(`Target Reacquisition : Relance ${indices.length}`);renderAll();showDiceRoll(result,"TARGET REACQUISITION",done,{sharedThreshold:!!result.sharedThreshold,aoeDisplay:result.aoeDisplay,manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});};
     openResponse([card],()=>{closeModal();if(isAiTeam(attacker.team)){apply(choices);return;}const selected=new Set(choices),modal=ensureModal();modal.innerHTML=`<div class="modal-card newtype-modal"><h2>Target Reacquisition</h2><p>Choisissez les Ratés à relancer</p><div class="reroll-picker">${choices.map(i=>`<button class="selected" data-reacq="${i}"><span class="die miss">${result.dice[i]}</span><small>Dé ${i+1}</small></button>`).join("")}</div><div class="modal-actions"><button class="primary-btn" data-reacq-confirm>Confirmer la relance</button><button class="action-btn" data-reacq-cancel>Annuler</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelectorAll("[data-reacq]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.reacq);if(selected.has(i))selected.delete(i);else selected.add(i);b.classList.toggle("selected",selected.has(i));});modal.querySelector("[data-reacq-confirm]").onclick=()=>{closeModal();apply([...selected]);};modal.querySelector("[data-reacq-cancel]").onclick=()=>{closeModal();done();};},done,{misses:choices.length,damage:result.damage});
   }
   function exUnitId(unit){return unit?.originalId||unit?.id;}
@@ -293,7 +293,7 @@
     const targets=E.livingEnemies(state,rws).filter(t=>E.distance(rws,t)===1);
     if(!targets.length){done();return;}
     exChoose(rws.team,targets,`BEAM SABER DRONES · ${rws.team==="fed"?"JOUEUR 1":"JOUEUR 2"} · RÉACTION · DÉGÂTS 1`,target=>{
-      addLog(`Beam Saber Drones · RÉACTION : ${target.name} · Dégâts 1`);
+      addLog(`Beam Saber Drones · RÉACTION : ${target.name} · Dégâts 1`);
       exDeal(rws,target,1,"Beam Saber Drones",()=>{renderAll();done();});
     },done,t=>`${t.name} · Dégâts 1`,exEnemyScore);
   }
@@ -307,10 +307,10 @@
   }
   function exDirect(unit,ability,spend){
     const remote=E.ownRws(state,unit),cells=E.rwsDestinations(state,unit,remote);
-    if(!cells.length){addLog(`${ability.name}: aucune case vide à portée (Portée / LdV)`);renderAll();return false;}
+    if(!cells.length){addLog(`${ability.name} : aucune case vide à portée (Portée / LdV)`);renderAll();return false;}
     return exSelectHex(unit,cells,ability.name,h=>{
       if(!E.placeRws(state,remote,h.q,h.r)){renderAll();return;}
-      spend();addLog(`${ability.name}: ${remote.name} → ${h.q},${h.r}`);renderAll();exDroneResponse(unit,remote,()=>renderAll());
+      spend();addLog(`${ability.name} : ${remote.name} → ${h.q},${h.r}`);renderAll();exDroneResponse(unit,remote,()=>renderAll());
     },()=>renderAll(),h=>exPlacementScore(unit,remote,h),remote);
   }
   function exCommandIssue(card,unit){
@@ -339,7 +339,7 @@
       exSelectHex(unit,cells,card.name,h=>{
         commit();const moved=unit.q!==h.q||unit.r!==h.r;unit.q=h.q;unit.r=h.r;
         // Reposition is movement. Resolve the opposing response before applying the remainder.
-        afterUnitMove(unit,"reposition",()=>{if(unit.zone==="board"){unit.tempDamage=(unit.tempDamage||0)+2;addLog(`${card.name}: Dégâts +2 pendant cette activation`);}finish();},moved);
+        afterUnitMove(unit,"reposition",()=>{if(unit.zone==="board"){unit.tempDamage=(unit.tempDamage||0)+2;addLog(`${card.name} : Dégâts +2 pendant cette activation`);}finish();},moved);
       },finish);return;
     }
     if(card.id==="drone-assault"){
@@ -348,7 +348,7 @@
     if(card.id==="bit-assault"){
       const queue=E.deployedRws(state).slice(),moved=[];let committed=false;
       const resolve=()=>{const drones=moved.slice(),damage=moved.slice();const nextDamage=()=>{const r=damage.shift();if(!r){finish();return;}exAdjacentDamage(unit,r,false,card.name,nextDamage);};const nextDrone=()=>{const r=drones.shift();if(!r){nextDamage();return;}exDroneResponse(unit,r,nextDrone);};nextDrone();};
-      const next=()=>{const r=queue.shift();if(!r){resolve();return;}const cells=E.rwsDestinations(state,unit,r,true);if(!cells.length){next();return;}exSelectHex(unit,cells,`${card.name}: ${r.name} · ${teamName(r.team)}`,h=>{if(!committed){commit();committed=true;}if(E.placeRws(state,r,h.q,h.r))moved.push(r);renderAll();next();},committed?null:finish,h=>exPlacementScore(unit,r,h),r);};next();return;
+      const next=()=>{const r=queue.shift();if(!r){resolve();return;}const cells=E.rwsDestinations(state,unit,r,true);if(!cells.length){next();return;}exSelectHex(unit,cells,`${card.name} : ${r.name} · ${teamName(r.team)}`,h=>{if(!committed){commit();committed=true;}if(E.placeRws(state,r,h.q,h.r))moved.push(r);renderAll();next();},committed?null:finish,h=>exPlacementScore(unit,r,h),r);};next();return;
     }
   }
   function exOfferChallenge(attacker,targets,done){
@@ -357,7 +357,7 @@
     const usePair=(pair,next)=>{
       const a={q:pair.unit.q,r:pair.unit.r},b={q:pair.defender.q,r:pair.defender.r};E.swapChallenge(pair.unit,pair.defender);E.syncObjective(state,pair.unit);E.syncObjective(state,pair.defender);pair.unit.lastMovePath=[a,b];pair.defender.lastMovePath=[b,a];targets[targets.indexOf(pair.defender)]=pair.unit;
       clearAdvanceUndo(pair.unit);clearAdvanceUndo(pair.defender);
-      addLog(`Challenge: ${pair.unit.name} défend à la place de ${pair.defender.name||"Garnison"}`);renderAll();
+      addLog(`Challenge : ${pair.unit.name} défend à la place de ${pair.defender.name||"Garnison"}`);renderAll();
       // Swap is simultaneous; both units have ended movement, even though only one is the new defender.
       afterUnitMove(pair.unit,"swap",()=>{if(pair.defender.weapons)afterUnitMove(pair.defender,"swap",next,true);else next();},true);
     };
@@ -375,18 +375,18 @@
     const aerial=state.units.find(u=>u.rwsType==="bit-stave"&&u.team===attacker.team&&u.zone==="board"&&u.energy>=1&&(u===attacker||(E.distance(u,attacker)<=3&&E.hasLineOfSight(state,u,attacker))));
     const dice=(result.dice||[]).map((d,i)=>({d,i,result:result.results[i]})).filter(x=>x.result!=="critical");
     if(!aerial||!dice.length){done();return;}
-    const apply=x=>{aerial.energy--;clearAdvanceUndo(aerial);E.setCriticalDie(state,attacker,defender,weapon,result,x.i);if(result.sharedThreshold)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,attacker.lastAoeTargets||[]);addLog(`Permet Burst: ${aerial.name} change le dé ${x.d} en Critique`);lastDice=result;renderAll();done();};
+    const apply=x=>{aerial.energy--;clearAdvanceUndo(aerial);E.setCriticalDie(state,attacker,defender,weapon,result,x.i);if(result.sharedThreshold)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,attacker.lastAoeTargets||[]);addLog(`Permet Burst : ${aerial.name} change le dé ${x.d} en Critique`);lastDice=result;renderAll();done();};
     if(isAiTeam(attacker.team)){const miss=dice.find(x=>x.result==="miss");if(miss||(!result.criticals&&weapon.critical))apply(miss||dice[0]);else done();return;}
-    exChoose(attacker.team,dice,"Permet Burst · Énergie 1",apply,done,x=>`Dé ${x.i+1} : ${x.d} (${({miss:"Raté",hit:"Touche",critical:"Critique"})[x.result]||x.result}) → Critique`);
+    exChoose(attacker.team,dice,"Permet Burst · Énergie 1",apply,done,x=>`Dé ${x.i+1} : ${x.d} (${({miss:"Raté",hit:"Touche",critical:"Critique"})[x.result]||x.result}) → Critique`);
   }
   function exLockdown(attacker,defender,done){
     const r=E.ownRws(state,attacker);if(E.responsesBlocked(attacker,[defender],attacker.team)||attacker.rwsType!=="corax"||attacker.zone!=="board"||attacker.energy<1||!defender?.weapons||defender.zone!=="board"||r?.zone!=="board"||E.distance(r,defender)!==1){done();return;}
-    const apply=()=>{attacker.energy--;clearAdvanceUndo(attacker);applyDebuff(defender,"slow");addLog(`Lockdown: ${defender.name} subit Ralenti`);renderAll();done();};
+    const apply=()=>{attacker.energy--;clearAdvanceUndo(attacker);applyDebuff(defender,"slow");addLog(`Lockdown : ${defender.name} subit Ralenti`);renderAll();done();};
     if(isAiTeam(attacker.team)){if(!defender.statuses.slow)apply();else done();return;}
     exChoose(attacker.team,[defender],"Lockdown · Énergie 1",apply,done,t=>`${t.name} → Ralenti`);
   }
   function showRwsCard(rws){
-    const modal=ensureModal();modal.innerHTML=`<div class="modal-card unit-card-modal"><button class="modal-close" aria-label="Fermer">×</button><img class="modal-card-image unit-sheet" src="${rws.card}" alt="${rws.name}"><div class="unit-card-summary"><span class="eyebrow">SYSTÈME D’ARMES À DISTANCE · HP 1 · PV 2</span><h2>${rws.name}</h2><p>${rws.text}${englishCardText(rws)}</p><p>Retour du RWS : retourne dans la réserve quand le RWS ou son Unité propriétaire est détruit<small class="card-translation" lang="fr">Remettez ce RWS dans la réserve de son propriétaire quand ce RWS ou son propriétaire est vaincu.</small></p></div></div>`;modal.classList.add("show");lockResolutionModal(modal,".modal-close");modal.querySelector(".modal-close").addEventListener("click",closeModal);
+    const modal=ensureModal();modal.innerHTML=`<div class="modal-card unit-card-modal"><button class="modal-close" aria-label="Fermer">×</button><img class="modal-card-image unit-sheet" src="${rws.card}" alt="${rws.name}"><div class="unit-card-summary"><span class="eyebrow">SYSTÈME D’ARMES À DISTANCE · HP 1 · PV 2</span><h2>${rws.name}</h2><p>${rws.text}${englishCardText(rws)}</p><p>Retour du RWS : retourne dans la réserve quand le RWS ou son Unité propriétaire est détruit<small class="card-translation" lang="fr">Remettez ce RWS dans la réserve de son propriétaire quand ce RWS ou son propriétaire est vaincu.</small></p></div></div>`;modal.classList.add("show");lockResolutionModal(modal,".modal-close");modal.querySelector(".modal-close").addEventListener("click",closeModal);
   }
 
   function chooseUpgradeForTactic(ownerTeam,target,label,onComplete=()=>{}) {
@@ -438,7 +438,7 @@
           useResponse(played);closeModal();
           weapon.neutralizeReductionByTarget=weapon.neutralizeReductionByTarget||{};
           weapon.neutralizeReductionByTarget[defender.id]=(weapon.neutralizeReductionByTarget[defender.id]||0)+2;
-          addLog(`Neutralize: ${defender.name} reçoit Dégâts -2 de cette attaque, et 1 Amélioration de ${attacker.name} est détruite`);
+          addLog(`Neutralize : ${defender.name} reçoit Dégâts -2 de cette attaque, et 1 Amélioration de ${attacker.name} est détruite`);
           const finish=()=>{renderAll();next();};
           if(attacker.zone!=="board"){finish();return;}
           chooseUpgradeForTactic(defendingTeam,attacker,"Neutralize",finish);
@@ -469,14 +469,14 @@
       if(card.id==="linked-strike"){
         const nearby=E.deployedRws(state,attacker.team).filter(r=>targets.some(t=>E.distance(r,t)===1)).length;
         weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+3+nearby;
-        addLog(`Linked Strike: Force +${3+nearby}`);renderAll();afterAttacker();return;
+        addLog(`Linked Strike : Force +${3+nearby}`);renderAll();afterAttacker();return;
       }
       if(card.id==="limiter-release"){
         weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+3;
-        addLog(`Limiter Release: ${attacker.name} gagne Force +3 pour cette attaque`);renderAll();afterAttacker();return;
+        addLog(`Limiter Release : ${attacker.name} gagne Force +3 pour cette attaque`);renderAll();afterAttacker();return;
       }
       weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+2;
-      addLog(`Breaking Blow: ${attacker.name} gagne Force +2 et détruit les Améliorations de toutes les Unités ciblées`);
+      addLog(`Breaking Blow : ${attacker.name} gagne Force +2 et détruit les Améliorations de toutes les Unités ciblées`);
       renderAll();destroyBreakingBlowUpgrades(attacker.team,targets,afterAttacker);
     },afterAttacker,{targets:targets.length,targetUpgrades:targets.filter(t=>t?.weapons&&t.zone==="board").reduce((sum,t)=>sum+totalUpgrades(t),0),attackBoostValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,3):undefined,breakingBlowValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,2):undefined});
     };
@@ -495,7 +495,7 @@
       useResponse(card);closeModal();
       weapon.flatDamageBonus=(weapon.flatDamageBonus||0)+1;
       if(result)result.damage=Math.max(0,(result.damage||0)+1);
-      addLog(`Strikethrough : cette attaque a Dégâts +1${targets.length>1?` sur chacune des ${targets.length} cibles`:""}`);
+      addLog(`Strikethrough : cette attaque a Dégâts +1${targets.length>1?` sur chacune des ${targets.length} cibles`:""}`);
       renderAll();onComplete();
     },onComplete,{damage:result?.damage||0,targets:targets.length,strikethroughValue:isAiTeam(attacker.team)&&A.damageCardValue?targets.reduce((sum,t)=>sum+A.damageCardValue(t,result?.damage||0,1,E,state),0):undefined});
   }
@@ -503,11 +503,11 @@
   function offerClaimingVengeanceObjective(attacker,target,weapon,onComplete=()=>{}) {
     if(weapon?.effect!=="claimObjectiveAfterRoll"||!target){onComplete();return;}
     const objectives=E.objectiveCandidates(state,attacker,target);
-    if(!objectives.length){addLog("Claiming Vengeance : aucun Objectif sous la cible ou adjacent");onComplete();return;}
+    if(!objectives.length){addLog("Claiming Vengeance : aucun Objectif sous la cible ou adjacent");onComplete();return;}
     const capture=objective=>{
       const previous=objective.owner;
       if(!E.captureObjective(state,attacker,objective)){closeModal();onComplete();return;}
-      addLog(`Claiming Vengeance: ${teamName(attacker.team)} prend immédiatement l’Objectif ${objective.id}${previous&&previous!==attacker.team?" à l’adversaire":""}`);
+      addLog(`Claiming Vengeance : ${teamName(attacker.team)} prend immédiatement l’Objectif ${objective.id}${previous&&previous!==attacker.team?" à l’adversaire":""}`);
       closeModal();renderAll();onComplete();
     };
     if(isAiTeam(attacker.team)){
@@ -538,7 +538,7 @@
         useResponse(card);closeModal();const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
         const reduction=(card.id==="grunts-guard"?4:3)+extra;
         reductions[entry.target.id]=(reductions[entry.target.id]||0)+reduction;
-        addLog(`${card.name}: ${entry.target.name||"Garnison"} reçoit Dégâts -${reduction} de cette attaque`);renderAll();onComplete();
+        addLog(`${card.name} : ${entry.target.name||"Garnison"} reçoit Dégâts -${reduction} de cette attaque`);renderAll();onComplete();
       };
       if(candidates.length===1||isAiTeam(defendingTeam)){
         const entry=isAiTeam(defendingTeam)?candidates.slice().sort((a,b)=>blockBenefit(b)-blockBenefit(a))[0]:candidates[0];
@@ -572,14 +572,14 @@
     openResponse([card],()=>{
       useResponse(card);closeModal();
       unit.hp=1;
-      addLog(`Iron-Blooded Tenacity: ${unit.name} passe à 1 HP au lieu d’être détruit`);
+      addLog(`Iron-Blooded Tenacity : ${unit.name} passe à 1 HP au lieu d’être détruit`);
       renderAll();
       const attackAfterMove=()=>{
         if(unit.zone!=="board"){onComplete(false);return;}
         const rex=unit.weapons.find(weapon=>weapon.id==="rex-claws");
-        if(!rex){addLog("Iron-Blooded Tenacity : Rex Claws introuvable");renderAll();onComplete(false);return;}
+        if(!rex){addLog("Iron-Blooded Tenacity : Rex Claws introuvable");renderAll();onComplete(false);return;}
         const started=beginAttackFor(unit,rex,{free:true,required:true,attackAgainPrompt:true,onComplete:()=>onComplete(false)});
-        if(!started){addLog("Iron-Blooded Tenacity : aucune cible légale pour Rex Claws — fin de l’effet");renderAll();onComplete(false);return;}
+        if(!started){addLog("Iron-Blooded Tenacity : aucune cible légale pour Rex Claws — fin de l’effet");renderAll();onComplete(false);return;}
         if(isAiTeam(unit.team))scheduleAiResolveMode();
       };
       const started=startMoveFor(unit,2,0,"Iron-Blooded Tenacity",moved=>afterUnitMove(unit,"tactic",attackAfterMove,moved),{allowStay:true,returnMenu:"main",onCancel:attackAfterMove});
@@ -881,7 +881,7 @@
       if(aiModeSelect)aiModeSelect.hidden=!showAiMode;
       factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction===firstFaction&&!["witch","unicorn"].includes(firstFaction);});
       selectEyebrow.textContent=nextMode==="ai"?(step===1?"1 JOUEUR // VOTRE ÉQUIPE":"1 JOUEUR // ADVERSAIRE IA"):(step===1?"2 JOUEURS // JOUEUR 1":"2 JOUEURS // JOUEUR 2");
-      selectTitle.textContent=step===1?"Choisissez votre équipe":nextMode==="ai"?"Choisissez l’équipe adverse":"Joueur 2 : choisissez votre équipe";
+      selectTitle.textContent=step===1?"Choisissez votre équipe":nextMode==="ai"?"Choisissez l’équipe adverse":"Joueur 2 : choisissez votre équipe";
       selectDescription.textContent=nextMode==="ai"&&step===2?"L’IA joue l’équipe choisie en se fondant uniquement sur les informations publiques":nextMode==="ai"?"Vous choisirez ensuite l’équipe à affronter":"Chaque joueur choisit son équipe (EX-01 et EX-02 peuvent s’affronter en match miroir)";
       factionSelect.classList.add("show");
       factionSelect.setAttribute("aria-hidden","false");
@@ -1122,7 +1122,7 @@
   function playResolvedAttackFeedback({attacker,weapon,result,from,to,targetUnitId=null,garrison=false,destroyed=false}) {
     const bonus=weapon?.critical==="rescuedGarrisonDamage"&&result?.criticals>0?Math.max(0,Number(result.criticalBonusDamage)||0):0;
     if(bonus>0){
-      addLog(`Bazooka Critical: ${bonus} Garnison(s) secourue(s) — Dégâts bonus +${bonus}`);
+      addLog(`Bazooka Critical : ${bonus} Garnison(s) secourue(s) — Dégâts bonus +${bonus}`);
       playBazookaCriticalVolley({from,to,targetUnitId,garrison,destroyed,count:bonus});
     }else{
       playCombatFeedback({from,to,targetUnitId,garrison,destroyed});
@@ -1316,7 +1316,7 @@
       if(!await scoreClaimedObjectives(claimed,epoch))return;
       state.status="finished";
       state.winner=state.vp.fed===state.vp.zeon?(state.lastActivatedTeam||"zeon"):state.vp.fed>state.vp.zeon?"fed":"zeon";
-      addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
+      addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
       const winnerTitle=`VICTOIRE · ${teamName(state.winner)}`;
       updatePhaseTransition({eyebrow:"MISSION ACCOMPLIE",title:winnerTitle,subtitle:`${teamMeta("fed").short} ${state.vp.fed} PV  •  ${teamMeta("zeon").short} ${state.vp.zeon} PV`,winner:state.winner});
       renderHeader();
@@ -1331,7 +1331,7 @@
 
     showPhaseTransition({eyebrow:"PHASE 1 TERMINÉE",title:"PHASE 2",subtitle:"Décompte des points d’Objectif avant la Phase 2"});
     if(!await scoreClaimedObjectives(claimed,epoch))return;
-    addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
+    addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
     state.phase=2;
     state.currentTick=11;
     state.round=1;
@@ -1484,8 +1484,8 @@
       state.initialInitiativeShown=true;
       const result=state.initialInitiative,roll=result.rolls.at(-1);
       const text=result.rolls.map(r=>`${r.fed} vs ${r.zeon}`).join(" → ");
-      addLog(`JET D’INITIATIVE : ${text} · ${teamName(result.winner)} commence`);renderAll();
-      const modal=ensureModal();modal.innerHTML=`<div class="modal-card"><span class="eyebrow">JET D’INITIATIVE · D10</span><h2>${result.winner==="fed"?"LE JOUEUR 1":"LE JOUEUR 2"} COMMENCE</h2><p>JOUEUR 1 (${teamName("fed")}) ${roll.fed} · JOUEUR 2 (${teamName("zeon")}) ${roll.zeon}</p><p>${result.rolls.length>1?`Égalités relancées : ${text}`:""}</p><div class="modal-actions"><button class="primary-btn" id="initiative-continue">CONTINUER</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelector("#initiative-continue").onclick=()=>{closeModal();startActivation(true);};return;
+      addLog(`JET D’INITIATIVE : ${text} · ${teamName(result.winner)} commence`);renderAll();
+      const modal=ensureModal();modal.innerHTML=`<div class="modal-card"><span class="eyebrow">JET D’INITIATIVE · D10</span><h2>${result.winner==="fed"?"LE JOUEUR 1":"LE JOUEUR 2"} COMMENCE</h2><p>JOUEUR 1 (${teamName("fed")}) ${roll.fed} · JOUEUR 2 (${teamName("zeon")}) ${roll.zeon}</p><p>${result.rolls.length>1?`Égalités relancées : ${text}`:""}</p><div class="modal-actions"><button class="primary-btn" id="initiative-continue">CONTINUER</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelector("#initiative-continue").onclick=()=>{closeModal();startActivation(true);};return;
     }
     let deployed = false;
     if (unit.zone === "reserve") {
@@ -1493,14 +1493,14 @@
       E.beginDeploy(state, unit);
       deployed = true;
       if(unit.id==="mazinger-z"&&(unit.upgrades?.shield||0)>shieldsBefore){
-        addLog("Super Alloy Z : Mazinger Z reçoit 1 Amélioration Bouclier grâce au Déploiement");
+        addLog("Super Alloy Z : Mazinger Z reçoit 1 Amélioration Bouclier grâce au Déploiement");
         queueUnitStateFx(unit,"upgrade","+BOUCLIER");
       }
     }
     state.activeUnitId = unit.id;
     state.activation = { advanced: false, actionUsed: false, commandUsed: {}, tacticUsed: { fed: false, zeon: false }, timelineSpent: 0 };
     const reactivatedShields = E.reactivateShields(unit);
-    if (reactivatedShields > 0) addLog(`${unit.name} : ${reactivatedShields} Amélioration(s) Bouclier redevien(nen)t active(s)`);
+    if (reactivatedShields > 0) addLog(`${unit.name} : ${reactivatedShields} Amélioration(s) Bouclier redevien(nen)t active(s)`);
     clearActivationTemporaryEffects(unit);
     unit.progressiveRepeatUsed = false;
     unit.attackedWithTailBlade = false;
@@ -1581,10 +1581,10 @@
     if(E.supplyScenario(state)&&!state.activation.droppedObjective){const picked=E.pickupObjective(state,unit);if(picked)capturedObjectives.push(picked);}
     objectiveResults.forEach(result=>{
       if(result.action==="captured"){
-        addLog(`${unit.name} remporte la contestation ${result.friendly}-${result.enemy} : Objectif pris pour ${teamMeta(unit.team).short}`);
+        addLog(`${unit.name} remporte la contestation ${result.friendly}-${result.enemy} : Objectif pris pour ${teamMeta(unit.team).short}`);
         capturedObjectives.push(result.objective);
       }
-      else if(result.action==="neutralized")addLog(`${unit.name} remporte la contestation ${result.friendly}-${result.enemy} : l’Objectif ennemi redevient neutre`);
+      else if(result.action==="neutralized")addLog(`${unit.name} remporte la contestation ${result.friendly}-${result.enemy} : l’Objectif ennemi redevient neutre`);
       else if(result.action==="blocked")addLog(`${unit.name} échoue à contester l’Objectif (${result.friendly}-${result.enemy})`);
     });
     clearActivationTemporaryEffects(unit);
@@ -1611,7 +1611,7 @@
     }
     const fedDrawn=state.hands.fed.length-before.fed;
     const zeonDrawn=state.hands.zeon.length-before.zeon;
-    if(fedDrawn||zeonDrawn)addLog(`Entrée en Phase 2 — cartes Tactique non piochées réapprovisionnées : ${teamMeta("fed").short} +${fedDrawn}, ${teamMeta("zeon").short} +${zeonDrawn}`);
+    if(fedDrawn||zeonDrawn)addLog(`Entrée en Phase 2 — cartes Tactique non piochées réapprovisionnées : ${teamMeta("fed").short} +${fedDrawn}, ${teamMeta("zeon").short} +${zeonDrawn}`);
     return {fed:fedDrawn,zeon:zeonDrawn};
   }
 
@@ -2038,7 +2038,7 @@
   function captureObjective(unit,objective,label) {
     if(!unit||!objective)return false;
     if(!E.captureObjective(state,unit,objective))return false;
-    addLog(`${label}: ${teamMeta(unit.team).short} prend l’Objectif`);
+    addLog(`${label} : ${teamMeta(unit.team).short} prend l’Objectif`);
     queueObjectiveCaptureFx(objective,unit.team);
     renderAll();return true;
   }
@@ -2047,7 +2047,7 @@
     const targets=adjacentObjectives(unit);
     if(!targets.length){onCancel();return false;}
     if(targets.length===1){onChoose(targets[0]);return true;}
-    mode={type:"select-objective",unitId:unit.id,targets:new Set(targets.map(target=>E.key(target.q,target.r))),returnMenu:"main",required,hint:`${label}: choisissez un Objectif sur la même case ou une case adjacente`,callback:onChoose,onCancel};
+    mode={type:"select-objective",unitId:unit.id,targets:new Set(targets.map(target=>E.key(target.q,target.r))),returnMenu:"main",required,hint:`${label} : choisissez un Objectif sur la même case ou une case adjacente`,callback:onChoose,onCancel};
     menuOpen=true;renderAll();return true;
   }
 
@@ -2081,7 +2081,7 @@
       ].join(""):"";
       const pushAlert=mode.type==="push-direction"?`<div class="char-kick-alert push-direction-alert"><strong>POUSSER</strong><span>JUSQU’À ${mode.remaining} CASE(S)</span><small>Choisissez une case rouge, une case plus loin de l’origine à chaque fois · ou arrêtez-vous à tout moment</small></div>`:"";
       const pullAlert=mode.type==="pull-target"?`<div class="char-kick-alert push-direction-alert"><strong>ATTIRER</strong><span>JUSQU’À 1 CASE</span><small>Choisissez une case rouge plus proche du tireur · ou Attirer 0 pour ne pas bouger</small></div>`:"";
-      const attackAlert=mode.type==="attack"?`<div class="attack-range-note"><strong>PORTÉE ${mode.weapon.range} · ${mode.targets.size} CIBLE${mode.targets.size===1?"":"S"} VALIDE${mode.targets.size===1?"":"S"}</strong><small>Rouge sombre : portée d’attaque · Rouge vif : cible valide${mode.losBlockedTargets?.size?" · Pointillés : LdV bloquée":""}</small>${mode.losWarningKey?'<span class="attack-los-note" role="status">⚠ LDV BLOQUÉE — Impossible d’attaquer cette cible.</span>':""}</div>`:"";
+      const attackAlert=mode.type==="attack"?`<div class="attack-range-note"><strong>PORTÉE ${mode.weapon.range} · ${mode.targets.size} CIBLE${mode.targets.size===1?"":"S"} VALIDE${mode.targets.size===1?"":"S"}</strong><small>Rouge sombre : portée d’attaque · Rouge vif : cible valide${mode.losBlockedTargets?.size?" · Pointillés : LdV bloquée":""}</small>${mode.losWarningKey?'<span class="attack-los-note" role="status">⚠ LDV BLOQUÉE — Impossible d’attaquer cette cible.</span>':""}</div>`:"";
       const aoeConfirm=mode.type==="aoe-confirm";
       const backText=draftKick?"‹ Retour · changer le point de Sprint":aoeConfirm?"‹ Retour · changer de direction":"‹ Retour";
       const backSub=draftKick?"RECHOISIR LA CASE DE SPRINT":aoeConfirm?"RECHOISIR LA DIRECTION":"ANNULER";
@@ -2120,7 +2120,7 @@
     if(adjustingDash&&movementDraft?.placed){
       const freeNote=movementDraft.cost===0?" · GRATUIT TL0":"";
       const dashFollowUp=unit.id==="red-gundam"?"Shuji Kick sera vérifié après confirmation":(["chars-zaku","red-comet-zaku"].includes(unit.id)?"Char Kick sera vérifié après confirmation":"Les capacités post-Sprint se résolvent normalement");
-      menu.innerHTML=`<div class="command-caption"><span>APERÇU DU SPRINT</span><span>${unit.weaponBadge||unit.model}</span></div><div class="dash-preview-note"><strong>Prêt à confirmer la position du Sprint</strong><small>Confirmez pour terminer le Sprint${freeNote} ou changez de position pour chercher une nouvelle cible · ${E.carriedObjective(state,unit)?"ATTENTION : OBJECTIF LÂCHÉ AU DÉPART · ":""}${dashFollowUp}</small></div><div class="command-list">${item("Confirmer le Sprint",`TL${movementDraft.cost}${freeNote}`,"confirm-dash",false,"confirm-move")} ${item("Changer de position","RECHOISIR UNE CASE","adjust-dash")} ${item("Annuler le Sprint","RETOUR AU DÉPART","cancel-dash",false,"danger")}</div>`;
+      menu.innerHTML=`<div class="command-caption"><span>APERÇU DU SPRINT</span><span>${unit.weaponBadge||unit.model}</span></div><div class="dash-preview-note"><strong>Prêt à confirmer la position du Sprint</strong><small>Confirmez pour terminer le Sprint${freeNote} ou changez de position pour chercher une nouvelle cible · ${E.carriedObjective(state,unit)?"ATTENTION : OBJECTIF LÂCHÉ AU DÉPART · ":""}${dashFollowUp}</small></div><div class="command-list">${item("Confirmer le Sprint",`TL${movementDraft.cost}${freeNote}`,"confirm-dash",false,"confirm-move")} ${item("Changer de position","RECHOISIR UNE CASE","adjust-dash")} ${item("Annuler le Sprint","RETOUR AU DÉPART","cancel-dash",false,"danger")}</div>`;
       menu.querySelectorAll("[data-menu-action]").forEach(btn=>btn.addEventListener("click",()=>{
         const action=btn.dataset.menuAction;
         if(action==="confirm-dash"){
@@ -2262,14 +2262,14 @@
       node.classList.add("revealed",meta.visualClass);
       item?.classList.add(meta.visualClass);
       if(outcome)outcome.textContent=meta.label;
-      node.setAttribute("aria-label",`Dé ${index+1} : ${result.dice[index]} — ${meta.label}`);
+      node.setAttribute("aria-label",`Dé ${index+1} : ${result.dice[index]} — ${meta.label}`);
       return;
     }
     const classification=result.results[index];
     node.classList.add("revealed",classification);
     item?.classList.add(classification);
     if(outcome)outcome.textContent=classification==="critical"?"CRIT":classification==="hit"?"TOUCHE":classification==="miss"?"RATÉ":classification.toUpperCase();
-    node.setAttribute("aria-label",`Dé ${index+1} : ${result.dice[index]} ${classification==="critical"?"critique":classification==="hit"?"touche":classification==="miss"?"raté":classification}`);
+    node.setAttribute("aria-label",`Dé ${index+1} : ${result.dice[index]} ${classification==="critical"?"critique":classification==="hit"?"touche":classification==="miss"?"raté":classification}`);
   }
 
   function showDiceRoll(result, label, onComplete=()=>{}, options={}) {
@@ -2428,7 +2428,7 @@
       Object.assign(result,fresh);
       lastDice=result;
       if(pendingAttack)pendingAttack.result=result;
-      addLog(`Another Timeline: ${attacker.name} relance tous les dés d’attaque et garde le nouveau résultat`);
+      addLog(`Another Timeline : ${attacker.name} relance tous les dés d’attaque et garde le nouveau résultat`);
       renderAll();showAttackDiceRoll(result,weapon,"ANOTHER TIMELINE",onComplete,attacker);
     };
     openResponse([card],()=>reroll(),onComplete,{attackRollDamage:result.damage,criticals:result.criticals,hits:result.hits,diceCount:result.dice.length});
@@ -2442,7 +2442,7 @@
       const previous=result.dice[index];
       E.rerollAttackDie(state,attacker,defender,weapon,result,index);
       const rerollView={dice:[result.dice[index]],results:[result.results[index]],hits:result.results[index]==="hit"?1:0,criticals:result.results[index]==="critical"?1:0};
-      lastDice=result;addLog(`IA · Newtype Instincts : relance le dé ${index+1} ${previous} → ${result.dice[index]}`);renderAll();
+      lastDice=result;addLog(`IA · Newtype Instincts : relance le dé ${index+1} ${previous} → ${result.dice[index]}`);renderAll();
       showDiceRoll(rerollView,"NEWTYPE INSTINCTS",onComplete,{manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});
       return;
     }
@@ -2453,7 +2453,7 @@
       const index=Number(button.dataset.rerollIndex);const previous=result.dice[index];
       E.rerollAttackDie(state,attacker,defender,weapon,result,index);
       const rerollView={dice:[result.dice[index]],results:[result.results[index]],hits:result.results[index]==="hit"?1:0,criticals:result.results[index]==="critical"?1:0};
-      lastDice=result;addLog(`Newtype Instincts : Gundam relance le dé ${index+1} ${previous} → ${result.dice[index]}`);closeModal();renderAll();
+      lastDice=result;addLog(`Newtype Instincts : Gundam relance le dé ${index+1} ${previous} → ${result.dice[index]}`);closeModal();renderAll();
       showDiceRoll(rerollView,"NEWTYPE INSTINCTS",onComplete,{manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});
     }));
     modal.querySelector("#skip-newtype").addEventListener("click",()=>{result.rerollEligible=false;closeModal();onComplete();});
@@ -2468,7 +2468,7 @@
     if(sharedTargets.length)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,sharedTargets);
     lastDice=result;
     const changes=(result.disarmRerolled||[]).map(index=>`${before[index]}→${result.dice[index]}`);
-    addLog(`${attacker.name} : Désarmement ${changes.length?`relance les Touches ${changes.join(", ")}`:"aucune Touche à relancer"} et annule l’effet Critique de cette attaque`);
+    addLog(`${attacker.name} : Désarmement ${changes.length?`relance les Touches ${changes.join(", ")}`:"aucune Touche à relancer"} et annule l’effet Critique de cette attaque`);
     renderAll();
     if(changes.length)showDiceRoll(result,"DÉSARMEMENT",onComplete,{sharedThreshold:!!result.sharedThreshold,aoeDisplay:result.aoeDisplay,manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});
     else onComplete();
@@ -2500,7 +2500,7 @@
     } else if (action==="energize") {
       clearAdvanceUndo(unit);
       state.activation.actionUsed=true; payTimeline(unit,2); unit.energy+=1;
-      addLog(`${unit.name} se recharge : Énergie +1`); renderAll();
+      addLog(`${unit.name} se recharge : Énergie +1`); renderAll();
     } else if (action==="rescue") rescueGarrison(unit,1,true);
     else if (action==="ability") useUnitAbility(unit,1);
     else if (action==="ability2") useUnitAbility(unit,2);
@@ -2543,7 +2543,7 @@
     state.justDeployedUnitId=null;
     mode=null;movementDraft=null;menuOpen=false;menuView="main";
     aiBusy=false;
-    addLog(`${unit.name} n’a aucune case de déploiement légale : Recharge +1, Chronologie +2 et retour en Réserve`);
+    addLog(`${unit.name} n’a aucune case de déploiement légale : Recharge +1, Chronologie +2 et retour en Réserve`);
     renderAll();scheduleStartActivation();
     return true;
   }
@@ -2559,7 +2559,7 @@
     if(!reachable.size){
       if(wasDeploying){resolveBlockedDeployment(unit);return false;}
       menuOpen=true;menuView="main";
-      addLog(`${({Advance:"Avancée",Dash:"Sprint"})[label]||label} : aucune case de destination valide`);renderAll();return false;
+      addLog(`${({Advance:"Avancée",Dash:"Sprint"})[label]||label} : aucune case de destination valide`);renderAll();return false;
     }
     movementDraft={
       unitId:unit.id,
@@ -2597,7 +2597,7 @@
       type:"move",unitId:unit.id,targets:new Set(draft.targets),cost:0,label:draft.label,afterMove:null,
       primaryAction:draft.primaryAction,allowStay:false,adjustableMovement:true,returnMenu:"main",
       origin:{q:draft.origin.q,r:draft.origin.r},allowance:draft.allowance,reachOptions:{},onCancel:()=>cancelMovementDraft(),
-      hint:`${({Advance:"Avancée",Dash:"Sprint"})[draft.label]||draft.label} : choisissez une nouvelle position dans la même zone (budget ${draft.effectiveAllowance}${draft.engaged||draft.waterPenalty?` sur ${draft.allowance}${draft.engaged?" · ENGAGÉ -1":""}${draft.waterPenalty?" · EAU -1":""}`:""}) — confirmé dès qu’une autre Action est choisie`
+      hint:`${({Advance:"Avancée",Dash:"Sprint"})[draft.label]||draft.label} : choisissez une nouvelle position dans la même zone (budget ${draft.effectiveAllowance}${draft.engaged||draft.waterPenalty?` sur ${draft.allowance}${draft.engaged?" · ENGAGÉ -1":""}${draft.waterPenalty?" · EAU -1":""}`:""}) — confirmé dès qu’une autre Action est choisie`
     };
     menuOpen=true;renderAll();return true;
   }
@@ -2632,7 +2632,7 @@
       unit.q=draft.origin.q;unit.r=draft.origin.r;unit.zone=draft.origin.zone;
       if(draft.primaryAction)state.activation.actionUsed=false;
       if(draft.movementType==="advance")state.activation.advanced=false;
-      addLog(`${unit.name} : ${draft.label} doit se terminer sur une autre case que la case de départ`);renderAll();onComplete();return;
+      addLog(`${unit.name} : ${draft.label} doit se terminer sur une autre case que la case de départ`);renderAll();onComplete();return;
     }
     if(draft.movementType!=="advance")clearAdvanceUndo(unit);
     if(moved&&draft.movementType==="dash")E.dropObjective(state,unit,draft.origin);
@@ -2675,8 +2675,8 @@
     // Once a Move/Dash is chosen it must end in another hex (p.14). Optional
     // Critical follow-ups opt into staying explicitly so declining them remains legal.
     const allowStay=options.allowStay??false;
-    if(!reachable.size&&!allowStay){addLog(`${({Advance:"Avancée",Dash:"Sprint"})[label]||label} : aucune case de destination valide`);renderAll();return false;}
-    mode={type:"move",unitId:unit.id,targets:new Set(reachable.keys()),cost,label,afterMove,primaryAction:!!options.primaryAction,allowStay,returnMenu:options.returnMenu||"main",onCancel:options.onCancel,origin:{q:unit.q,r:unit.r},allowance,reachOptions:{ignoreElevation:!!options.ignoreElevation||unit.id==="wing-zero-ew"||unit.id==="gundam-epyon",ignoreEngagement:!!options.ignoreEngagement,ignoreWater:!!options.ignoreWater},hint:`${label} : choisissez une case bleue (déplacement disponible ${effectiveAllowance}${engaged.length||waterPenalty?` sur ${allowance}${engaged.length?" · ENGAGÉ -1":""}${waterPenalty?" · EAU -1":""}`:""}${hasHover?"; HOVER : ignore les effets du terrain pendant le déplacement":"; monter en hauteur coûte 1 de plus par niveau"})`};
+    if(!reachable.size&&!allowStay){addLog(`${({Advance:"Avancée",Dash:"Sprint"})[label]||label} : aucune case de destination valide`);renderAll();return false;}
+    mode={type:"move",unitId:unit.id,targets:new Set(reachable.keys()),cost,label,afterMove,primaryAction:!!options.primaryAction,allowStay,returnMenu:options.returnMenu||"main",onCancel:options.onCancel,origin:{q:unit.q,r:unit.r},allowance,reachOptions:{ignoreElevation:!!options.ignoreElevation||unit.id==="wing-zero-ew"||unit.id==="gundam-epyon",ignoreEngagement:!!options.ignoreEngagement,ignoreWater:!!options.ignoreWater},hint:`${label} : choisissez une case bleue (déplacement disponible ${effectiveAllowance}${engaged.length||waterPenalty?` sur ${allowance}${engaged.length?" · ENGAGÉ -1":""}${waterPenalty?" · EAU -1":""}`:""}${hasHover?"; HOVER : ignore les effets du terrain pendant le déplacement":"; monter en hauteur coûte 1 de plus par niveau"})`};
     if(options.pathTracking&&!isAiTeam(unit.team)&&reachable.size)return uniRouteMode(unit,mode);
     menuOpen=true;
     renderAll();
@@ -2699,8 +2699,8 @@
       targets:canFire?new Set(preview.visible.map(hex=>E.key(hex.q,hex.r))):new Set(),
       blockedTargets:new Set(preview.blocked.map(hex=>E.key(hex.q,hex.r))),
       hint:canFire
-        ?`${weaponName} : rouge = à portée · gris = masqué derrière un relief · ${choice.targets.length} cible(s) — cliquez sur une case rouge pour confirmer`
-        :`${weaponName} : rouge = ligne de tir · gris = masqué derrière un relief · aucune cible atteignable dans cette direction — Retour pour changer de direction`,
+        ?`${weaponName} : rouge = à portée · gris = masqué derrière un relief · ${choice.targets.length} cible(s) — cliquez sur une case rouge pour confirmer`
+        :`${weaponName} : rouge = ligne de tir · gris = masqué derrière un relief · aucune cible atteignable dans cette direction — Retour pour changer de direction`,
       callback:canFire?()=>callback(choice.rotation):null,required:false,returnMenu:directionMode.returnMenu||"weapons",
       onCancel:()=>{mode=directionMode;menuOpen=true;}
     };
@@ -2806,7 +2806,7 @@
     if(!staying&&Number.isFinite(mode.allowance)){
       const legalNow=E.reachable(state,unit,mode.allowance,mode.reachOptions||{});
       if(!legalNow.has(E.key(q,r))){
-        addLog(`${unit.name} : la position de ${label} dépasse le déplacement disponible — choisissez à nouveau`);
+        addLog(`${unit.name} : la position de ${label} dépasse le déplacement disponible — choisissez à nouveau`);
         if(adjustableMovement&&movementDraft){openMovementDraft(unit);}else renderAll();
         return;
       }
@@ -2852,11 +2852,11 @@
     if(!draft?.charDash||draft.unitId!==unit.id)return false;
     const targets=adjacentCharKickTargets(unit);
     if(!targets.all.length)return false;
-    addLog(`Char Kick : choisissez une Unité ou une Garnison ennemie adjacente pour lui infliger 1 Dégât, ou Retour pour changer le point de Sprint`);
+    addLog(`Char Kick : choisissez une Unité ou une Garnison ennemie adjacente pour lui infliger 1 Dégât, ou Retour pour changer le point de Sprint`);
     mode={
       type:"char-kick",unitId:unit.id,targets:new Set(targets.all.map(target=>E.key(target.q,target.r))),
       returnMenu:"main",fromDashDraft:true,
-      hint:`Char Kick : infligez 1 Dégât pour confirmer ${draft.label} (TL${draft.cost}) ou Retour pour changer le point de Sprint`,
+      hint:`Char Kick : infligez 1 Dégât pour confirmer ${draft.label} (TL${draft.cost}) ou Retour pour changer le point de Sprint`,
       onCancel:()=>openMovementDraft(unit)
     };
     menuOpen=true;menuView="main";
@@ -2916,7 +2916,7 @@
     const targets=adjacentShujiKickTargets(unit);
     if(!targets.length){continueDash();return false;}
     const resolveTarget=target=>{
-      addLog(`Shuji Kick : ${target.name} est poussé jusqu’à 1 case`);
+      addLog(`Shuji Kick : ${target.name} est poussé jusqu’à 1 case`);
       beginPushDirection(unit,target,1,continueDash,"Shuji Kick");
     };
     if(isAiTeam(unit.team)){
@@ -2926,7 +2926,7 @@
     }
     mode={
       type:"select-unit",unitId:unit.id,targets:new Set(targets.map(target=>E.key(target.q,target.r))),
-      hint:"Shuji Kick : choisissez une Unité ennemie adjacente à pousser jusqu’à 1 case, ou annulez la Réaction",
+      hint:"Shuji Kick : choisissez une Unité ennemie adjacente à pousser jusqu’à 1 case, ou annulez la Réaction",
       callback:resolveTarget,onCancel:continueDash,returnMenu:"main"
     };
     menuOpen=true;menuView="main";renderAll();return true;
@@ -2966,7 +2966,7 @@
       const targets=adjacentCharKickTargets(unit);
       if (targets.all.length) {
         addLog(`Char Kick disponible après le Sprint — choisissez une Unité ou une Garnison ennemie adjacente pour lui infliger 1 Dégât`);
-        mode={type:"char-kick",unitId:unit.id,targets:new Set(targets.all.map(target=>E.key(target.q,target.r))),returnMenu:"main",hint:"Char Kick : choisissez une Unité ou une Garnison ennemie adjacente pour lui infliger 1 Dégât",callback:()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred),onCancel:()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred)};
+        mode={type:"char-kick",unitId:unit.id,targets:new Set(targets.all.map(target=>E.key(target.q,target.r))),returnMenu:"main",hint:"Char Kick : choisissez une Unité ou une Garnison ennemie adjacente pour lui infliger 1 Dégât",callback:()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred),onCancel:()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred)};
         menuOpen=true;
         return;
       }
@@ -3018,16 +3018,16 @@
     // Required follow-up attacks and AI retain the existing no-target exit.
     if (!targets.length && !(human&&!options.required&&losBlockedTargets.size)) {
       addLog(weapon.ignoreLos
-        ?`${weapon.name} : aucune cible ennemie à Portée ${weapon.range} — cette arme ignore la ligne de vue`
-        :`${weapon.name} : aucune cible à portée et en ligne de vue`);
+        ?`${weapon.name} : aucune cible ennemie à Portée ${weapon.range} — cette arme ignore la ligne de vue`
+        :`${weapon.name} : aucune cible à portée et en ligne de vue`);
       renderAll();return false;
     }
     const normalHint=weapon.ignoreLos
-      ?`${weapon.name} : IGNORE LA LIGNE DE VUE — choisissez une Unité ou une Garnison ennemie à Portée ${weapon.range}`
+      ?`${weapon.name} : IGNORE LA LIGNE DE VUE — choisissez une Unité ou une Garnison ennemie à Portée ${weapon.range}`
       :weapon.effect==="splash"
-      ? `${weapon.name} : choisissez la cible principale — après les Dégâts de combat, chaque ennemi adjacent à la cible subit 0 Dégât (Critique = 1)`
-      : `${weapon.name} : choisissez une Unité ou une Garnison en rouge`;
-    mode={type:"attack",unitId:unit.id,weapon,free:!!options.free,onDeclare:options.onDeclare,onComplete:options.onComplete,required:!!options.required,attackAgainPrompt:!!options.attackAgainPrompt,targets:new Set(targets.map(t=>E.key(t.q,t.r))),losBlockedTargets,losWarningKey:null,returnMenu:"weapons",hint:engaged.length?`${weapon.name} : ENGAGÉ — vous devez cibler une Unité ou une Garnison engagée avec cette Unité`:normalHint};
+      ? `${weapon.name} : choisissez la cible principale — après les Dégâts de combat, chaque ennemi adjacent à la cible subit 0 Dégât (Critique = 1)`
+      : `${weapon.name} : choisissez une Unité ou une Garnison en rouge`;
+    mode={type:"attack",unitId:unit.id,weapon,free:!!options.free,onDeclare:options.onDeclare,onComplete:options.onComplete,required:!!options.required,attackAgainPrompt:!!options.attackAgainPrompt,targets:new Set(targets.map(t=>E.key(t.q,t.r))),losBlockedTargets,losWarningKey:null,returnMenu:"weapons",hint:engaged.length?`${weapon.name} : ENGAGÉ — vous devez cibler une Unité ou une Garnison engagée avec cette Unité`:normalHint};
     menuOpen=true;
     renderAll();
     return true;
@@ -3111,10 +3111,10 @@
     // aid instead of hiding the weapon entirely when LOS is unavailable.
     if(!choices.length){renderAll();return false;}
     const hint=legalChoices.length
-      ?`${weapon.name} : choisissez une direction parmi les cases rouges autour de l’Unité`
+      ?`${weapon.name} : choisissez une direction parmi les cases rouges autour de l’Unité`
       :engaged.length
-        ?`${weapon.name} : aucune ligne ne permet encore d’attaquer la cible engagée — choisissez une direction pour voir la ligne de tir/les obstacles`
-        :`${weapon.name} : aucune cible à portée pour l'instant — choisissez une direction pour voir la ligne de tir et les reliefs qui bloquent`;
+        ?`${weapon.name} : aucune ligne ne permet encore d’attaquer la cible engagée — choisissez une direction pour voir la ligne de tir/les obstacles`
+        :`${weapon.name} : aucune cible à portée pour l'instant — choisissez une direction pour voir la ligne de tir et les reliefs qui bloquent`;
     const anchorCounts=choices.reduce((counts,choice)=>{const key=E.key(choice.q,choice.r);counts.set(key,(counts.get(key)||0)+1);return counts;},new Map());
     const uniqueAnchors=choices.filter(choice=>anchorCounts.get(E.key(choice.q,choice.r))===1);
     mode={type:"aoe-direction",unitId:attacker.id,weapon,required:!!options.required,directionChoices:choices,targets:new Set(uniqueAnchors.map(choice=>E.key(choice.q,choice.r))),hint:`${hint} · ou choisissez la ligne de tir 1–6 dans le menu`,callback:fire};
@@ -3125,7 +3125,7 @@
     weapon={...weapon};
     weapon=consumeCriticalOverdrive(attacker,weapon);
     const targets=twinBusterTargets(attacker,rotation,weapon);
-    if(!targets.length){addLog(`${weapon.name} : aucune cible attaquable dans cette direction`);beginTwinBusterAttack(attacker,weapon,options);return;}
+    if(!targets.length){addLog(`${weapon.name} : aucune cible attaquable dans cette direction`);beginTwinBusterAttack(attacker,weapon,options);return;}
     options=uniScopedOptions(attacker,targets,options);
     clearAdvanceUndo(attacker);
     if(options.onDeclare)options.onDeclare();
@@ -3135,7 +3135,7 @@
     let surrogate=first.weapons?first:{...first,upgrades:{shield:0,speed:0,strength:0},statuses:{slow:false,fracture:false,disarm:false}};
     offerBeforeAttackRollTactics(attacker,targets,weapon,canContinue=>{
       if(!canContinue||attacker.zone!=="board"){
-        addLog(`${weapon.name} : l’attaque de zone se termine avant le jet d’attaque`);renderAll();
+        addLog(`${weapon.name} : l’attaque de zone se termine avant le jet d’attaque`);renderAll();
         if(options.onComplete)options.onComplete();
         return;
       }
@@ -3200,7 +3200,7 @@
                 const amount=reducedAttackDamage(attacker,target,Math.max(0,result.damage-(reduction||0)),entry.bitReduction||0);
                 const impact={q:target.q,r:target.r};
                 const applied=E.applyDamage(target,amount,{sourceType:"attack"});
-                addLog(`${weapon.name} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
+                addLog(`${weapon.name} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
                 resolveUnitDefeatWithTactics(target,attacker.team,defeated=>{
                   if(!defeated&&target.zone==="board")survivingDefenders.push(target);
                   if(result.damage>0)playDamageFeedback({to:impact,targetUnitId:target.id,destroyed:defeated});
@@ -3250,7 +3250,7 @@
           resolveAttack(attacker,replacement,weapon,{...committedOptions,beforeRollResolved:true,pullResolved:true});return;
         }
         if(!canContinue||attacker.zone!=="board"||!garrisonPresent()){
-          addLog(`${weapon.name} : l’attaque sur la Garnison se termine avant le jet d’attaque`);renderAll();
+          addLog(`${weapon.name} : l’attaque sur la Garnison se termine avant le jet d’attaque`);renderAll();
           if(committedOptions.onComplete)committedOptions.onComplete();
           return;
         }
@@ -3302,11 +3302,11 @@
     if(garrison.entityType==="rws"){
       if(garrison.zone!=="board")return {damage:0,destroyed:false,q,r};
       const damage=Math.max(0,amount);garrison.hp=Math.max(0,garrison.hp-damage);
-      const destroyed=E.defeatRws(state,garrison);addLog(`${label} : ${garrison.name} subit ${damage} Dégâts${destroyed?" · retour du RWS (+2 PV)":""}`);return {damage,destroyed,q,r};
+      const destroyed=E.defeatRws(state,garrison);addLog(`${label} : ${garrison.name} subit ${damage} Dégâts${destroyed?" · retour du RWS (+2 PV)":""}`);return {damage,destroyed,q,r};
     }
     const damage=Math.max(0,amount);
     garrison.hp=Math.max(0,garrison.hp-damage);
-    addLog(`${label} : ${garrison.team===source.team?"la Garnison alliée":"la Garnison ennemie"} subit ${damage} Dégâts`);
+    addLog(`${label} : ${garrison.team===source.team?"la Garnison alliée":"la Garnison ennemie"} subit ${damage} Dégâts`);
     const destroyed=garrison.hp===0;
     if(destroyed){
       const vp=D.rules.garrison?.defeatVp ?? D.rules.rescue.vp;
@@ -3326,8 +3326,8 @@
   function damageUnit(source,target,amount,label,sourceType="direct") {
     const to={q:target.q,r:target.r};
     const applied=E.applyDamage(target,amount,{sourceType});
-    if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
-    addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
+    if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
+    addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
     const scoringTeam=source?.team&&source.team!==target.team?source.team:(target.team==="fed"?"zeon":"fed");
     const defeated=E.defeatUnit(state,target,scoringTeam);
     if(applied.taken>0)playDamageFeedback({to,targetUnitId:target.id,destroyed:defeated});
@@ -3338,8 +3338,8 @@
   function applyUnitDamagePending(source,target,amount,label,sourceType="direct") {
     const to={q:target.q,r:target.r};
     const applied=E.applyDamage(target,amount,{sourceType});
-    if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
-    addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
+    if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
+    addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
     const scoringTeam=source?.team&&source.team!==target.team?source.team:(target.team==="fed"?"zeon":"fed");
     return {source,target,label,sourceType,to,scoringTeam,...applied};
   }
@@ -3373,7 +3373,7 @@
 
   function reducedAttackDamage(attacker,defender,amount,bitReduction=E.blockingBitReduction(state,attacker,defender)){
     const prevented=Math.min(Math.max(0,amount),bitReduction);
-    if(prevented>0)addLog(`Blocking BIT · ${defender.name||"Garnison"} : Dégâts -${prevented}`);
+    if(prevented>0)addLog(`Blocking BIT · ${defender.name||"Garnison"} : Dégâts -${prevented}`);
     return Math.max(0,amount-prevented);
   }
 
@@ -3381,7 +3381,7 @@
     if(!type||!target?.upgrades||target.upgrades[type]<=0)return false;
     target.upgrades[type]-=1;
     if(type==="shield")target.inactiveShields=Math.min(target.inactiveShields||0,target.upgrades.shield);
-    addLog(`${label} : ${target.name} perd 1 Amélioration ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]||type.toUpperCase()}`);
+    addLog(`${label} : ${target.name} perd 1 Amélioration ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]||type.toUpperCase()}`);
     return true;
   }
 
@@ -3390,7 +3390,7 @@
   }
   function offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete=()=>{}) {
     if(weapon.effect==="disableAllShields"&&attacker.rwsType==="corax"){
-      if(defender.upgrades?.shield>0){defender.inactiveShields=defender.upgrades.shield;addLog(`${weapon.name} : toutes les Améliorations Bouclier sont désactivées`);renderAll();}onComplete();return;
+      if(defender.upgrades?.shield>0){defender.inactiveShields=defender.upgrades.shield;addLog(`${weapon.name} : toutes les Améliorations Bouclier sont désactivées`);renderAll();}onComplete();return;
     }
     if(weapon.effect==="moveToward1"){
       const started=startMoveFor(attacker,1,0,"Shackle Claw",moved=>afterUnitMove(attacker,"weapon",onComplete,moved),{ignoreElevation:true,ignoreWater:true,allowStay:true,destinationFilter:h=>E.distance(h,defender)<E.distance(attacker,defender)});
@@ -3400,7 +3400,7 @@
       const previousDiceCount=lastDice.dice.length;
       lastDice.extraDiceResolved=true;
       E.addAttackDice(state,attacker,defender,weapon,lastDice,2);
-      addLog(`Critique ${weapon.name} : lancez 2 dés supplémentaires`);
+      addLog(`Critique ${weapon.name} : lancez 2 dés supplémentaires`);
       renderAll();appendDiceRoll(lastDice,previousDiceCount,`${weapon.name.toUpperCase()} · DÉS SUPPLÉMENTAIRES`,onComplete,{manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});return;
     }
     if(weapon.effect==="shieldBreak"){
@@ -3409,7 +3409,7 @@
     }
     if(weapon.effect!=="destroyUpgrade"){onComplete();return;}
     const choices=["shield","speed","strength"].filter(type=>defender.upgrades?.[type]>0);
-    if(!choices.length){addLog(`${weapon.name} : la cible n’a aucun jeton Amélioration à détruire`);onComplete();return;}
+    if(!choices.length){addLog(`${weapon.name} : la cible n’a aucun jeton Amélioration à détruire`);onComplete();return;}
     if(choices.length===1){destroyUpgradeToken(defender,choices[0],weapon.name);renderAll();onComplete();return;}
     if(isAiTeam(attacker.team)){
       const selected=A.chooseUpgrade(defender,false);
@@ -3430,7 +3430,7 @@
     const targetName=()=>defender.name||`Garnison ${teamMeta(defender.team).short}`;
     const options=E.pullDirectionOptions(state,attacker,defender);
     const finish=()=>{mode=null;menuOpen=false;renderAll();onComplete();};
-    if(!options.length){addLog(`${label} : aucune case plus proche de l’attireur — Attirer 0, l’attaque continue`);finish();return true;}
+    if(!options.length){addLog(`${label} : aucune case plus proche de l’attireur — Attirer 0, l’attaque continue`);finish();return true;}
     const collide=step=>{
       const targetPos={q:defender.q,r:defender.r};
       const movingWasGarrison=isGarrison();
@@ -3451,14 +3451,14 @@
       const finishCollision=()=>{
         const pulledAmount=pulledPending?.taken??pulledGarrison?.damage??0;
         if(step.unit){
-          addLog(`${label} : ${movingName} percute ${step.unit.name} — ${movingName} subit ${pulledAmount} Dégâts, ${step.unit.name} subit ${collidedPending?.taken??0} Dégâts`);
+          addLog(`${label} : ${movingName} percute ${step.unit.name} — ${movingName} subit ${pulledAmount} Dégâts, ${step.unit.name} subit ${collidedPending?.taken??0} Dégâts`);
         }else if(step.garrison){
-          addLog(`${label} : ${movingName} percute une Garnison — ${movingName} subit ${pulledAmount} Dégâts, la Garnison subit ${collidedGarrison?.damage??0} Dégâts`);
+          addLog(`${label} : ${movingName} percute une Garnison — ${movingName} subit ${pulledAmount} Dégâts, la Garnison subit ${collidedGarrison?.damage??0} Dégâts`);
           if(collidedGarrison)playDamageFeedback({to:{q:collidedGarrison.q,r:collidedGarrison.r},garrison:true,destroyed:collidedGarrison.destroyed});
         }else if(step.base){
-          addLog(`${label} : ${movingName} percute la Base de ${teamMeta(step.base.team).short} — subit ${pulledAmount} Dégâts`);
+          addLog(`${label} : ${movingName} percute la Base de ${teamMeta(step.base.team).short} — subit ${pulledAmount} Dégâts`);
         }else{
-          addLog(`${label} : ${movingName} percute un relief — subit ${pulledAmount} Dégâts`);
+          addLog(`${label} : ${movingName} percute un relief — subit ${pulledAmount} Dégâts`);
         }
         if(movingWasGarrison)playDamageFeedback({to:targetPos,garrison:true,destroyed:!state.garrisons.some(garrison=>garrison.id===defender.id)});
         finish();
@@ -3479,7 +3479,7 @@
       if(step.type!=="move"){finish();return;}
       if(isUnit()&&E.dropObjective(state,defender)&&state.activeUnitId===defender.id)state.activation.droppedObjective=true;
       defender.lastMovePath=[{q:defender.q,r:defender.r},{q:step.q,r:step.r}];defender.q=step.q;defender.r=step.r;
-      addLog(`${label} : ${targetName()} est attiré de 1 case`);
+      addLog(`${label} : ${targetName()} est attiré de 1 case`);
       mode=null;menuOpen=false;renderAll();
       if(isUnit()&&defender.entityType!=="rws")afterUnitMove(defender,"pull",onComplete,true);else onComplete();
     };
@@ -3488,7 +3488,7 @@
       if(!choice||choice.score<=0){addLog(`IA · ${attacker.name} choisit Attirer 0`);finish();return true;}
       choose(choice);return true;
     }
-    mode={type:"pull-target",unitId:attacker.id,targets:new Set(options.map(hex=>E.key(hex.q,hex.r))),hint:`${label} : choisissez une case plus proche de 1 de l’attireur, ou Attirer 0 · Collision uniquement contre relief/Unité/Garnison/Base`,callback:choose,required:true,canStop:true,stopCallback:()=>{addLog(`${label} : Attirer 0 choisi — la cible ne bouge pas`);finish();}};
+    mode={type:"pull-target",unitId:attacker.id,targets:new Set(options.map(hex=>E.key(hex.q,hex.r))),hint:`${label} : choisissez une case plus proche de 1 de l’attireur, ou Attirer 0 · Collision uniquement contre relief/Unité/Garnison/Base`,callback:choose,required:true,canStop:true,stopCallback:()=>{addLog(`${label} : Attirer 0 choisi — la cible ne bouge pas`);finish();}};
     menuOpen=true;renderAll();return true;
   }
 
@@ -3528,14 +3528,14 @@
       beforeRoll(canContinue=>{
         defender=declaredDefenders[0];
         if(!canContinue||state?.status!=="playing"||attacker.zone!=="board"||defender.zone!=="board"){
-          addLog(`${weapon.name} : l’attaque se termine avant le jet d’attaque`);renderAll();
+          addLog(`${weapon.name} : l’attaque se termine avant le jet d’attaque`);renderAll();
           if(committedOptions.onComplete)committedOptions.onComplete();
           return;
         }
         const result=E.rollAttack(state,attacker,defender,weapon);
         lastDice=result;
         pendingAttack={attacker,defender,weapon,result,reductions:{...(weapon.neutralizeReductionByTarget||{})},continuation:options.onComplete||null};
-        addLog(`${attacker.name} utilise ${weapon.name} : ${result.hits} Touche(s) · ${result.criticals} Critique(s)`);
+        addLog(`${attacker.name} utilise ${weapon.name} : ${result.hits} Touche(s) · ${result.criticals} Critique(s)`);
         renderAll();
         showAttackDiceRoll(result,weapon,weapon.name,()=>offerAnotherTimeline(attacker,defender,weapon,result,()=>offerNewtypeReroll(attacker,defender,weapon,result,()=>offerWeaponAfterRollEffect(attacker,defender,weapon,()=>resolveDisarmReroll(attacker,defender,weapon,result,()=>{
           offerAfterAttackRollTactics(attacker,defender,weapon,result,pendingAttack.reductions,()=>offerFederationShield(attacker,defender,weapon,result,pendingAttack.reductions,finishAttack));
@@ -3547,7 +3547,7 @@
   function offerCheckmateUpgrade(attacker,defender,onComplete=()=>{}) {
     if(!attacker?.destroyUpgradeAfterAttack||defender?.zone!=="board"){onComplete();return;}
     const choices=["shield","speed","strength"].filter(type=>defender.upgrades?.[type]>0);
-    if(!choices.length){addLog("Checkmate : la cible n’a aucune Amélioration à détruire");onComplete();return;}
+    if(!choices.length){addLog("Checkmate : la cible n’a aucune Amélioration à détruire");onComplete();return;}
     const apply=type=>{destroyUpgradeToken(defender,type,"Checkmate");closeModal();renderAll();onComplete();};
     if(choices.length===1){apply(choices[0]);return;}
     if(isAiTeam(attacker.team)){
@@ -3571,14 +3571,14 @@
       const afterSplash=()=>{
         if(defender.zone==="board"&&weapon.effect==="disableAllShields"&&attacker.rwsType!=="corax"&&defender.upgrades.shield>0){
           defender.inactiveShields=defender.upgrades.shield;
-          addLog(`${weapon.name} : toutes les Améliorations Bouclier de ${defender.name} sont désactivées`);
+          addLog(`${weapon.name} : toutes les Améliorations Bouclier de ${defender.name} sont désactivées`);
         }
         pendingAttack=null;
         resolveUnitDefeatWithTactics(defender,attacker.team,defeated=>{
           if (attacker.lastShotBonus) {
             if (defeated) {
               grantUpgrade(attacker,"strength",1);
-              addLog(`Last Shot Counts : ${attacker.name} reçoit 1 Amélioration Force supplémentaire`);
+              addLog(`Last Shot Counts : ${attacker.name} reçoit 1 Amélioration Force supplémentaire`);
             }
             attacker.lastShotBonus=false;
           }
@@ -3626,7 +3626,7 @@
     // Omega Psycommu Active keys off the presence of a Critical result, not the
     // weapon's Critical Hit Effect. A Disarmed attack can therefore still trigger it.
     if(!allowance||attacker?.zone!=="board"||!(result?.criticals>0)){onComplete();return false;}
-    addLog(`Omega Psycommu Active : ${attacker.name} peut se déplacer jusqu’à ${allowance} case(s)`);
+    addLog(`Omega Psycommu Active : ${attacker.name} peut se déplacer jusqu’à ${allowance} case(s)`);
     const started=startMoveFor(attacker,allowance,0,"Omega Psycommu Active",moved=>afterUnitMove(attacker,"omega-psycommu",onComplete,moved),{allowStay:true,returnMenu:"main",onCancel:onComplete});
     if(!started){onComplete();return false;}
     if(isAiTeam(attacker.team))scheduleAiResolveMode();
@@ -3652,7 +3652,7 @@
       offerWeaponCriticalFollowUp(attacker,weapon,result,onComplete);return;
     }
     if(weapon.critical==="move2IgnoreEngagement"){
-      addLog("Critique Beam Saber : déplacement de 2 cases en ignorant l’Engagement");
+      addLog("Critique Beam Saber : déplacement de 2 cases en ignorant l’Engagement");
       const started=startMoveFor(attacker,2,0,"Déplacement Critique Beam Saber",moved=>afterUnitMove(attacker,"critical",onComplete,moved),{allowStay:true,ignoreEngagement:true,onCancel:onComplete});
       if(started&&isAiTeam(attacker.team))scheduleAiResolveMode();
       if(!started)onComplete();
@@ -3660,7 +3660,7 @@
     }
     if(weapon.critical==="repeatAtTimeline0"&&!attacker.handgunRepeatUsed){
       attacker.handgunRepeatUsed=true;
-      addLog("Critique Handgun : 1 attaque supplémentaire au Handgun pour Chronologie 0");
+      addLog("Critique Handgun : 1 attaque supplémentaire au Handgun pour Chronologie 0");
       const started=beginAttack(weapon,{free:true,required:true,attackAgainPrompt:true,onComplete});
       if(!started)onComplete();
       else if(isAiTeam(attacker.team))scheduleAiResolveMode();
@@ -3672,12 +3672,12 @@
       if(defender?.zone==="board")applyDebuff(defender,"fracture");
       if(!attacker.progressiveRepeatUsed){
         attacker.progressiveRepeatUsed=true;
-        addLog("Critique Progressive Knife : la cible subit Fracture et 1 attaque supplémentaire pour Chronologie 0");
+        addLog("Critique Progressive Knife : la cible subit Fracture et 1 attaque supplémentaire pour Chronologie 0");
         const started=beginAttack(weapon,{free:true,required:true,attackAgainPrompt:true,onComplete});
         if(!started)onComplete();else if(isAiTeam(attacker.team))scheduleAiResolveMode();
         return;
       }
-      addLog("Critique Progressive Knife : la cible subit Fracture (l’attaque supplémentaire ne génère pas de 3e attaque)");
+      addLog("Critique Progressive Knife : la cible subit Fracture (l’attaque supplémentaire ne génère pas de 3e attaque)");
       onComplete();return;
     }
     onComplete();
@@ -3690,7 +3690,7 @@
       const queue=E.allEnemies(state,remote).filter(t=>E.distance(remote,t)===1).sort((a,b)=>Number(b.entityType==="rws")-Number(a.entityType==="rws"));
       const next=()=>{const t=queue.shift();if(!t){onComplete();return;}exDeal(attacker,t,2,"Critique Beam Saber",next);};next();return;
     }
-    if(weapon.critical==="gainSpeed"){grantUpgrade(attacker,"speed",1);addLog("Critique Beam Rifle : Amélioration Vitesse +1");}
+    if(weapon.critical==="gainSpeed"){grantUpgrade(attacker,"speed",1);addLog("Critique Beam Rifle : Amélioration Vitesse +1");}
     if (weapon.critical==="slow") applyDebuff(defender,"slow");
     if (weapon.critical==="fracture") applyDebuff(defender,"fracture");
     if (weapon.critical==="disarm") applyDebuff(defender,"disarm");
@@ -3702,7 +3702,7 @@
   function applyAttackerCritical(attacker,weapon,result) {
     if (!criticalEffectsActive(result)||weapon.critical!=="gainStrength") return;
     grantUpgrade(attacker,"strength",1);
-    addLog(`Critique Beam Saber : ${attacker.name} reçoit 1 Amélioration Force`);
+    addLog(`Critique Beam Saber : ${attacker.name} reçoit 1 Amélioration Force`);
   }
 
   function splashUnitTargets(attacker,target,weapon) {
@@ -3737,7 +3737,7 @@
     const {entries,adjacentUnits,adjacentGarrisons,adjacentRemote,amount}=plan||planSplashDamage(attacker,target,weapon,result,reductions);
     const queue=[...entries];
     const finish=()=>{
-      if(entries.length)addLog(`Cracker Grenade : ${amount} Dégâts répartis sur ${entries.length} ennemi(s) autour de la cible`);
+      if(entries.length)addLog(`Cracker Grenade : ${amount} Dégâts répartis sur ${entries.length} ennemi(s) autour de la cible`);
       onComplete({units:adjacentUnits,garrisons:adjacentGarrisons,rws:adjacentRemote});
     };
     const next=()=>{
@@ -3759,7 +3759,7 @@
     if(!criticalEffectsActive(result)||attacker.zone!=="board"){onComplete();return;}
     if(["chars-zaku","red-comet-zaku"].includes(attacker.id)&&weapon.critical==="dashTimeline0"){
       const criticalLabel=`Critique ${weapon.name}`;
-      addLog(`${criticalLabel} : Char’s Zaku II peut faire un Sprint pour Chronologie 0`);
+      addLog(`${criticalLabel} : Char’s Zaku II peut faire un Sprint pour Chronologie 0`);
       if(!isAiTeam(attacker.team)){
         const started=beginAdjustableCharDash(attacker,0,`${criticalLabel} Dash`,onComplete,{primaryAction:false,onCancel:onComplete});
         if(!started)onComplete();
@@ -3771,7 +3771,7 @@
       return;
     }
     if(attacker.id==="guncannon"&&weapon.critical==="dashRescueTimeline0"){
-      addLog("Critique 240mm : Guncannon peut faire un Sprint pour Chronologie 0 puis secourir à Portée 1");
+      addLog("Critique 240mm : Guncannon peut faire un Sprint pour Chronologie 0 puis secourir à Portée 1");
       const started=startMoveFor(attacker,D.rules.dash.distance,0,"240mm Critical Dash",moved=>afterUnitMove(attacker,"dash",()=>offerGuncannonCriticalRescue(attacker,onComplete),moved),{allowStay:true,returnMenu:"main",onCancel:onComplete});
       if(started&&isAiTeam(attacker.team))scheduleAiResolveMode();
       if(!started)onComplete();
@@ -3783,7 +3783,7 @@
   function offerGuncannonCriticalRescue(unit,onComplete=()=>{}) {
     if(unit.zone!=="board"||!hasOwnGarrisonInRange(unit,1)){onComplete();return;}
     if(isAiTeam(unit.team)){
-      addLog("IA · Critique 240mm : Secours d’une Garnison à Portée 1");
+      addLog("IA · Critique 240mm : Secours d’une Garnison à Portée 1");
       rescueGarrison(unit,1,false,null,onComplete);
       if(mode?.type==="select-garrison")scheduleAiResolveMode();
       return;
@@ -3853,7 +3853,7 @@
     const offerStep=()=>{
       if(remaining<=0||!targetPresent()||target.hp<=0){finish();return;}
       const options=E.pushDirectionOptions(state,source,target);
-      if(!options.length){addLog(`${label} : aucune case plus éloignée de la source — fin de la Poussée`);finish();return;}
+      if(!options.length){addLog(`${label} : aucune case plus éloignée de la source — fin de la Poussée`);finish();return;}
       const choose=option=>{
         if(!option)return finish();
         mode=null;menuOpen=false;
@@ -3862,7 +3862,7 @@
         if(step.type!=="move"){finish();return;}
         if(targetIsUnit()&&E.dropObjective(state,target)&&state.activeUnitId===target.id)state.activation.droppedObjective=true;
         target.q=step.q;target.r=step.r;forcedPath.push({q:step.q,r:step.r});movedAny=true;remaining-=1;
-        addLog(`${label} : ${targetName()} est poussé sur la case ${target.q},${target.r} (${remaining} case(s) restante(s))`);
+        addLog(`${label} : ${targetName()} est poussé sur la case ${target.q},${target.r} (${remaining} case(s) restante(s))`);
         renderAll();offerStep();
       };
       if(isAiTeam(source.team)){
@@ -3873,7 +3873,7 @@
       mode={
         type:"push-direction",unitId:source.id,pushTargetId:target.id,remaining,label,required:true,canStop:true,
         targets:new Set(options.map(option=>E.key(option.q,option.r))),pushOptions:options,
-        hint:`${label} : choisissez une case rouge plus éloignée de la source, ou arrêtez la Poussée (${remaining} case(s) restante(s))`,
+        hint:`${label} : choisissez une case rouge plus éloignée de la source, ou arrêtez la Poussée (${remaining} case(s) restante(s))`,
         callback:choose,stopCallback:finish
       };
       menuOpen=true;menuView="main";renderAll();
@@ -3929,7 +3929,7 @@
         .filter(weapon=>E.legalWeaponTargets(state,unit,weapon).some(target=>target.id===attacker.id))
         .map(weapon=>({unit,weapon})));
       if (!returnOptions.length) {
-        addLog("Return Fire : aucune arme ne peut atteindre l’attaquant");closeModal();renderAll();done();return;
+        addLog("Return Fire : aucune arme ne peut atteindre l’attaquant");closeModal();renderAll();done();return;
       }
       const fireReturnWeapon=(returningUnit,weapon)=>{
         weapon={...weapon};
@@ -3939,7 +3939,7 @@
         offerBeforeAttackRollTactics(returningUnit,returnTargets,weapon,canContinue=>{
           const returnTarget=returnTargets[0];
           if(!canContinue||returningUnit.zone!=="board"||returnTarget.zone!=="board"){
-            addLog(`Return Fire · ${weapon.name} : l’attaque se termine avant le jet d’attaque`);renderAll();done();return;
+            addLog(`Return Fire · ${weapon.name} : l’attaque se termine avant le jet d’attaque`);renderAll();done();return;
           }
           const result=E.rollAttack(state,returningUnit,returnTarget,weapon);
           result.displayOwnerTeam=returningUnit.team;
@@ -3952,7 +3952,7 @@
               const finishReturnFire=()=>{
                 let applied={incoming:0,blocked:0,taken:0,fractured:false};
                 const afterSplash=()=>{
-                  addLog(`Return Fire confirmé : ${returningUnit.name} riposte avec ${weapon.name} et inflige ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
+                  addLog(`Return Fire confirmé : ${returningUnit.name} riposte avec ${weapon.name} et inflige ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
                   resolveUnitDefeatWithTactics(returnTarget,returningUnit.team,defeated=>{
                     renderAll();
                     if(result.damage>0)playCombatFeedback({from,to,targetUnitId:returnTarget.id,destroyed:defeated});
@@ -3973,7 +3973,7 @@
                   const splashPlan=weapon.effect==="splash"?planSplashDamage(returningUnit,returnTarget,weapon,result,reductions):null;
                   const damage=Math.max(0,result.damage-(reductions[returnTarget.id]||0));
                   applied=E.applyDamage(returnTarget,reducedAttackDamage(returningUnit,returnTarget,damage),{sourceType:"attack"});
-                  if(applied.blocked)addLog(`Return Fire : le Bouclier bloque ${applied.blocked} Dégâts`);
+                  if(applied.blocked)addLog(`Return Fire : le Bouclier bloque ${applied.blocked} Dégâts`);
                   resolveSplashDamage(returningUnit,returnTarget,weapon,result,reductions,afterSplash,splashPlan);
                 }else afterSplash();
               };
@@ -4007,14 +4007,14 @@
           if(garrison)damageGarrison(attacker,garrison,2,"Sacrificial Overload");
         }
       });
-      addLog(`Sacrificial Overload : Wing Gundam Zero et ${targets.length} cible(s) subissent 2 Dégâts`);
+      addLog(`Sacrificial Overload : Wing Gundam Zero et ${targets.length} cible(s) subissent 2 Dégâts`);
       closeModal();renderAll();
       damageUnitsResolved(unitEntries,()=>{renderAll();done();});
       return;
     }
     else if (card.id==="shattered-formation") {
       const responseUnit=responders[0]||defender;
-      if(attacker.zone!=="board"){addLog("Shattered Formation : l’attaquant est déjà détruit — aucune cible");closeModal();renderAll();done();return;}
+      if(attacker.zone!=="board"){addLog("Shattered Formation : l’attaquant est déjà détruit — aucune cible");closeModal();renderAll();done();return;}
       closeModal();renderAll();
       damageUnitResolved(responseUnit,attacker,2,"Shattered Formation","tactic",()=>{renderAll();done();});
       return;
@@ -4026,7 +4026,7 @@
     const ability=slot===2?unit.command2:unit.command;
     const energyCost=Math.max(0,ability?.energy||0);
     if (!canUseCommandAbility(unit,ability)) {
-      if(typeof attackPrepCommandExpired==="function"&&attackPrepCommandExpired(unit,ability)){addLog(`${ability.name} : plus aucune attaque dans cette Activation — aucune Énergie dépensée`);menuOpen=true;renderAll();}
+      if(typeof attackPrepCommandExpired==="function"&&attackPrepCommandExpired(unit,ability)){addLog(`${ability.name} : plus aucune attaque dans cette Activation — aucune Énergie dépensée`);menuOpen=true;renderAll();}
       return;
     }
     const spend=()=>{clearAdvanceUndo(unit);unit.energy-=energyCost;markCommandAbilityUsed(ability);};
@@ -4038,49 +4038,49 @@
     }
     if (unit.id==="gundam") {
       const allies=state.units.filter(x=>x.team===unit.team&&x.zone==="board"&&E.distance(unit,x)<=3&&E.hasLineOfSight(state,unit,x)&&totalUpgrades(x)<=1);
-      if (!allies.length) { addLog("White Base Unity : aucun allié à Portée 3 et en ligne de vue");menuOpen=true;renderAll();return; }
-      mode={type:"select-unit",unitId:unit.id,targets:new Set(allies.map(x=>E.key(x.q,x.r))),hint:"White Base Unity : choisissez un allié en ligne de vue avec au plus 1 Amélioration",callback:target=>chooseWhiteBaseUpgrade(target,spend)};
+      if (!allies.length) { addLog("White Base Unity : aucun allié à Portée 3 et en ligne de vue");menuOpen=true;renderAll();return; }
+      mode={type:"select-unit",unitId:unit.id,targets:new Set(allies.map(x=>E.key(x.q,x.r))),hint:"White Base Unity : choisissez un allié en ligne de vue avec au plus 1 Amélioration",callback:target=>chooseWhiteBaseUpgrade(target,spend)};
     } else if (unit.id==="guncannon") {
-      selectEnemy(unit,3,"Critical Shot : choisissez un ennemi",target=>{spend();applyDebuff(target,"fracture");addLog(`${target.name} subit Fracture`);});
+      selectEnemy(unit,3,"Critical Shot : choisissez un ennemi",target=>{spend();applyDebuff(target,"fracture");addLog(`${target.name} subit Fracture`);});
     } else if (unit.id==="guntank") {
       spend(); const dice=Array.from({length:5},()=>Math.floor(Math.random()*10)+1); const crit=dice.filter(x=>x>=9).length; lastDice={dice,results:dice.map(x=>x>=9?"critical":"miss"),hits:0,criticals:crit,damage:crit,accuracy:0};
-      renderAll();showDiceRoll(lastDice,"SATURATED FIRE",()=>{const targets=E.livingEnemies(state,unit).filter(x=>E.distance(unit,x)<=4&&E.hasLineOfSight(state,unit,x));const entries=targets.map(target=>({source:unit,target,amount:crit,label:"Saturated Fire"}));addLog(`Saturated Fire : ${crit} Critique(s) — inflige ${crit} Dégâts à ${targets.length} ennemi(s) à Portée 4 et en ligne de vue`);damageUnitsResolved(entries,()=>renderAll());},{manualClose:!isAiTeam(unit.team),aiRoll:isAiTeam(unit.team)});return;
+      renderAll();showDiceRoll(lastDice,"SATURATED FIRE",()=>{const targets=E.livingEnemies(state,unit).filter(x=>E.distance(unit,x)<=4&&E.hasLineOfSight(state,unit,x));const entries=targets.map(target=>({source:unit,target,amount:crit,label:"Saturated Fire"}));addLog(`Saturated Fire : ${crit} Critique(s) — inflige ${crit} Dégâts à ${targets.length} ennemi(s) à Portée 4 et en ligne de vue`);damageUnitsResolved(entries,()=>renderAll());},{manualClose:!isAiTeam(unit.team),aiRoll:isAiTeam(unit.team)});return;
     } else if (unit.id==="chars-zaku") {
       beginAttack(unit.weapons[0],{free:true,onDeclare:spend});
     }
     else if(unit.id==="hero-gundam"){
-      const started=startMoveFor(unit,2,0,"Frenzied Charge",moved=>{spend();unit.heroBeamSaberBonus=state.rescuedGarrisons?.[unit.team]||0;afterUnitMove(unit,"ability",()=>{addLog(`Frenzied Charge : Beam Saber gagne Force +${unit.heroBeamSaberBonus}`);renderAll();},moved);});
+      const started=startMoveFor(unit,2,0,"Frenzied Charge",moved=>{spend();unit.heroBeamSaberBonus=state.rescuedGarrisons?.[unit.team]||0;afterUnitMove(unit,"ability",()=>{addLog(`Frenzied Charge : Beam Saber gagne Force +${unit.heroBeamSaberBonus}`);renderAll();},moved);});
       if(!started){menuOpen=true;renderAll();return;}
     }
     else if(unit.id==="red-comet-zaku"){
-      spend();unit.tempAccuracy=2;unit.destroyUpgradeAfterAttack=true;addLog("Checkmate : Précision +2, détruira une Amélioration après l’attaque");
+      spend();unit.tempAccuracy=2;unit.destroyUpgradeAfterAttack=true;addLog("Checkmate : Précision +2, détruira une Amélioration après l’attaque");
     }
     else if(unit.id==="gundam-epyon"){
-      const started=selectEnemy(unit,2,"No Escape : choisissez une Unité ennemie à Portée 2 et en ligne de vue",target=>{spend();applyDebuff(target,"slow");addLog(`${target.name} subit Ralenti`);renderAll();},()=>true,{required:true});
+      const started=selectEnemy(unit,2,"No Escape : choisissez une Unité ennemie à Portée 2 et en ligne de vue",target=>{spend();applyDebuff(target,"slow");addLog(`${target.name} subit Ralenti`);renderAll();},()=>true,{required:true});
       if(!started){menuOpen=true;renderAll();return;}
     }
     else if(unit.id==="eva-01"){
-      if(unit.upgrades.shield>0){addLog("AT Field : EVA-01 a déjà une Amélioration Bouclier");menuOpen=true;renderAll();return;}
-      spend();grantUpgrade(unit,"shield",1);addLog("AT Field : EVA-01 reçoit 1 Amélioration Bouclier");
+      if(unit.upgrades.shield>0){addLog("AT Field : EVA-01 a déjà une Amélioration Bouclier");menuOpen=true;renderAll();return;}
+      spend();grantUpgrade(unit,"shield",1);addLog("AT Field : EVA-01 reçoit 1 Amélioration Bouclier");
     }
     else if(unit.id==="mazinger-z"){
-      spend();unit.critFloorOverride=6;addLog("Mazin Power : les résultats de 6–8 sont des Critiques jusqu’à la fin de l’Activation");
+      spend();unit.critFloorOverride=6;addLog("Mazin Power : les résultats de 6–8 sont des Critiques jusqu’à la fin de l’Activation");
     }
     else if(unit.id==="gquuuuuux"){
-      spend();unit.tempStrength+=2;addLog("Machu Kira Kira : GQuuuuuuX gagne Force +2 jusqu’à la fin de l’Activation");
+      spend();unit.tempStrength+=2;addLog("Machu Kira Kira : GQuuuuuuX gagne Force +2 jusqu’à la fin de l’Activation");
     }
     else if(unit.id==="gfred"){
-      spend();unit.tempAccuracy+=1;unit.critFloorOverride=8;addLog("Nyaan Focus : Précision +1 et les résultats de 8 sont des Critiques jusqu’à la fin de l’Activation");
+      spend();unit.tempAccuracy+=1;unit.critFloorOverride=8;addLog("Nyaan Focus : Précision +1 et les résultats de 8 sont des Critiques jusqu’à la fin de l’Activation");
     }
     else if(unit.id==="mechazawa"){
       const before={energy:unit.energy,commandUsed:{...commandUsageMap()}};
       const rollback=()=>{
         unit.energy=before.energy;state.activation.commandUsed={...before.commandUsed};
-        addLog("Motorcycle : déplacement annulé — Énergie et Commandement rendus");
+        addLog("Motorcycle : déplacement annulé — Énergie et Commandement rendus");
         menuOpen=true;menuView="main";renderAll();
       };
       const started=startMoveFor(unit,2,0,"Motorcycle",moved=>{
-        addLog("Motorcycle : Mechazawa se déplace en plus sans utiliser d’Action principale");
+        addLog("Motorcycle : Mechazawa se déplace en plus sans utiliser d’Action principale");
         afterUnitMove(unit,"motorcycle",()=>{menuOpen=true;menuView="main";renderAll();},moved);
       },{allowStay:false,onCancel:rollback});
       if(!started){menuOpen=true;renderAll();return;}
@@ -4088,25 +4088,25 @@
     }
     else if (unit.id==="zaku-line") {
       const damagedEnemies=E.livingEnemies(state,unit).filter(enemy=>enemy.hp<enemy.maxHp);
-      if(!damagedEnemies.length){addLog("Zeon Zealotry : aucune Unité ennemie ayant subi des Dégâts");menuOpen=true;renderAll();return;}
+      if(!damagedEnemies.length){addLog("Zeon Zealotry : aucune Unité ennemie ayant subi des Dégâts");menuOpen=true;renderAll();return;}
       startMove(5,0,"Zeon Zealotry",moved=>{spend();afterUnitMove(unit,"ability",null,moved);},{ignoreElevation:true,allowStay:false,destinationFilter:hex=>damagedEnemies.some(enemy=>E.distance(hex,enemy)<E.distance(unit,enemy))});
     }
     else if (unit.id==="zaku-enforcer") {
-      if(!adjacentObjectives(unit).length){addLog("Domination : aucun Objectif sur la même case ou une case adjacente");menuOpen=true;renderAll();return;}
+      if(!adjacentObjectives(unit).length){addLog("Domination : aucun Objectif sur la même case ou une case adjacente");menuOpen=true;renderAll();return;}
       selectObjective(unit,"Domination",objective=>{spend();captureObjective(unit,objective,"Domination");},()=>{menuOpen=true;renderAll();});
     }
     else if(unit.id==="wing-zero-ew"){
-      spend();unit.tempStrength+=3;addLog("Full Power : Wing Gundam Zero gagne Force +3 jusqu’à la fin de l’Activation");
+      spend();unit.tempStrength+=3;addLog("Full Power : Wing Gundam Zero gagne Force +3 jusqu’à la fin de l’Activation");
     }
     else if(unit.id==="gundam-vidar"&&slot===2){
       const controlled=state.objectives.filter(objective=>objective.owner===unit.team).length;
-      if(controlled<2){addLog("Alaya-Vijnana Type E System : vous devez contrôler au moins 2 Objectifs");menuOpen=true;renderAll();return;}
-      startMoveFor(unit,2,0,"Alaya-Vijnana Type E",moved=>{spend();unit.tempStrength+=1;afterUnitMove(unit,"ability",()=>{addLog("Alaya-Vijnana Type E : Force +1 jusqu’à la fin de l’Activation");renderAll();},moved);},{allowStay:true});
+      if(controlled<2){addLog("Alaya-Vijnana Type E System : vous devez contrôler au moins 2 Objectifs");menuOpen=true;renderAll();return;}
+      startMoveFor(unit,2,0,"Alaya-Vijnana Type E",moved=>{spend();unit.tempStrength+=1;afterUnitMove(unit,"ability",()=>{addLog("Alaya-Vijnana Type E : Force +1 jusqu’à la fin de l’Activation");renderAll();},moved);},{allowStay:true});
     }
     else if(unit.id==="gundam-vidar"){
       const adjacent=E.livingEnemies(state,unit).filter(enemy=>E.distance(unit,enemy)===1);
-      if(!adjacent.length){addLog("Hunter’s Edge : aucune Unité ennemie adjacente");menuOpen=true;renderAll();return;}
-      selectEnemy(unit,1,"Hunter’s Edge : choisissez une Unité ennemie adjacente",target=>{
+      if(!adjacent.length){addLog("Hunter’s Edge : aucune Unité ennemie adjacente");menuOpen=true;renderAll();return;}
+      selectEnemy(unit,1,"Hunter’s Edge : choisissez une Unité ennemie adjacente",target=>{
         spend();
         beginPushDirection(unit,target,2,()=>{
           if(target.zone!=="board"){renderAll();return;}
@@ -4116,7 +4116,7 @@
     }
     else if(unit.id==="barbatos-lupus-rex"&&slot===2){
       const legalMove=E.reachable(state,unit,2);
-      if(!legalMove.size){addLog("Alaya-Vijnana Exertion : aucune case de déplacement légale");menuOpen=true;renderAll();return;}
+      if(!legalMove.size){addLog("Alaya-Vijnana Exertion : aucune case de déplacement légale");menuOpen=true;renderAll();return;}
       const before={hp:unit.hp,inactiveShields:unit.inactiveShields||0,energy:unit.energy,commandUsed:{...commandUsageMap()}};
       const rollback=()=>{
         unit.hp=before.hp;
@@ -4124,7 +4124,7 @@
         unit.energy=before.energy;
         state.activation.commandUsed={...before.commandUsed};
         menuOpen=true;menuView="main";
-        addLog("Alaya-Vijnana Exertion : déplacement annulé — Dégâts/Bouclier et Commandement restitués");
+        addLog("Alaya-Vijnana Exertion : déplacement annulé — Dégâts/Bouclier et Commandement restitués");
         renderAll();
       };
       spend();
@@ -4136,10 +4136,10 @@
       });
     }
     else if(unit.id==="barbatos-lupus-rex"){
-      if(!unit.attackedWithTailBlade){addLog("Annihilate : vous devez d’abord attaquer avec Tail Blade pendant cette Activation");menuOpen=true;renderAll();return;}
+      if(!unit.attackedWithTailBlade){addLog("Annihilate : vous devez d’abord attaquer avec Tail Blade pendant cette Activation");menuOpen=true;renderAll();return;}
       const rex=unit.weapons.find(weapon=>weapon.id==="rex-claws");
       const legalTargets=rex?E.legalWeaponTargets(state,unit,rex):[];
-      if(!rex||!legalTargets.length){addLog("Annihilate : aucune cible attaquable pour Rex Claws — ni Énergie ni Commandement dépensés");menuOpen=true;renderAll();return;}
+      if(!rex||!legalTargets.length){addLog("Annihilate : aucune cible attaquable pour Rex Claws — ni Énergie ni Commandement dépensés");menuOpen=true;renderAll();return;}
       spend();beginAttack(rex,{free:true,required:true,attackAgainPrompt:true});
     }
     renderAll();
@@ -4147,25 +4147,25 @@
 
   function selectEnemy(unit,range,hint,callback,filter=()=>true,options={}) {
     const targets=E.livingEnemies(state,unit).filter(x=>E.distance(unit,x)<=range&&(options.ignoreLos||E.hasLineOfSight(state,unit,x))&&filter(x));
-    if (!targets.length) { addLog(`${hint} : aucune cible légale`); renderAll(); return false; }
+    if (!targets.length) { addLog(`${hint} : aucune cible légale`); renderAll(); return false; }
     mode={type:"select-unit",unitId:unit.id,targets:new Set(targets.map(x=>E.key(x.q,x.r))),returnMenu:"main",hint,callback,onCancel:options.onCancel,required:!!options.required};menuOpen=true;renderAll();return true;
   }
 
   function chooseWhiteBaseUpgrade(target,onChoose) {
     if(isAiTeam(activeUnit()?.team)){
       const type=A.chooseUpgrade(target,true);
-      onChoose();grantUpgrade(target,type,1);addLog(`IA · White Base Unity : ${target.name} reçoit 1 Amélioration ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]}`);renderAll();return;
+      onChoose();grantUpgrade(target,type,1);addLog(`IA · White Base Unity : ${target.name} reçoit 1 Amélioration ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]}`);renderAll();return;
     }
     const modal=ensureModal();
     modal.innerHTML=`<div class="modal-card"><span class="eyebrow">WHITE BASE UNITY</span><h2>Choisissez une Amélioration pour ${target.name}</h2><div class="modal-actions">${["shield","speed","strength"].map(type=>`<button class="primary-btn" data-white-base-upgrade="${type}">${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]}</button>`).join("")}<button class="action-btn" id="cancel-white-base">Annuler</button></div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
-    modal.querySelectorAll("[data-white-base-upgrade]").forEach(button=>button.addEventListener("click",()=>{onChoose();grantUpgrade(target,button.dataset.whiteBaseUpgrade,1);addLog(`White Base Unity : ${target.name} reçoit 1 Amélioration ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[button.dataset.whiteBaseUpgrade]}`);closeModal();renderAll();}));
+    modal.querySelectorAll("[data-white-base-upgrade]").forEach(button=>button.addEventListener("click",()=>{onChoose();grantUpgrade(target,button.dataset.whiteBaseUpgrade,1);addLog(`White Base Unity : ${target.name} reçoit 1 Amélioration ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[button.dataset.whiteBaseUpgrade]}`);closeModal();renderAll();}));
     modal.querySelector("#cancel-white-base").addEventListener("click",closeModal);
   }
 
   function selectAlly(unit,range,hint,callback,filter=()=>true,options={}) {
     const targets=state.units.filter(target=>target.team===unit.team&&target.zone==="board"&&E.distance(unit,target)<=range&&filter(target));
-    if(!targets.length){addLog(`${hint} : aucune cible légale`);renderAll();return false;}
+    if(!targets.length){addLog(`${hint} : aucune cible légale`);renderAll();return false;}
     mode={type:"select-unit",unitId:unit.id,targets:new Set(targets.map(target=>E.key(target.q,target.r))),returnMenu:"main",hint,callback,onCancel:options.onCancel};menuOpen=true;renderAll();return true;
   }
 
@@ -4175,17 +4175,17 @@
     if(isAiTeam(unit.team)){
       const ally=damagedAllies.sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];
       const repaired=Math.min(2,ally.maxHp-ally.hp);ally.hp+=repaired;
-      addLog(`IA · Rescue the Mechanics : ${ally.name} répare ${repaired} Dégâts`);renderAll();onComplete();return;
+      addLog(`IA · Rescue the Mechanics : ${ally.name} répare ${repaired} Dégâts`);renderAll();onComplete();return;
     }
     const modal=ensureModal();
     modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><div class="tactic-confirm-layout"><img class="modal-card-image" src="${unit.card}" alt="Carte Unité ${unit.name}"><div><span class="eyebrow">RÉACTION D’UNITÉ // APRÈS SECOURS</span><h2>Rescue the Mechanics</h2><p>${unit.response.text}${englishCardText(unit.response)}</p><div class="modal-actions"><button class="primary-btn" id="confirm-rescue-mechanics">Utiliser la Réaction</button><button class="action-btn" id="skip-rescue-mechanics">Ne pas utiliser la Réaction</button></div></div></div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
     modal.querySelector("#confirm-rescue-mechanics").addEventListener("click",()=>{
       closeModal();
-      selectAlly(unit,Infinity,"Rescue the Mechanics : choisissez 1 Unité alliée",ally=>{
+      selectAlly(unit,Infinity,"Rescue the Mechanics : choisissez 1 Unité alliée",ally=>{
         const repaired=Math.min(2,ally.maxHp-ally.hp);
         ally.hp+=repaired;
-        addLog(`Rescue the Mechanics : ${ally.name} répare ${repaired} Dégâts`);
+        addLog(`Rescue the Mechanics : ${ally.name} répare ${repaired} Dégâts`);
         renderAll();
         onComplete();
       },target=>target.hp<target.maxHp,{onCancel:()=>offerRescueMechanics(unit,onComplete)});
@@ -4212,26 +4212,26 @@
     const continuePending=()=>offerHackingSystem(triggerUnit,onComplete);
     const damaged=state.units.filter(target=>target.team===unit.team&&target.zone==="board"&&target.hp<target.maxHp);
     const consumeTrigger=()=>{unit.hackingPending=Math.max(0,(unit.hackingPending||0)-1);};
-    if(!damaged.length){consumeTrigger();addLog("Hacking System : aucune Unité alliée n’a subi de Dégâts — Réaction ignorée");continuePending();return;}
-    const repair=target=>{consumeTrigger();const amount=Math.min(1,target.maxHp-target.hp);target.hp+=amount;addLog(`Hacking System : ${target.name} répare ${amount} Dégâts`);renderAll();continuePending();};
+    if(!damaged.length){consumeTrigger();addLog("Hacking System : aucune Unité alliée n’a subi de Dégâts — Réaction ignorée");continuePending();return;}
+    const repair=target=>{consumeTrigger();const amount=Math.min(1,target.maxHp-target.hp);target.hp+=amount;addLog(`Hacking System : ${target.name} répare ${amount} Dégâts`);renderAll();continuePending();};
     if(isAiTeam(unit.team)){repair(damaged.sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0]);return;}
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><div class="tactic-confirm-layout"><img class="modal-card-image" src="${unit.card}" alt="${unit.name}"><div><span class="eyebrow">RÉACTION // ÉVÉNEMENT DE GARNISON</span><h2>Hacking System</h2><p>Déclenchement ${pending} : réparez 1 Dégât sur 1 Unité alliée, ou ignorez cette Réaction</p><div class="modal-actions"><button class="primary-btn" id="use-hacking">UTILISER</button><button class="action-btn" id="skip-hacking">PASSER</button></div></div></div></div>`;
+    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><div class="tactic-confirm-layout"><img class="modal-card-image" src="${unit.card}" alt="${unit.name}"><div><span class="eyebrow">RÉACTION // ÉVÉNEMENT DE GARNISON</span><h2>Hacking System</h2><p>Déclenchement ${pending} : réparez 1 Dégât sur 1 Unité alliée, ou ignorez cette Réaction</p><div class="modal-actions"><button class="primary-btn" id="use-hacking">UTILISER</button><button class="action-btn" id="skip-hacking">PASSER</button></div></div></div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
     modal.querySelector("#use-hacking").addEventListener("click",()=>{
       closeModal();
-      selectAlly(unit,Infinity,`Hacking System (${pending}) : choisissez une Unité alliée pour réparer 1 Dégât`,repair,target=>target.hp<target.maxHp,{onCancel:()=>offerHackingSystem(unit,onComplete)});
+      selectAlly(unit,Infinity,`Hacking System (${pending}) : choisissez une Unité alliée pour réparer 1 Dégât`,repair,target=>target.hp<target.maxHp,{onCancel:()=>offerHackingSystem(unit,onComplete)});
     });
-    modal.querySelector("#skip-hacking").addEventListener("click",()=>{consumeTrigger();addLog("Hacking System : ignoré");closeModal();renderAll();continuePending();});
+    modal.querySelector("#skip-hacking").addEventListener("click",()=>{consumeTrigger();addLog("Hacking System : ignoré");closeModal();renderAll();continuePending();});
   }
 
   function offerEscapeFromSide7(unit,onComplete=()=>{}){
     if(unit.id!=="hero-gundam"||uniCombatBlocked(unit.team)){onComplete();return;}
-    if(isAiTeam(unit.team)){unit.energy+=1;addLog("IA · Escape from Side 7 : Énergie +1");renderAll();onComplete();return;}
+    if(isAiTeam(unit.team)){unit.energy+=1;addLog("IA · Escape from Side 7 : Énergie +1");renderAll();onComplete();return;}
     const modal=ensureModal();
     modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><div class="tactic-confirm-layout"><img class="modal-card-image" src="${unit.card}" alt="${unit.name}"><div><span class="eyebrow">RÉACTION D’UNITÉ // APRÈS SECOURS</span><h2>Escape from Side 7</h2><p>Gagnez 1 Énergie ou ignorez cette Réaction</p><div class="modal-actions"><button class="primary-btn" id="use-escape">Utiliser la Réaction</button><button class="action-btn" id="skip-escape">Ignorer</button></div></div></div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
-    modal.querySelector("#use-escape").addEventListener("click",()=>{unit.energy+=1;addLog("Escape from Side 7 : Énergie +1");closeModal();renderAll();onComplete();});
+    modal.querySelector("#use-escape").addEventListener("click",()=>{unit.energy+=1;addLog("Escape from Side 7 : Énergie +1");closeModal();renderAll();onComplete();});
     modal.querySelector("#skip-escape").addEventListener("click",()=>{closeModal();onComplete();});
   }
 
@@ -4252,7 +4252,7 @@
       renderAll();
     };
     if(targets.length===1){commit(targets[0]);return true;}
-    mode={type:"select-garrison",unitId:unit.id,targets:new Set(targets.map(target=>E.key(target.q,target.r))),returnMenu:"main",hint:`Secours : choisissez une Garnison alliée à Portée ${range}`,callback:commit,onCancel:onComplete};menuOpen=true;renderAll();return true;
+    mode={type:"select-garrison",unitId:unit.id,targets:new Set(targets.map(target=>E.key(target.q,target.r))),returnMenu:"main",hint:`Secours : choisissez une Garnison alliée à Portée ${range}`,callback:commit,onCancel:onComplete};menuOpen=true;renderAll();return true;
   }
 
   function handleTactic(id) {
@@ -4284,7 +4284,7 @@
     if(card.id==="entrenched-position"&&unit.id!=="guntank")return "Utilisable uniquement quand Guntank est actif";
     if(card.id==="forward-artillery"&&unit.id!=="guncannon")return "Utilisable uniquement quand Guncannon est actif";
     if(card.id==="last-shot-counts"&&unit.id!=="gundam")return "Utilisable uniquement quand Gundam est actif";
-    if(card.id==="rescued-extraction"&&unit.id!=="zaku-line")return "Utilisable uniquement quand Zaku II: Line Breaker est actif";
+    if(card.id==="rescued-extraction"&&unit.id!=="zaku-line")return "Utilisable uniquement quand Zaku II : Line Breaker est actif";
     if(card.id==="rescued-extraction"&&!hasOwnGarrisonInRange(unit,3,true))return "Aucune Garnison alliée à Portée 3 et en ligne de vue";
     if(card.id==="crimson-execution"&&!['chars-zaku','red-comet-zaku'].includes(unit.id))return "Utilisable uniquement quand Char’s Zaku II est actif";
     if(card.id==="heros-might"&&(state.rescuedGarrisons?.[unit.team]||0)<3)return "Vous devez d’abord avoir secouru au moins 3 Garnisons au total";
@@ -4303,20 +4303,20 @@
     return "";
   }
 
-  function markCommand(card) { const team=tacticOwner(card);const unit=activeUnit();if(unit?.team===team)clearAdvanceUndo(unit);E.retireTacticCard(state,team,card.id);state.activation.tacticUsed[team]=true;addLog(`Tactique jouée : ${card.name}`); }
-  function useResponse(card) { const team=tacticOwner(card);E.retireTacticCard(state,team,card.id);state.activation.tacticUsed[team]=true;addLog(`Réaction : ${card.name}`); }
+  function markCommand(card) { const team=tacticOwner(card);const unit=activeUnit();if(unit?.team===team)clearAdvanceUndo(unit);E.retireTacticCard(state,team,card.id);state.activation.tacticUsed[team]=true;addLog(`Tactique jouée : ${card.name}`); }
+  function useResponse(card) { const team=tacticOwner(card);E.retireTacticCard(state,team,card.id);state.activation.tacticUsed[team]=true;addLog(`Réaction : ${card.name}`); }
 
   function continueCrimsonExecution(card,unit) {
     if(!unit||unit.id!==state.activeUnitId||unit.zone!=="board")return false;
     if(!isUsed(card.id,tacticOwner(card)))markCommand(card);
     const heatHawk=unit.weapons.find(weapon=>weapon.id==="char-heat-hawk"||weapon.id==="red-comet-heat-hawk");
-    if(!heatHawk){addLog("Crimson Execution : données de Heat Hawk introuvables");renderAll();return false;}
-    addLog("Crimson Execution : Attaque Heat Hawk · Chronologie 0");
+    if(!heatHawk){addLog("Crimson Execution : données de Heat Hawk introuvables");renderAll();return false;}
+    addLog("Crimson Execution : Attaque Heat Hawk · Chronologie 0");
     const started=beginAttack(heatHawk,{free:true,required:true,attackAgainPrompt:true});
     if(!started){
       // The Attack is mandatory only when a legal target exists. If the Dash ends
       // with no legal Heat Hawk target, the committed Tactic resolves safely here.
-      addLog("Crimson Execution : aucune cible légale pour Heat Hawk après le Sprint — partie Attaque ignorée, fin de l’effet");
+      addLog("Crimson Execution : aucune cible légale pour Heat Hawk après le Sprint — partie Attaque ignorée, fin de l’effet");
       mode=null;menuOpen=true;menuView="main";renderAll();
       return true;
     }
@@ -4327,7 +4327,7 @@
     const unit=activeUnit();
     if(commandTacticIssue(card,unit)||!card.weapon)return false;
     const started=beginAttack({...card.weapon},{onDeclare:()=>markCommand(card)});
-    if(!started)addLog(`${card.name} : aucune ligne ni cible attaquable`);
+    if(!started)addLog(`${card.name} : aucune ligne ni cible attaquable`);
     return started;
   }
 
@@ -4378,58 +4378,58 @@
     if(card.id==="gundam-go"){resolveGundamGo(card);return;}
     if(card.id==="kira-kira"){markCommand(card);unit.nextAttackCriticalOverdrive=true;addLog(`KIRA KIRA! : ${unit.name} prépare son attaque — Dégâts +1 par Critique`);}
     else if (card.id==="built-to-last") { markCommand(card);const repair=totalUpgrades(unit);unit.hp=Math.min(unit.maxHp,unit.hp+repair);addLog(`${unit.name} répare ${repair} HP`); }
-    else if(card.id==="renewed-power"){markCommand(card);grantUpgrade(unit,"strength",1);addLog(`Renewed Power : ${unit.name} reçoit 1 Amélioration Force`);}
-    else if(card.id==="armor-upgrade"){markCommand(card);grantUpgrade(unit,"shield",1);addLog(`Armor Upgrade : ${unit.name} reçoit 1 Amélioration Bouclier`);}
+    else if(card.id==="renewed-power"){markCommand(card);grantUpgrade(unit,"strength",1);addLog(`Renewed Power : ${unit.name} reçoit 1 Amélioration Force`);}
+    else if(card.id==="armor-upgrade"){markCommand(card);grantUpgrade(unit,"shield",1);addLog(`Armor Upgrade : ${unit.name} reçoit 1 Amélioration Bouclier`);}
     else if(card.id==="heros-might"){
       const rescued=state.rescuedGarrisons?.[unit.team]||0;
       if(rescued<3)return showCard(card,"Vous devez d’abord avoir secouru au moins 3 Garnisons au total");
-      markCommand(card);unit.energy+=2;addLog(`Hero’s Might : ${unit.name} reçoit 2 Énergie (Secours : ${rescued})`);
+      markCommand(card);unit.energy+=2;addLog(`Hero’s Might : ${unit.name} reçoit 2 Énergie (Secours : ${rescued})`);
     }
     else if(card.id==="field-engineers"){
       const repair=Math.min(4,Math.max(0,unit.maxHp-unit.hp));
       if(repair<=0)return showCard(card,"Cette Unité n’a aucun Dégât à réparer");
-      markCommand(card);unit.hp=Math.min(unit.maxHp,unit.hp+4);addLog(`Field Engineers : ${unit.name} répare ${repair} Dégâts`);
+      markCommand(card);unit.hp=Math.min(unit.maxHp,unit.hp+4);addLog(`Field Engineers : ${unit.name} répare ${repair} Dégâts`);
     }
-    else if(card.id==="thrust-boosters"){markCommand(card);grantUpgrade(unit,"speed",1);addLog(`Thrust Boosters : ${unit.name} reçoit 1 Amélioration Vitesse`);}
+    else if(card.id==="thrust-boosters"){markCommand(card);grantUpgrade(unit,"speed",1);addLog(`Thrust Boosters : ${unit.name} reçoit 1 Amélioration Vitesse`);}
     else if(card.id==="armor-shatter"){
-      const valid=selectEnemy(unit,1,"Armor Shatter : choisissez une Unité ennemie adjacente",target=>{markCommand(card);applyDebuff(target,"fracture");addLog(`Armor Shatter : ${target.name} subit Fracture`);renderAll();},()=>true,{ignoreLos:true});
+      const valid=selectEnemy(unit,1,"Armor Shatter : choisissez une Unité ennemie adjacente",target=>{markCommand(card);applyDebuff(target,"fracture");addLog(`Armor Shatter : ${target.name} subit Fracture`);renderAll();},()=>true,{ignoreLos:true});
       if(!valid)return;
     }
     else if(card.id==="ghost-step"){
       const started=startMove(2,0,"Ghost Step",moved=>{markCommand(card);afterUnitMove(unit,"tactic",null,moved);},{returnMenu:"main"});
-      if(!started)addLog("Ghost Step : aucune case accessible");
+      if(!started)addLog("Ghost Step : aucune case accessible");
     }
     else if(card.id==="berserk"){
       if(unit.id!=="eva-01"||unit.hp<=1)return showCard(card,"EVA-01 doit avoir plus de 1 HP");
       markCommand(card);unit.hp=1;grantUpgrade(unit,"speed",3);grantUpgrade(unit,"strength",3);grantUpgrade(unit,"shield",3);unit.berserkActive=true;
-      addLog("Berserk : EVA-01 tombe à 1 HP et reçoit Vitesse/Force/Bouclier +3");
+      addLog("Berserk : EVA-01 tombe à 1 HP et reçoit Vitesse/Force/Bouclier +3");
     }
     else if(card.id==="jet-scrander"){
       if(unit.id!=="mazinger-z")return showCard(card,"Utilisable uniquement par Mazinger Z");
       const enemies=E.livingEnemies(state,unit);
       const closer=hex=>enemies.some(enemy=>E.distance(hex,enemy)<E.distance(unit,enemy));
       const started=startMoveFor(unit,5,0,"Jet Scrander",moved=>{markCommand(card);afterUnitMove(unit,"tactic",null,moved);},{ignoreElevation:true,destinationFilter:closer});
-      if(!started)addLog("Jet Scrander : aucune case accessible plus proche d’un ennemi");
+      if(!started)addLog("Jet Scrander : aucune case accessible plus proche d’un ennemi");
     }
     else if (card.id==="entrenched-position") {
       if(unit.id!=="guntank")return showCard(card,"Utilisable uniquement quand Guntank est actif");
       markCommand(card);grantUpgrade(unit,"shield",1);
       if(adjacentObjectives(unit).length)selectObjective(unit,"Entrenched Position",objective=>captureObjective(unit,objective,"Entrenched Position"),()=>{},true);
     }
-    else if (card.id==="forward-artillery") { if(unit.id!=="guncannon")return showCard(card,"Utilisable uniquement quand Guncannon est actif");markCommand(card);unit.energy+=1;const rescued=state.rescuedGarrisons?.[unit.team]||0;unit.tempStrength+=rescued;addLog(`Forward Artillery : Force temporaire +${rescued} (Garnisons secourues par l’E.F.S.F.)`); }
+    else if (card.id==="forward-artillery") { if(unit.id!=="guncannon")return showCard(card,"Utilisable uniquement quand Guncannon est actif");markCommand(card);unit.energy+=1;const rescued=state.rescuedGarrisons?.[unit.team]||0;unit.tempStrength+=rescued;addLog(`Forward Artillery : Force temporaire +${rescued} (Garnisons secourues par l’E.F.S.F.)`); }
     else if (card.id==="last-shot-counts") { if(unit.id!=="gundam")return showCard(card,"Utilisable uniquement quand Gundam est actif");markCommand(card);grantUpgrade(unit,"strength",1);unit.nextAttackDiscount=1;unit.lastShotBonus=true; }
     else if (card.id==="rookies-momentum") { markCommand(card);unit.tempStrength+=2;unit.critBoost=true; }
     else if (card.id==="lock-down"||card.id==="breaking-line") {
-      const valid=selectEnemy(unit,3,`${card.name} : choisissez une Unité ennemie en ligne de vue`,target=>chooseUpgradeToDestroy(card,target));
+      const valid=selectEnemy(unit,3,`${card.name} : choisissez une Unité ennemie en ligne de vue`,target=>chooseUpgradeToDestroy(card,target));
       if(!valid)return;
     }
-    else if (card.id==="rescued-extraction") { if(unit.id!=="zaku-line"||!hasOwnGarrisonInRange(unit,3,true))return showCard(card,"Doit être joué par Zaku II: Line Breaker avec une Garnison à Portée 3 et en ligne de vue");rescueGarrison(unit,3,false,()=>{markCommand(card);unit.energy+=1;},()=>{},{requireLos:true}); }
+    else if (card.id==="rescued-extraction") { if(unit.id!=="zaku-line"||!hasOwnGarrisonInRange(unit,3,true))return showCard(card,"Doit être joué par Zaku II : Line Breaker avec une Garnison à Portée 3 et en ligne de vue");rescueGarrison(unit,3,false,()=>{markCommand(card);unit.energy+=1;},()=>{},{requireLos:true}); }
     else if (card.id==="drive-them-back") {
       const canPushFrom=hex=>E.livingEnemies(state,unit).some(enemy=>E.distance(hex,enemy)===1);
       startMove(2,0,"Drive Them Back",moved=>{
         markCommand(card);
         afterUnitMove(unit,"tactic",()=>{
-          const started=selectEnemy(unit,1,"Drive Them Back : choisissez une Unité ennemie adjacente",enemy=>{
+          const started=selectEnemy(unit,1,"Drive Them Back : choisissez une Unité ennemie adjacente",enemy=>{
             beginPushDirection(unit,enemy,1,()=>{
               if(enemy.zone!=="board"){renderAll();return;}
               damageUnitResolved(unit,enemy,1,"Drive Them Back","tactic",()=>renderAll());
@@ -4438,7 +4438,7 @@
           // Required resolution applies only when a legal target exists. A target can
           // disappear during an intervening Response, so never leave an empty required mode.
           if(!started){
-            addLog("Drive Them Back : aucune Unité ennemie légale à repousser — partie Poussée/Dégâts ignorée, fin de l’effet");
+            addLog("Drive Them Back : aucune Unité ennemie légale à repousser — partie Poussée/Dégâts ignorée, fin de l’effet");
             mode=null;menuOpen=true;menuView="main";renderAll();
           }
         },moved);
@@ -4449,7 +4449,7 @@
       const enemyUnits=E.livingEnemies(state,unit).filter(target=>E.distance(unit,target)<=3&&E.hasLineOfSight(state,unit,target));
       const enemyGarrisons=state.garrisons.filter(target=>target.team!==unit.team&&E.distance(unit,target)<=3&&E.hasLineOfSight(state,unit,target));
       enemyGarrisons.slice().forEach(target=>damageGarrison(unit,target,2,"Sudden Pressure"));
-      addLog(`Sudden Pressure : cibles à Portée 3 et en ligne de vue — Unités ${enemyUnits.length}, Garnisons ${enemyGarrisons.length} subissent 2 Dégâts`);
+      addLog(`Sudden Pressure : cibles à Portée 3 et en ligne de vue — Unités ${enemyUnits.length}, Garnisons ${enemyGarrisons.length} subissent 2 Dégâts`);
       damageUnitsResolved(enemyUnits.map(target=>({source:unit,target,amount:2,label:"Sudden Pressure",sourceType:"tactic"})),()=>renderAll());
     }
     else if (card.id==="crimson-execution") {
@@ -4499,7 +4499,7 @@
     const modal=ensureModal();
     let selected=cards[0];
     const render=()=>{
-      modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><span class="eyebrow">FENÊTRE DE RÉACTION // ${teamName(tacticOwner(selected))}</span><h2>Vérifiez la carte avant de confirmer</h2>${cards.length>1?`<div class="response-picker">${cards.map(card=>`<button class="${card.id===selected.id?"selected":""}" data-response-preview="${card.id}">${card.name}</button>`).join("")}</div>`:""}<div class="tactic-confirm-layout"><img class="modal-card-image" src="${selected.card}" alt="${selected.name}"><div><h3>${selected.name}</h3><p>${selected.text}${englishCardText(selected)}</p><div class="modal-actions"><button class="primary-btn" id="confirm-response">Confirmer : utiliser la Réaction</button><button class="action-btn" id="skip-response">Ne pas utiliser la Réaction</button></div></div></div></div>`;
+      modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><span class="eyebrow">FENÊTRE DE RÉACTION // ${teamName(tacticOwner(selected))}</span><h2>Vérifiez la carte avant de confirmer</h2>${cards.length>1?`<div class="response-picker">${cards.map(card=>`<button class="${card.id===selected.id?"selected":""}" data-response-preview="${card.id}">${card.name}</button>`).join("")}</div>`:""}<div class="tactic-confirm-layout"><img class="modal-card-image" src="${selected.card}" alt="${selected.name}"><div><h3>${selected.name}</h3><p>${selected.text}${englishCardText(selected)}</p><div class="modal-actions"><button class="primary-btn" id="confirm-response">Confirmer : utiliser la Réaction</button><button class="action-btn" id="skip-response">Ne pas utiliser la Réaction</button></div></div></div></div>`;
       modal.classList.add("show");lockResponseModal(modal);
       modal.querySelectorAll("[data-response-preview]").forEach(btn=>btn.addEventListener("click",()=>{selected=getTactic(btn.dataset.responsePreview,tacticOwner(selected));render();}));
       modal.querySelector("#confirm-response").addEventListener("click",()=>onPlay(selected));
@@ -4845,7 +4845,7 @@
     if(unit?.id!=="barbatos-lupus-rex"||!unit.attackedWithTailBlade||!canUseCommandAbility(unit,unit.command)){aiFinishTurn(unit);return;}
     const rex=unit.weapons.find(weapon=>weapon.id==="rex-claws");
     if(!rex||!E.legalWeaponTargets(state,unit,rex).length){aiFinishTurn(unit);return;}
-    addLog(`IA · utilise la capacité de Commandement ${unit.command.name} : Attaque supplémentaire avec Rex Claws à Chronologie 0`);renderAll();
+    addLog(`IA · utilise la capacité de Commandement ${unit.command.name} : Attaque supplémentaire avec Rex Claws à Chronologie 0`);renderAll();
     useUnitAbility(unit,1);
     aiWaitForSettled(unit,()=>aiFinishTurn(unit));
   }
@@ -4873,7 +4873,7 @@
 
   function showCard(card,note="",onConfirm=null) {
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><button class="modal-close" aria-label="Fermer">×</button><div class="tactic-confirm-layout"><img class="modal-card-image" src="${card.card}" alt="${card.name}"><div><span class="eyebrow">${({COMMAND:"COMMANDEMENT",ATTACK:"ATTAQUE",RESPONSE:"RÉACTION"})[card.timing]||card.timing}${card.trigger?` // ${card.trigger}`:""}</span><h2>${card.name}</h2><p>${card.text}${englishCardText(card)}</p>${note?`<p class="chip ${onConfirm?"good":"bad"}">${note}</p>`:""}<div class="modal-actions">${onConfirm?`<button class="primary-btn" id="confirm-tactic">Confirmer : jouer la carte</button>`:""}<button class="action-btn" id="close-tactic">Retour</button></div></div></div></div>`;
+    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><button class="modal-close" aria-label="Fermer">×</button><div class="tactic-confirm-layout"><img class="modal-card-image" src="${card.card}" alt="${card.name}"><div><span class="eyebrow">${({COMMAND:"COMMANDEMENT",ATTACK:"ATTAQUE",RESPONSE:"RÉACTION"})[card.timing]||card.timing}${card.trigger?` // ${card.trigger}`:""}</span><h2>${card.name}</h2><p>${card.text}${englishCardText(card)}</p>${note?`<p class="chip ${onConfirm?"good":"bad"}">${note}</p>`:""}<div class="modal-actions">${onConfirm?`<button class="primary-btn" id="confirm-tactic">Confirmer : jouer la carte</button>`:""}<button class="action-btn" id="close-tactic">Retour</button></div></div></div></div>`;
     modal.classList.add("show");
     lockResolutionModal(modal,"#confirm-tactic,#close-tactic,.modal-close");
     modal.querySelector(".modal-close").addEventListener("click",closeModal);modal.querySelector("#close-tactic").addEventListener("click",closeModal);
@@ -4882,7 +4882,7 @@
 
   function showUnitCard(unit,{inspection=false}={}) {
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card unit-card-modal ${inspection?"timeline-inspection-modal":""}"><button class="modal-close" aria-label="Fermer">×</button>${inspection?'<span class="eyebrow timeline-inspection-label">CHRONOLOGIE // DONNÉES D’UNITÉ</span>':""}<img class="modal-card-image unit-sheet" src="${unit.card}" alt="Carte Unité ${unit.name}"><div class="unit-inspection-hud" aria-label="État actuel de ${unit.name}">${unitHudHtml(unit)}</div><div class="unit-card-summary"><span class="eyebrow">${unit.model} // ${unit.role}</span><h2>${unit.name}${unit.weaponBadge?` · ${unit.weaponBadge}`:""}</h2>${unit.command?`<p>${unit.command.name}: ${unit.command.text}${englishCardText(unit.command)}</p>`:""}${unit.command2?`<p>${unit.command2.name}: ${unit.command2.text}${englishCardText(unit.command2)}</p>`:""}${unit.ongoing?`<p>${unit.ongoing.name}: ${unit.ongoing.text}${englishCardText(unit.ongoing)}</p>`:""}${unit.ongoing2?`<p>${unit.ongoing2.name}: ${unit.ongoing2.text}${englishCardText(unit.ongoing2)}</p>`:""}${unit.response?`<p>${unit.response.name}: ${unit.response.text}${englishCardText(unit.response)}</p>`:""}${unit.response2?`<p>${unit.response2.name}: ${unit.response2.text}${englishCardText(unit.response2)}</p>`:""}${unit.rwsType?`<div class="modal-actions"><button class="action-btn" data-show-rws>CARTE RWS · ${D.rwsTypes[unit.rwsType].name}</button></div>`:""}</div></div>`;
+    modal.innerHTML=`<div class="modal-card unit-card-modal ${inspection?"timeline-inspection-modal":""}"><button class="modal-close" aria-label="Fermer">×</button>${inspection?'<span class="eyebrow timeline-inspection-label">CHRONOLOGIE // DONNÉES D’UNITÉ</span>':""}<img class="modal-card-image unit-sheet" src="${unit.card}" alt="Carte Unité ${unit.name}"><div class="unit-inspection-hud" aria-label="État actuel de ${unit.name}">${unitHudHtml(unit)}</div><div class="unit-card-summary"><span class="eyebrow">${unit.model} // ${unit.role}</span><h2>${unit.name}${unit.weaponBadge?` · ${unit.weaponBadge}`:""}</h2>${unit.command?`<p>${unit.command.name} : ${unit.command.text}${englishCardText(unit.command)}</p>`:""}${unit.command2?`<p>${unit.command2.name} : ${unit.command2.text}${englishCardText(unit.command2)}</p>`:""}${unit.ongoing?`<p>${unit.ongoing.name} : ${unit.ongoing.text}${englishCardText(unit.ongoing)}</p>`:""}${unit.ongoing2?`<p>${unit.ongoing2.name} : ${unit.ongoing2.text}${englishCardText(unit.ongoing2)}</p>`:""}${unit.response?`<p>${unit.response.name} : ${unit.response.text}${englishCardText(unit.response)}</p>`:""}${unit.response2?`<p>${unit.response2.name} : ${unit.response2.text}${englishCardText(unit.response2)}</p>`:""}${unit.rwsType?`<div class="modal-actions"><button class="action-btn" data-show-rws>CARTE RWS · ${D.rwsTypes[unit.rwsType].name}</button></div>`:""}</div></div>`;
     modal.classList.add("show");
     lockResolutionModal(modal,".modal-close");
     modal.querySelector(".modal-close").addEventListener("click",closeModal);
@@ -4891,14 +4891,14 @@
 
   function showRules() {
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card"><button class="modal-close" aria-label="Fermer">×</button><span class="eyebrow">DÉROULEMENT // V1</span><h2>Règles résumées</h2><ul class="rules-list"><li>Chaque Unité commence en réserve ; quand la Chronologie l’atteint, elle se déploie sur la Base et doit avancer pour en sortir</li><li>Avancée : jusqu’à 3 cases, sans coût de Chronologie ; Sprint : jusqu’à 2 cases, coûte 2 de Chronologie — les deux versions de Char’s Zaku II et Red Gundam (Three Times Faster) font un Sprint d’1 case de plus</li><li>La Vitesse augmente la distance d’Avancée ; monter en hauteur coûte 1 de déplacement en plus par niveau, tandis que Hover ignore les effets de terrain</li><li>Cliquez sur le portrait de l’Unité active pour ouvrir les Commandements ; vous pouvez ensuite faire 1 Avancée et 1 Action principale</li><li>La Chronologie compte les cases 1–10 par Phase ; le coût de Chronologie d’une Action avance l’icône jusqu’à la case de sa prochaine Activation</li><li>White Devil et The Rival constituent leur Pioche séparément : 3 cartes de base + 6 cartes tirées d’une réserve commune de 12, puis les 9 cartes sont mélangées avant de piocher ; chaque camp commence avec 3 Tactiques ; E.F.S.F., ZEON, White Devil, The Rival, The Witch from Mercury et Unicorn Gundam utilisent une Pioche de 9 cartes et piochent 3 cartes de plus à chaque Phase, tandis que Secret et GQX utilisent un jeu fixe de 3 cartes toute la partie</li><li>Chaque joueur peut jouer au plus 1 Tactique par Activation ; une carte ATTAQUE consomme aussi l’Action principale</li><li>War Edge, God Drill, Twin Buster Rifle et Breast Fire sont des attaques de zone de type SP : un seul lancer, n’attaquent ni les alliés ni la Base, et utilisent une ligne de vue spéciale non bloquée par les Unités/Garnisons</li><li>d10 : 4–8 = Touche, 9–10 = Critique ; tirer depuis une hauteur donne Précision +1, tirer vers une hauteur donne -1</li><li>Azure Fang : une Unité qui commence son déplacement dans l’eau perd 1 case de déplacement ; un attaquant et une cible dans l’eau réduisent chacun la Précision de 1 (les deux dans l’eau = -2)</li><li>Chaque Bouclier actif bloque 1 Dégât puis est retourné jusqu’au début de l’Activation suivante ; la Force ajoute des dés, la Vitesse augmente la distance d’Avancée</li><li>Sleeping Leviathan : on conteste un Objectif en terminant une Activation dessus ou sur une case adjacente ; 1–2 = 5 PV, 3–4 = 8 PV. Azure Fang : on ramasse un drapeau en étant sur sa case sans contestation ; un drapeau max par Unité, 5 PV par drapeau ; Sprint, Poussée, Attraction et destruction font tomber le drapeau ; on peut lâcher un Objectif</li><li>Une Garnison a 1 HP ; les Objectifs sont décomptés à la fin de chaque Phase sans réinitialiser le contrôle ; détruire une Unité rapporte les PV indiqués sur sa carte, détruire/secourir une Garnison rapporte 2 PV</li></ul></div>`;
+    modal.innerHTML=`<div class="modal-card"><button class="modal-close" aria-label="Fermer">×</button><span class="eyebrow">DÉROULEMENT // V1</span><h2>Règles résumées</h2><ul class="rules-list"><li>Chaque Unité commence en réserve ; quand la Chronologie l’atteint, elle se déploie sur la Base et doit avancer pour en sortir</li><li>Avancée : jusqu’à 3 cases, sans coût de Chronologie ; Sprint : jusqu’à 2 cases, coûte 2 de Chronologie — les deux versions de Char’s Zaku II et Red Gundam (Three Times Faster) font un Sprint d’1 case de plus</li><li>La Vitesse augmente la distance d’Avancée ; monter en hauteur coûte 1 de déplacement en plus par niveau, tandis que Hover ignore les effets de terrain</li><li>Cliquez sur le portrait de l’Unité active pour ouvrir les Commandements ; vous pouvez ensuite faire 1 Avancée et 1 Action principale</li><li>La Chronologie compte les cases 1–10 par Phase ; le coût de Chronologie d’une Action avance l’icône jusqu’à la case de sa prochaine Activation</li><li>White Devil et The Rival constituent leur Pioche séparément : 3 cartes de base + 6 cartes tirées d’une réserve commune de 12, puis les 9 cartes sont mélangées avant de piocher ; chaque camp commence avec 3 Tactiques ; E.F.S.F., ZEON, White Devil, The Rival, The Witch from Mercury et Unicorn Gundam utilisent une Pioche de 9 cartes et piochent 3 cartes de plus à chaque Phase, tandis que Secret et GQX utilisent un jeu fixe de 3 cartes toute la partie</li><li>Chaque joueur peut jouer au plus 1 Tactique par Activation ; une carte ATTAQUE consomme aussi l’Action principale</li><li>War Edge, God Drill, Twin Buster Rifle et Breast Fire sont des attaques de zone de type SP : un seul lancer, n’attaquent ni les alliés ni la Base, et utilisent une ligne de vue spéciale non bloquée par les Unités/Garnisons</li><li>d10 : 4–8 = Touche, 9–10 = Critique ; tirer depuis une hauteur donne Précision +1, tirer vers une hauteur donne -1</li><li>Azure Fang : une Unité qui commence son déplacement dans l’eau perd 1 case de déplacement ; un attaquant et une cible dans l’eau réduisent chacun la Précision de 1 (les deux dans l’eau = -2)</li><li>Chaque Bouclier actif bloque 1 Dégât puis est retourné jusqu’au début de l’Activation suivante ; la Force ajoute des dés, la Vitesse augmente la distance d’Avancée</li><li>Sleeping Leviathan : on conteste un Objectif en terminant une Activation dessus ou sur une case adjacente ; 1–2 = 5 PV, 3–4 = 8 PV. Azure Fang : on ramasse un drapeau en étant sur sa case sans contestation ; un drapeau max par Unité, 5 PV par drapeau ; Sprint, Poussée, Attraction et destruction font tomber le drapeau ; on peut lâcher un Objectif</li><li>Une Garnison a 1 HP ; les Objectifs sont décomptés à la fin de chaque Phase sans réinitialiser le contrôle ; détruire une Unité rapporte les PV indiqués sur sa carte, détruire/secourir une Garnison rapporte 2 PV</li></ul></div>`;
     modal.classList.add("show");
     lockResolutionModal(modal,".modal-close");
     modal.querySelector(".modal-close").addEventListener("click",closeModal);
   }
 
   function showResult() {
-    const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
+    const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
     modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);
   }
 

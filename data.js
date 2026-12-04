@@ -135,7 +135,7 @@
         { id: "epyon-heat-rod", name: "Heat Rod", timeline: 2, range: 2, strength: 3, preAttack: "pull1", critical: "disarm" },
         { id: "epyon-beam-sword", name: "Beam Sword", timeline: 3, range: 1, strength: 7, critical: "damage2" }
       ],
-      command: { id: "no-escape", name: "No Escape", energy: 1, text: "Choisissez une Unité ennemie à Portée 2 : elle subit Ralenti" },
+      command: { id: "no-escape", name: "No Escape", energy: 1, text: "Choisissez une Unité ennemie à Portée 2 : elle subit Ralenti" },
       ongoing: { name: "Exploit Weakness", text: "Gagne Force +2 en attaquant une Unité ennemie affectée par un statut négatif" },
       ongoing2: { name: "Hover", text: "Ignore les effets du terrain pendant le déplacement" }
     },
@@ -221,12 +221,12 @@
     { id: "lock-down", team: "fed", name: "Lock Down the Perimeter", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-lock-down.jpg", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Ralenti" },
     { id: "shield-recovery", team: "fed", name: "Shield the Recovery", timing: "RESPONSE", trigger: "Après un Secours", card: "assets/cards/tactics/classic/tactic-shield-recovery.jpg", text: "Après un Secours de Garnison réussi par une Unité alliée, cette Unité gagne 1 Amélioration Bouclier" },
     { id: "federation-shield", team: "fed", name: "Earth Federation Shield", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/classic/tactic-federation-shield.jpg", text: "Après le jet d’attaque adverse, réduisez de 2 les Dégâts que votre Unité subira lors de cette attaque" },
-    { id: "rescued-extraction", team: "zeon", name: "Rescued Extraction", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rescued-extraction.jpg", text: "Zaku II: Line Breaker secourt une Garnison alliée à Portée 3 à Chronologie 0, puis Zaku II gagne 1 Énergie" },
+    { id: "rescued-extraction", team: "zeon", name: "Rescued Extraction", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rescued-extraction.jpg", text: "Zaku II : Line Breaker secourt une Garnison alliée à Portée 3 à Chronologie 0, puis Zaku II gagne 1 Énergie" },
     { id: "logistics-relay", team: "zeon", name: "Logistics Relay", timing: "RESPONSE", trigger: "Après un Secours", card: "assets/cards/tactics/classic/tactic-logistics-relay.jpg", text: "Après un Secours de Garnison réussi par une Unité alliée, cette Unité gagne 1 Amélioration Vitesse" },
     { id: "exploited-chaos", team: "zeon", name: "Exploited Chaos", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-exploited-chaos.jpg", text: "À la fin de l’attaque d’une Unité alliée, l’Unité alliée attaquante gagne 1 Énergie et 1 Amélioration Force" },
     { id: "shattered-formation", team: "zeon", name: "Shattered Formation", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-shattered-formation.jpg", text: "Après avoir subi des Dégâts de combat, si votre Unité en défense survit à l’attaque, elle inflige 2 Dégâts à l’attaquant" },
     { id: "drive-them-back", team: "zeon", name: "Drive Them Back", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-drive-them-back.jpg", text: "L’Unité active se déplace de 2 cases supplémentaires, puis pousse une Unité ennemie adjacente d’1 case et lui inflige 1 Dégât" },
-    { id: "iron-grip", team: "zeon", name: "Iron Grip", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/classic/tactic-iron-grip.jpg", text: "Quand une Unité ennemie termine son déplacement adjacente à Zaku II: Enforcer, infligez 3 Dégâts à cet ennemi" },
+    { id: "iron-grip", team: "zeon", name: "Iron Grip", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/classic/tactic-iron-grip.jpg", text: "Quand une Unité ennemie termine son déplacement adjacente à Zaku II : Enforcer, infligez 3 Dégâts à cet ennemi" },
     { id: "sudden-pressure", team: "zeon", name: "Sudden Pressure", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-sudden-pressure.jpg", text: "L’Unité active inflige 2 Dégâts à chaque Unité ennemie et à chaque Garnison ennemie à Portée 3" },
     { id: "breaking-line", team: "zeon", name: "Breaking the Line", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-breaking-line.jpg", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Fracture" },
     { id: "crimson-execution", team: "zeon", sharedWith:["rival"], name: "Crimson Execution", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-crimson-execution-th.webp", text: "Char’s Zaku II effectue 1 Sprint supplémentaire à Chronologie 0, puis attaque 1 fois de plus avec Heat Hawk à Chronologie 0" },
@@ -239,7 +239,7 @@
     { id: "renewed-power", team: "st01-common", sharedWith:["white-devil","rival"], name: "Renewed Power", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-renewed-power-th.webp", text: "L’Unité active gagne 1 Amélioration Force" },
     { id: "limiter-release", team: "st01-common", sharedWith:["white-devil","rival"], name: "Limiter Release", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-limiter-release-th.webp", text: "Avant le jet d’attaque, l’attaquant gagne Force +3 pour cette attaque" },
     { id: "strikethrough", team: "st01-common", sharedWith:["white-devil","rival"], name: "Strikethrough", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-strikethrough-th.webp", text: "Après le jet d’attaque, cette attaque inflige Dégâts +1 à chaque cible" },
-    { id: "epic-shot", team: "white-devil", name: "Epic Shot", timing: "ATTACK", unitOnly: "hero-gundam", card: "assets/cards/tactics/st01/st01-tactic-epic-shot-th.webp", text: "Gundam [Hero of Side 7] attaque avec Beam Rifle ; Force +2 par autre Unité alliée à Portée 3 et Critique : Dégâts +2", weapon:{id:"epic-shot-beam-rifle",name:"Epic Shot · Beam Rifle",timeline:3,range:5,strength:7,effect:"heroAlliesStrength",critical:"damage2",tacticAttack:true} },
+    { id: "epic-shot", team: "white-devil", name: "Epic Shot", timing: "ATTACK", unitOnly: "hero-gundam", card: "assets/cards/tactics/st01/st01-tactic-epic-shot-th.webp", text: "Gundam [Hero of Side 7] attaque avec Beam Rifle ; Force +2 par autre Unité alliée à Portée 3 et Critique : Dégâts +2", weapon:{id:"epic-shot-beam-rifle",name:"Epic Shot · Beam Rifle",timeline:3,range:5,strength:7,effect:"heroAlliesStrength",critical:"damage2",tacticAttack:true} },
     { id: "sacrificial-overload", team: "white-devil", name: "Sacrificial Overload", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/st01/st01-tactic-sacrificial-overload-th.webp", text: "Après une attaque de Wing Gundam Zero, infligez 2 Dégâts à Wing Gundam Zero et à chaque cible" },
 
     // The Rival base cards and remaining ST-01 common tactics
@@ -247,13 +247,13 @@
     { id: "field-engineers", team: "st01-common", sharedWith:["white-devil","rival"], name: "Field Engineers", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-field-engineers-th.webp", text: "L’Unité active répare 4 Dégâts" },
     { id: "thrust-boosters", team: "st01-common", sharedWith:["white-devil","rival"], name: "Thrust Boosters", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-thrust-boosters-th.webp", text: "L’Unité active gagne 1 Amélioration Vitesse" },
     { id: "quick-block", team: "st01-common", sharedWith:["white-devil","rival"], name: "Quick Block", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-quick-block-th.webp", text: "Après le jet d’attaque, l’Unité en défense qui joue cette carte subit Dégâts -3 lors de cette attaque" },
-    { id: "claiming-vengeance", team: "rival", name: "Claiming Vengeance", timing: "ATTACK", unitOnly: "gundam-vidar", card: "assets/cards/tactics/st01/st01-tactic-claiming-vengeance-th.webp", text: "Attaquez avec 110mm Rifle ; après le jet d’attaque, choisissez 1 Objectif sur la case de la cible ou adjacent à celle-ci et capturez-le immédiatement pour votre camp ; Critique : la cible subit Désarmement", weapon:{id:"claiming-vengeance-rifle",name:"Claiming Vengeance · 110mm Rifle",timeline:2,range:3,strength:4,effect:"claimObjectiveAfterRoll",critical:"disarm",tacticAttack:true} },
+    { id: "claiming-vengeance", team: "rival", name: "Claiming Vengeance", timing: "ATTACK", unitOnly: "gundam-vidar", card: "assets/cards/tactics/st01/st01-tactic-claiming-vengeance-th.webp", text: "Attaquez avec 110mm Rifle ; après le jet d’attaque, choisissez 1 Objectif sur la case de la cible ou adjacent à celle-ci et capturez-le immédiatement pour votre camp ; Critique : la cible subit Désarmement", weapon:{id:"claiming-vengeance-rifle",name:"Claiming Vengeance · 110mm Rifle",timeline:2,range:3,strength:4,effect:"claimObjectiveAfterRoll",critical:"disarm",tacticAttack:true} },
     { id: "ghost-step", team: "st01-common", sharedWith:["white-devil","rival"], name: "Ghost Step", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-ghost-step-th.webp", text: "L’Unité active se déplace de 2 cases" },
     { id: "neutralize", team: "st01-common", sharedWith:["white-devil","rival"], name: "Neutralize", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-neutralize-th.webp", text: "Avant le jet d’attaque, l’Unité en défense subit Dégâts -2 lors de cette attaque et détruit 1 Amélioration sur l’attaquant" },
-    { id: "war-edge", team: "rival", name: "War Edge", timing: "ATTACK", unitOnly: "gundam-epyon", card: "assets/cards/tactics/st01/st01-tactic-war-edge-th.webp", text: "Gundam Epyon attaque avec Beam Sword en zone SP ; Critique : Dégâts +1", weapon:{id:"war-edge-beam-sword",name:"War Edge · Beam Sword",timeline:3,range:"SP",strength:8,aoe:"warEdge",critical:"damage1",tacticAttack:true} },
+    { id: "war-edge", team: "rival", name: "War Edge", timing: "ATTACK", unitOnly: "gundam-epyon", card: "assets/cards/tactics/st01/st01-tactic-war-edge-th.webp", text: "Gundam Epyon attaque avec Beam Sword en zone SP ; Critique : Dégâts +1", weapon:{id:"war-edge-beam-sword",name:"War Edge · Beam Sword",timeline:3,range:"SP",strength:8,aoe:"warEdge",critical:"damage1",tacticAttack:true} },
 
     { id: "berserk", team: "secret", name: "Berserk", timing: "COMMAND", unitOnly: "eva-01", card: "assets/cards/tactics/secret/tactic-berserk.jpg", text: "Si EVA-01 a plus de 1 point de vie, réduisez ses points de vie à 1, puis il gagne Vitesse +3, Force +3 et Bouclier +3 ; quand il est détruit, retirez toutes ses Améliorations" },
-    { id: "god-drill", team: "secret", name: "God Drill", timing: "ATTACK", unitOnly: "mechazawa", card: "assets/cards/tactics/secret/tactic-god-drill.jpg", text: "Mechazawa attaque en zone SP ; Critique : Dégâts +1 par Critique, jusqu’à +4", weapon:{id:"god-drill-attack",name:"God Drill",timeline:4,range:"SP",strength:6,aoe:"godDrill",critical:"criticalDamageUpTo4",tacticAttack:true} },
+    { id: "god-drill", team: "secret", name: "God Drill", timing: "ATTACK", unitOnly: "mechazawa", card: "assets/cards/tactics/secret/tactic-god-drill.jpg", text: "Mechazawa attaque en zone SP ; Critique : Dégâts +1 par Critique, jusqu’à +4", weapon:{id:"god-drill-attack",name:"God Drill",timeline:4,range:"SP",strength:6,aoe:"godDrill",critical:"criticalDamageUpTo4",tacticAttack:true} },
     { id: "jet-scrander", team: "secret", name: "Jet Scrander", timing: "COMMAND", unitOnly: "mazinger-z", card: "assets/cards/tactics/secret/tactic-jet-scrander.jpg", text: "Mazinger Z se déplace de 5 cases max vers une Unité ennemie, en ignorant les effets du terrain" },
     { id: "gundam-go", team: "gqx", name: "GUNDAM GO!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-gundam-go.jpg", text: "Toutes les Unités alliées peuvent se déplacer d’1 case max" },
     { id: "kira-kira", team: "gqx", name: "KIRA KIRA!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-kira-kira.jpg", text: "À jouer avant de déclarer l’attaque ; pour cette attaque, Dégâts +1 par Critique obtenu, sans limite" },
@@ -295,34 +295,34 @@
     "lock-down": "Vous pouvez détruire 1 Amélioration sur une Unité ennemie à Portée 3 de l’Unité active, puis infliger Ralenti à cette Unité ennemie.",
     "shield-recovery": "Après qu’une Unité alliée a secouru une Garnison, cette Unité gagne 1 Amélioration Bouclier.",
     "federation-shield": "Après le jet d’attaque adverse, réduisez de 2 les Dégâts qu’une Unité alliée subirait lors de cette attaque.",
-    "rescued-extraction": "Zaku II: Line Breaker secourt une Garnison alliée à Portée 3 à Chronologie 0, puis gagne 1 Énergie.",
+    "rescued-extraction": "Zaku II : Line Breaker secourt une Garnison alliée à Portée 3 à Chronologie 0, puis gagne 1 Énergie.",
     "logistics-relay": "Après qu’une Unité alliée a secouru une Garnison, cette Unité gagne 1 Amélioration Vitesse.",
     "exploited-chaos": "Après la résolution de l’attaque d’une Unité alliée, l’Unité attaquante gagne 1 Énergie et 1 Amélioration Force.",
     "shattered-formation": "Après les Dégâts de combat, si l’Unité alliée en défense survit, elle inflige 2 Dégâts à l’attaquant.",
     "drive-them-back": "L’Unité active se déplace de 2 cases supplémentaires, puis pousse une Unité ennemie adjacente d’1 case max et lui inflige 1 Dégât.",
-    "iron-grip": "Quand une Unité ennemie termine un déplacement adjacente à Zaku II: Enforcer, infligez 3 Dégâts à cette Unité ennemie.",
+    "iron-grip": "Quand une Unité ennemie termine un déplacement adjacente à Zaku II : Enforcer, infligez 3 Dégâts à cette Unité ennemie.",
     "sudden-pressure": "L’Unité active inflige 2 Dégâts à chaque Unité ennemie et à chaque Garnison ennemie à Portée 3.",
     "breaking-line": "Vous pouvez détruire 1 Amélioration sur une Unité ennemie à Portée 3 de l’Unité active, puis infliger Fracture à cette Unité ennemie.",
     "crimson-execution": "Char’s Zaku II effectue un Sprint supplémentaire à Chronologie 0. Puis il effectue une attaque supplémentaire avec Heat Hawk à Chronologie 0.",
-    "iron-blooded-tenacity": "Quand Gundam Barbatos Lupus Rex devrait être détruit : ramenez plutôt ses points de vie à 1. Il se déplace de 2 cases et attaque avec Rex Claws à Chronologie 0.",
+    "iron-blooded-tenacity": "Quand Gundam Barbatos Lupus Rex devrait être détruit : ramenez plutôt ses points de vie à 1. Il se déplace de 2 cases et attaque avec Rex Claws à Chronologie 0.",
     "heros-might": "Si vous avez secouru au moins 3 Garnisons, votre Unité active gagne 2 Énergie.",
-    "breaking-blow": "Avant le jet d’attaque : l’attaquant gagne Force +2 pour cette attaque. Détruisez 1 Amélioration sur chacune des cibles.",
+    "breaking-blow": "Avant le jet d’attaque : l’attaquant gagne Force +2 pour cette attaque. Détruisez 1 Amélioration sur chacune des cibles.",
     "armor-upgrade": "Votre Unité active gagne 1 Amélioration Bouclier.",
-    "limiter-release": "Avant le jet d’attaque : l’attaquant gagne Force +3 pour cette attaque.",
-    "strikethrough": "Après le jet d’attaque : cette attaque inflige Dégâts +1.",
+    "limiter-release": "Avant le jet d’attaque : l’attaquant gagne Force +3 pour cette attaque.",
+    "strikethrough": "Après le jet d’attaque : cette attaque inflige Dégâts +1.",
     "renewed-power": "Votre Unité active gagne 1 Amélioration Force.",
-    "sacrificial-overload": "Après les Dégâts de combat : si Wing Gundam Zero (EW) a attaqué, infligez 2 Dégâts à celui-ci et à chaque cible.",
-    "epic-shot": "Beam Rifle — Chronologie 3, Portée 5, Force 7. Force +2 pour chaque autre Unité alliée à Portée 3. Critique : Dégâts +2.",
-    "war-edge": "Beam Sword — Chronologie 3, Portée SP, Force 8. Critique : Dégâts +1.",
+    "sacrificial-overload": "Après les Dégâts de combat : si Wing Gundam Zero (EW) a attaqué, infligez 2 Dégâts à celui-ci et à chaque cible.",
+    "epic-shot": "Beam Rifle — Chronologie 3, Portée 5, Force 7. Force +2 pour chaque autre Unité alliée à Portée 3. Critique : Dégâts +2.",
+    "war-edge": "Beam Sword — Chronologie 3, Portée SP, Force 8. Critique : Dégâts +1.",
     "armor-shatter": "Votre Unité active inflige Fracture à une Unité ennemie adjacente.",
     "field-engineers": "Votre Unité active répare 4 Dégâts.",
     "thrust-boosters": "Votre Unité active gagne 1 Amélioration Vitesse.",
-    "quick-block": "Après le jet d’attaque : un défenseur subit Dégâts -3 lors de cette attaque.",
-    "claiming-vengeance": "110mm Rifle — Chronologie 2, Portée 3, Force 4. Après le jet d’attaque : capturez un Objectif situé sur la case de la cible ou adjacent à celle-ci. Critique : la cible subit Désarmement.",
+    "quick-block": "Après le jet d’attaque : un défenseur subit Dégâts -3 lors de cette attaque.",
+    "claiming-vengeance": "110mm Rifle — Chronologie 2, Portée 3, Force 4. Après le jet d’attaque : capturez un Objectif situé sur la case de la cible ou adjacent à celle-ci. Critique : la cible subit Désarmement.",
     "ghost-step": "Votre Unité active se déplace de 2 cases.",
-    "neutralize": "Avant le jet d’attaque : un défenseur subit Dégâts -2 lors de cette attaque et détruit 1 Amélioration sur l’attaquant.",
+    "neutralize": "Avant le jet d’attaque : un défenseur subit Dégâts -2 lors de cette attaque et détruit 1 Amélioration sur l’attaquant.",
     "berserk": "Si EVA-01 a plus de 1 point de vie, réduisez-les à 1, puis il gagne 3 Améliorations Vitesse, 3 Force et 3 Bouclier. Quand EVA-01 est détruit, retirez toutes ses Améliorations.",
-    "god-drill": "Mechazawa effectue une attaque de zone selon le gabarit SP : Chronologie 4, Force 6. Critique : Dégâts +1 par Critique obtenu, jusqu’à +4.",
+    "god-drill": "Mechazawa effectue une attaque de zone selon le gabarit SP : Chronologie 4, Force 6. Critique : Dégâts +1 par Critique obtenu, jusqu’à +4.",
     "jet-scrander": "Mazinger Z se déplace de 5 cases max vers une Unité ennemie, en ignorant les pénalités de terrain.",
     "gundam-go": "Chaque Unité alliée peut se déplacer d’1 case max.",
     "kira-kira": "À jouer avant de déclarer une attaque. Pour cette attaque, Dégâts +1 par Critique obtenu, sans maximum.",
@@ -339,8 +339,8 @@
     "hp": 1,
     "vp": 2,
     "range": 3,
-    "text": "Blocking BIT: les alliés adjacents subissent Dégâts -1 contre les attaques ennemies",
-    "textEn": "Blocking BIT: les alliés adjacents à ce RWS subissent Dégâts -1 contre les attaques ennemies.",
+    "text": "Blocking BIT : les alliés adjacents subissent Dégâts -1 contre les attaques ennemies",
+    "textEn": "Blocking BIT : les alliés adjacents à ce RWS subissent Dégâts -1 contre les attaques ennemies.",
     "card": "assets/cards/rws/rws-bit-stave-th.webp",
     "icon": "assets/icons/rws-bit-stave.png"
   },
@@ -350,8 +350,8 @@
     "hp": 1,
     "vp": 2,
     "range": 4,
-    "text": "Hold In Position: les alliés gagnent Précision +1 en attaquant un ennemi adjacent à Corax",
-    "textEn": "Hold In Position: les alliés gagnent Précision +1 en attaquant des ennemis adjacents à ce RWS.",
+    "text": "Hold In Position : les alliés gagnent Précision +1 en attaquant un ennemi adjacent à Corax",
+    "textEn": "Hold In Position : les alliés gagnent Précision +1 en attaquant des ennemis adjacents à ce RWS.",
     "card": "assets/cards/rws/rws-corax-th.webp",
     "icon": "assets/icons/rws-corax.png"
   },
@@ -361,8 +361,8 @@
     "hp": 1,
     "vp": 2,
     "range": 2,
-    "text": "Beam Saber Drones: après un déploiement ou un repositionnement, inflige 1 Dégât à 1 Unité ennemie adjacente",
-    "textEn": "Beam Saber Drones: après son déploiement ou son repositionnement, infligez 1 Dégât à une Unité ennemie adjacente.",
+    "text": "Beam Saber Drones : après un déploiement ou un repositionnement, inflige 1 Dégât à 1 Unité ennemie adjacente",
+    "textEn": "Beam Saber Drones : après son déploiement ou son repositionnement, infligez 1 Dégât à une Unité ennemie adjacente.",
     "card": "assets/cards/rws/rws-isvara-th.webp",
     "icon": "assets/icons/rws-isvara.png"
   }
@@ -413,14 +413,14 @@
       "name": "Permet Burst",
       "energy": 1,
       "text": "Après le jet d’attaque de cette Unité ou d’une Unité alliée à Portée 3, changez 1 dé en Critique",
-      "textEn": "Après le jet d’attaque : si cette Unité ou une autre Unité alliée à Portée 3 attaque, placez 1 dé sur Critique."
+      "textEn": "Après le jet d’attaque : si cette Unité ou une autre Unité alliée à Portée 3 attaque, placez 1 dé sur Critique."
     },
     "response2": {
       "id": "challenge",
       "name": "Challenge",
       "energy": 0,
       "text": "Avant le jet d’attaque, si cette Unité n’est pas en défense, échangez sa position avec un allié en défense à Portée 2 ; elle devient le défenseur à sa place",
-      "textEn": "Avant le jet d’attaque : si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur."
+      "textEn": "Avant le jet d’attaque : si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur."
     }
   },
   {
@@ -476,7 +476,7 @@
       "name": "Lockdown",
       "energy": 1,
       "text": "Après les Dégâts de combat, si l’attaque visait un ennemi adjacent au Corax de cette Unité, cette Unité ennemie subit Ralenti",
-      "textEn": "Après les Dégâts de combat : si cette Unité a attaqué un ennemi adjacent à son Corax, elle inflige Ralenti à cette Unité ennemie."
+      "textEn": "Après les Dégâts de combat : si cette Unité a attaqué un ennemi adjacent à son Corax, elle inflige Ralenti à cette Unité ennemie."
     }
   },
   {
@@ -592,7 +592,7 @@
     "timing": "RESPONSE",
     "card": "assets/cards/tactics/ex02/tactic-bit-shield-th.webp",
     "text": "Le défenseur subit Dégâts -3, et -1 de plus par RWS allié à Portée 2",
-    "textEn": "Après le jet d’attaque : un défenseur subit Dégâts -3 lors de cette attaque, et Dégâts -1 supplémentaire par RWS allié à Portée 2.",
+    "textEn": "Après le jet d’attaque : un défenseur subit Dégâts -3 lors de cette attaque, et Dégâts -1 supplémentaire par RWS allié à Portée 2.",
     "trigger": "Après le jet d’attaque"
   },
   {
@@ -602,7 +602,7 @@
     "timing": "RESPONSE",
     "card": "assets/cards/tactics/ex02/tactic-linked-strike-th.webp",
     "text": "L’attaquant gagne Force +3, et +1 de plus par RWS allié adjacent à la cible",
-    "textEn": "Avant le jet d’attaque : l’attaquant gagne Force +3 pour cette attaque, et Force +1 supplémentaire par RWS allié adjacent à la cible.",
+    "textEn": "Avant le jet d’attaque : l’attaquant gagne Force +3 pour cette attaque, et Force +1 supplémentaire par RWS allié adjacent à la cible.",
     "trigger": "Avant le jet d’attaque"
   },
   {
@@ -612,7 +612,7 @@
     "timing": "RESPONSE",
     "card": "assets/cards/tactics/ex02/tactic-interception-th.webp",
     "text": "L’Unité alliée gagne Challenge pour cette attaque",
-    "textEn": "Avant le jet d’attaque : une Unité alliée gagne Challenge pour cette attaque. (Si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur.)",
+    "textEn": "Avant le jet d’attaque : une Unité alliée gagne Challenge pour cette attaque. (Si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur.)",
     "trigger": "Avant le jet d’attaque"
   }
 ]);
@@ -654,8 +654,8 @@
       "id": "psycho-frame-synchrony",
       "name": "Psycho-Frame Synchrony",
       "energy": 1,
-      "text": "Avant le jet d’attaque : les autres attaquants alliés à Portée 3 gagnent Force +1 par Amélioration Force d’Unicorn",
-      "textEn": "Avant le jet d’attaque : un autre attaquant à Portée 3 gagne Force +1 pour cette attaque par Amélioration Force sur cette Unité."
+      "text": "Avant le jet d’attaque : les autres attaquants alliés à Portée 3 gagnent Force +1 par Amélioration Force d’Unicorn",
+      "textEn": "Avant le jet d’attaque : un autre attaquant à Portée 3 gagne Force +1 pour cette attaque par Amélioration Force sur cette Unité."
     },
     "ongoing": {
       "id": "newtype-destroyer",
@@ -702,7 +702,7 @@
       "name": "Blitzing Slash",
       "energy": 1,
       "text": "À la fin du déplacement, inflige 1 Dégât à chaque ennemi longé au contact pendant le déplacement",
-      "textEn": "Quand cette Unité termine son déplacement : elle inflige 1 Dégât à chaque ennemi qu’elle a longé au contact."
+      "textEn": "Quand cette Unité termine son déplacement : elle inflige 1 Dégât à chaque ennemi qu’elle a longé au contact."
     },
     "ongoing": {
       "id": "jet-through",
@@ -753,7 +753,7 @@
       "name": "Supply",
       "energy": 0,
       "text": "Après un Secours de Garnison, gagne 1 Amélioration Bouclier",
-      "textEn": "Après que cette Unité a secouru une Garnison : gagnez 1 Amélioration Bouclier."
+      "textEn": "Après que cette Unité a secouru une Garnison : gagnez 1 Amélioration Bouclier."
     }
   }
 ]);

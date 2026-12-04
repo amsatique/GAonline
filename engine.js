@@ -790,7 +790,7 @@
       const item = state.upgrades.splice(upgradeIndex, 1)[0];
       unit.upgrades[item.type] += 1;
       events.push({ type: "upgrade", upgrade: item.type, amount: 1 });
-      state.log.unshift(`${unit.name} révèle une Amélioration mystère : ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[item.type]||item.type.toUpperCase()}`);
+      state.log.unshift(`${unit.name} révèle une Amélioration mystère : ${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[item.type]||item.type.toUpperCase()}`);
     }
     return events;
   }
