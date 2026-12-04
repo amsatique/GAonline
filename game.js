@@ -386,7 +386,7 @@
     exChoose(attacker.team,[defender],"Lockdown · Énergie 1",apply,done,t=>`${t.name} → Ralenti`);
   }
   function showRwsCard(rws){
-    const modal=ensureModal();modal.innerHTML=`<div class="modal-card unit-card-modal"><button class="modal-close" aria-label="Fermer">×</button><img class="modal-card-image unit-sheet" src="${rws.card}" alt="${rws.name}"><div class="unit-card-summary"><span class="eyebrow">SYSTÈME D’ARMES À DISTANCE · HP 1 · PV 2</span><h2>${rws.name}</h2><p>${rws.text}${englishCardText(rws)}</p><p>Retour du RWS : retourne dans la réserve quand le RWS ou son Unité propriétaire est détruit<small class="card-translation" lang="fr">Remettez ce RWS dans la réserve de son propriétaire quand ce RWS ou son propriétaire est vaincu.</small></p></div></div>`;modal.classList.add("show");lockResolutionModal(modal,".modal-close");modal.querySelector(".modal-close").addEventListener("click",closeModal);
+    const modal=ensureModal();modal.innerHTML=`<div class="modal-card unit-card-modal"><button class="modal-close" aria-label="Fermer">×</button><img class="modal-card-image unit-sheet" src="${rws.card}" alt="${rws.name}"><div class="unit-card-summary"><span class="eyebrow">SYSTÈME D’ARMES À DISTANCE · HP 1 · PV 2</span><h2>${rws.name}</h2>${cardTextHtml(rws)}<p>Retour du RWS : retourne dans la réserve quand le RWS ou son Unité propriétaire est détruit<small class="card-translation" lang="fr">Remettez ce RWS dans la réserve de son propriétaire quand ce RWS ou son propriétaire est vaincu.</small></p></div></div>`;modal.classList.add("show");lockResolutionModal(modal,".modal-close");modal.querySelector(".modal-close").addEventListener("click",closeModal);
   }
 
   function chooseUpgradeForTactic(ownerTeam,target,label,onComplete=()=>{}) {
@@ -4178,7 +4178,7 @@
       addLog(`IA · Rescue the Mechanics : ${ally.name} répare ${repaired} Dégâts`);renderAll();onComplete();return;
     }
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><div class="tactic-confirm-layout"><img class="modal-card-image" src="${unit.card}" alt="Carte Unité ${unit.name}"><div><span class="eyebrow">RÉACTION D’UNITÉ // APRÈS SECOURS</span><h2>Rescue the Mechanics</h2><p>${unit.response.text}${englishCardText(unit.response)}</p><div class="modal-actions"><button class="primary-btn" id="confirm-rescue-mechanics">Utiliser la Réaction</button><button class="action-btn" id="skip-rescue-mechanics">Ne pas utiliser la Réaction</button></div></div></div></div>`;
+    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><div class="tactic-confirm-layout"><img class="modal-card-image" src="${unit.card}" alt="Carte Unité ${unit.name}"><div><span class="eyebrow">RÉACTION D’UNITÉ // APRÈS SECOURS</span><h2>Rescue the Mechanics</h2>${cardTextHtml(unit.response)}<div class="modal-actions"><button class="primary-btn" id="confirm-rescue-mechanics">Utiliser la Réaction</button><button class="action-btn" id="skip-rescue-mechanics">Ne pas utiliser la Réaction</button></div></div></div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
     modal.querySelector("#confirm-rescue-mechanics").addEventListener("click",()=>{
       closeModal();
@@ -4499,7 +4499,7 @@
     const modal=ensureModal();
     let selected=cards[0];
     const render=()=>{
-      modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><span class="eyebrow">FENÊTRE DE RÉACTION // ${teamName(tacticOwner(selected))}</span><h2>Vérifiez la carte avant de confirmer</h2>${cards.length>1?`<div class="response-picker">${cards.map(card=>`<button class="${card.id===selected.id?"selected":""}" data-response-preview="${card.id}">${card.name}</button>`).join("")}</div>`:""}<div class="tactic-confirm-layout"><img class="modal-card-image" src="${selected.card}" alt="${selected.name}"><div><h3>${selected.name}</h3><p>${selected.text}${englishCardText(selected)}</p><div class="modal-actions"><button class="primary-btn" id="confirm-response">Confirmer : utiliser la Réaction</button><button class="action-btn" id="skip-response">Ne pas utiliser la Réaction</button></div></div></div></div>`;
+      modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><span class="eyebrow">FENÊTRE DE RÉACTION // ${teamName(tacticOwner(selected))}</span><h2>Vérifiez la carte avant de confirmer</h2>${cards.length>1?`<div class="response-picker">${cards.map(card=>`<button class="${card.id===selected.id?"selected":""}" data-response-preview="${card.id}">${card.name}</button>`).join("")}</div>`:""}<div class="tactic-confirm-layout"><img class="modal-card-image" src="${selected.card}" alt="${selected.name}"><div><h3>${selected.name}</h3>${cardTextHtml(selected)}<div class="modal-actions"><button class="primary-btn" id="confirm-response">Confirmer : utiliser la Réaction</button><button class="action-btn" id="skip-response">Ne pas utiliser la Réaction</button></div></div></div></div>`;
       modal.classList.add("show");lockResponseModal(modal);
       modal.querySelectorAll("[data-response-preview]").forEach(btn=>btn.addEventListener("click",()=>{selected=getTactic(btn.dataset.responsePreview,tacticOwner(selected));render();}));
       modal.querySelector("#confirm-response").addEventListener("click",()=>onPlay(selected));
@@ -4516,7 +4516,7 @@
       continued=true;
       closeModal();renderAll();onContinue();
     };
-    modal.innerHTML=`<div class="modal-card tactic-confirm-modal ai-tactic-reveal"><button class="modal-close" id="close-ai-tactic" aria-label="Fermer et continuer">×</button><span class="eyebrow">IA · ${({COMMAND:"COMMANDEMENT",ATTACK:"ATTAQUE",RESPONSE:"RÉACTION"})[card.timing]||card.timing} // TACTIQUE RÉVÉLÉE</span><h2>L’IA joue ${card.name}</h2><div class="tactic-confirm-layout"><img class="modal-card-image" src="${card.card}" alt="Carte Tactique ${card.name}"><div><h3>${card.name}</h3><p>${card.text}${englishCardText(card)}</p><p class="chip">La partie est en pause jusqu’à ce que le joueur ferme cette carte</p><div class="modal-actions"><button class="primary-btn" id="continue-ai-tactic">Fermer et continuer</button></div></div></div></div>`;
+    modal.innerHTML=`<div class="modal-card tactic-confirm-modal ai-tactic-reveal"><button class="modal-close" id="close-ai-tactic" aria-label="Fermer et continuer">×</button><span class="eyebrow">IA · ${({COMMAND:"COMMANDEMENT",ATTACK:"ATTAQUE",RESPONSE:"RÉACTION"})[card.timing]||card.timing} // TACTIQUE RÉVÉLÉE</span><h2>L’IA joue ${card.name}</h2><div class="tactic-confirm-layout"><img class="modal-card-image" src="${card.card}" alt="Carte Tactique ${card.name}"><div><h3>${card.name}</h3>${cardTextHtml(card)}<p class="chip">La partie est en pause jusqu’à ce que le joueur ferme cette carte</p><div class="modal-actions"><button class="primary-btn" id="continue-ai-tactic">Fermer et continuer</button></div></div></div></div>`;
     modal.classList.add("show");
     lockResolutionModal(modal,"#continue-ai-tactic,#close-ai-tactic");
     modal.querySelector("#continue-ai-tactic").addEventListener("click",proceed);
@@ -4867,13 +4867,17 @@
     aiUsePreMoveAbility(unit,()=>aiWaitForSettled(unit,()=>aiAdvance(unit,afterAdvance)));
   }
 
-  function englishCardText(item) {
-    return item?.textEn ? `<small class="card-translation" lang="fr">${item.textEn}</small>` : "";
+  // Texte de carte en français : la traduction fidèle du texte imprimé (textEn) est mise en avant ;
+  // à défaut, le résumé de règle (text).
+  function cardTextHtml(item,title="") {
+    const body=item?.textEn||item?.text||"";
+    const head=title?`<strong class="card-text-title">${title}</strong>`:"";
+    return `<div class="card-text-fr">${head}<p>${body}</p></div>`;
   }
 
   function showCard(card,note="",onConfirm=null) {
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><button class="modal-close" aria-label="Fermer">×</button><div class="tactic-confirm-layout"><img class="modal-card-image" src="${card.card}" alt="${card.name}"><div><span class="eyebrow">${({COMMAND:"COMMANDEMENT",ATTACK:"ATTAQUE",RESPONSE:"RÉACTION"})[card.timing]||card.timing}${card.trigger?` // ${card.trigger}`:""}</span><h2>${card.name}</h2><p>${card.text}${englishCardText(card)}</p>${note?`<p class="chip ${onConfirm?"good":"bad"}">${note}</p>`:""}<div class="modal-actions">${onConfirm?`<button class="primary-btn" id="confirm-tactic">Confirmer : jouer la carte</button>`:""}<button class="action-btn" id="close-tactic">Retour</button></div></div></div></div>`;
+    modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><button class="modal-close" aria-label="Fermer">×</button><div class="tactic-confirm-layout"><img class="modal-card-image" src="${card.card}" alt="${card.name}"><div><span class="eyebrow">${({COMMAND:"COMMANDEMENT",ATTACK:"ATTAQUE",RESPONSE:"RÉACTION"})[card.timing]||card.timing}${card.trigger?` // ${card.trigger}`:""}</span><h2>${card.name}</h2>${cardTextHtml(card)}${note?`<p class="chip ${onConfirm?"good":"bad"}">${note}</p>`:""}<div class="modal-actions">${onConfirm?`<button class="primary-btn" id="confirm-tactic">Confirmer : jouer la carte</button>`:""}<button class="action-btn" id="close-tactic">Retour</button></div></div></div></div>`;
     modal.classList.add("show");
     lockResolutionModal(modal,"#confirm-tactic,#close-tactic,.modal-close");
     modal.querySelector(".modal-close").addEventListener("click",closeModal);modal.querySelector("#close-tactic").addEventListener("click",closeModal);
@@ -4882,7 +4886,7 @@
 
   function showUnitCard(unit,{inspection=false}={}) {
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card unit-card-modal ${inspection?"timeline-inspection-modal":""}"><button class="modal-close" aria-label="Fermer">×</button>${inspection?'<span class="eyebrow timeline-inspection-label">CHRONOLOGIE // DONNÉES D’UNITÉ</span>':""}<img class="modal-card-image unit-sheet" src="${unit.card}" alt="Carte Unité ${unit.name}"><div class="unit-inspection-hud" aria-label="État actuel de ${unit.name}">${unitHudHtml(unit)}</div><div class="unit-card-summary"><span class="eyebrow">${unit.model} // ${unit.role}</span><h2>${unit.name}${unit.weaponBadge?` · ${unit.weaponBadge}`:""}</h2>${unit.command?`<p>${unit.command.name} : ${unit.command.text}${englishCardText(unit.command)}</p>`:""}${unit.command2?`<p>${unit.command2.name} : ${unit.command2.text}${englishCardText(unit.command2)}</p>`:""}${unit.ongoing?`<p>${unit.ongoing.name} : ${unit.ongoing.text}${englishCardText(unit.ongoing)}</p>`:""}${unit.ongoing2?`<p>${unit.ongoing2.name} : ${unit.ongoing2.text}${englishCardText(unit.ongoing2)}</p>`:""}${unit.response?`<p>${unit.response.name} : ${unit.response.text}${englishCardText(unit.response)}</p>`:""}${unit.response2?`<p>${unit.response2.name} : ${unit.response2.text}${englishCardText(unit.response2)}</p>`:""}${unit.rwsType?`<div class="modal-actions"><button class="action-btn" data-show-rws>CARTE RWS · ${D.rwsTypes[unit.rwsType].name}</button></div>`:""}</div></div>`;
+    modal.innerHTML=`<div class="modal-card unit-card-modal ${inspection?"timeline-inspection-modal":""}"><button class="modal-close" aria-label="Fermer">×</button>${inspection?'<span class="eyebrow timeline-inspection-label">CHRONOLOGIE // DONNÉES D’UNITÉ</span>':""}<img class="modal-card-image unit-sheet" src="${unit.card}" alt="Carte Unité ${unit.name}"><div class="unit-inspection-hud" aria-label="État actuel de ${unit.name}">${unitHudHtml(unit)}</div><div class="unit-card-summary"><span class="eyebrow">${unit.model} // ${unit.role}</span><h2>${unit.name}${unit.weaponBadge?` · ${unit.weaponBadge}`:""}</h2>${unit.command?`${cardTextHtml(unit.command,unit.command.name)}`:""}${unit.command2?`${cardTextHtml(unit.command2,unit.command2.name)}`:""}${unit.ongoing?`${cardTextHtml(unit.ongoing,unit.ongoing.name)}`:""}${unit.ongoing2?`${cardTextHtml(unit.ongoing2,unit.ongoing2.name)}`:""}${unit.response?`${cardTextHtml(unit.response,unit.response.name)}`:""}${unit.response2?`${cardTextHtml(unit.response2,unit.response2.name)}`:""}${unit.rwsType?`<div class="modal-actions"><button class="action-btn" data-show-rws>CARTE RWS · ${D.rwsTypes[unit.rwsType].name}</button></div>`:""}</div></div>`;
     modal.classList.add("show");
     lockResolutionModal(modal,".modal-close");
     modal.querySelector(".modal-close").addEventListener("click",closeModal);
