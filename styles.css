@@ -1909,7 +1909,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 .faction-group-title strong::after {
-  content:" // TEAM ARCHIVE";
+  content:" // ARCHIVES DES ÉQUIPES";
   color:rgba(180,203,217,.48);
   font-weight:700;
   letter-spacing:.11em;
@@ -1946,7 +1946,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-option.rival { --team-card:#ff6a7d; }
 .faction-option.secret-team-option { --team-card:var(--select-accent); }
 .faction-option::before {
-  content:"SELECT";
+  content:"CHOISIR";
   position:absolute;
   top:7px;
   right:8px;
@@ -2004,7 +2004,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   letter-spacing:.09em;
 }
 .faction-option strong::after {
-  content:"\A UNIT DATA // VERIFIED";
+  content:"\A DONNÉES UNITÉ // VÉRIFIÉES";
   white-space:pre;
   display:block;
   margin-top:8px;
@@ -2026,7 +2026,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   font-size:0;
   letter-spacing:.16em;
 }
-.secret-team-toggle::before { content:"SECRET CHANNEL"; font-size:.55rem; font-weight:900; }
+.secret-team-toggle::before { content:"CANAL SECRET"; font-size:.55rem; font-weight:900; }
 .secret-team-toggle::after { content:"  ▼"; font-size:.6rem; }
 .faction-select.secret-revealed .secret-team-toggle::after { content:"  ▲"; }
 .secret-team-toggle:hover,.secret-team-toggle:focus-visible,
@@ -2057,8 +2057,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   letter-spacing:.04em;
 }
 .faction-select-back:hover,.faction-select-back:focus-visible { color:#fff; background:rgba(var(--select-accent-rgb),.065); }
-.faction-select.opponent-step .faction-group-title strong::after { content:" // HOSTILE ROSTER"; }
-.faction-select.opponent-step .faction-option::before { content:"TARGET"; }
+.faction-select.opponent-step .faction-group-title strong::after { content:" // EFFECTIF ENNEMI"; }
+.faction-select.opponent-step .faction-option::before { content:"CIBLE"; }
 
 @media (max-width:680px) {
   .faction-select-panel,.faction-select.secret-revealed .faction-select-panel { width:min(610px,97%); padding:17px 14px 14px; }
@@ -2189,7 +2189,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   border-color:color-mix(in srgb,var(--team-card) 72%,#fff 8%);
   box-shadow:0 0 10px color-mix(in srgb,var(--team-card) 18%,transparent);
 }
-.faction-select.opponent-step .faction-option-action::before { content:"TARGET"; }
+.faction-select.opponent-step .faction-option-action::before { content:"CIBLE"; }
 .faction-select.opponent-step .faction-option-action { font-size:0; }
 .faction-select.opponent-step .faction-option-action::before { font-size:.47rem; }
 .secret-team-option {
@@ -2478,7 +2478,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 .faction-option:disabled .faction-option-action { visibility: hidden; }
 .faction-select.opponent-step .faction-option-action { font-size: 0; }
-.faction-select.opponent-step .faction-option-action::before { content: "TARGET"; font-size: .5rem; }
+.faction-select.opponent-step .faction-option-action::before { content: "CIBLE"; font-size: .5rem; }
 .secret-team-toggle,
 .faction-select.secret-revealed .secret-team-toggle {
   width: 100%;

@@ -324,16 +324,16 @@ found('RWS feedback: without BIT, Cracker splash defeats RWS and owner together 
 found('RWS feedback: Corax roll metadata/legend are per target and disappear after reposition',()=>{
  const c=witchHarness();c.load('sharedAoeDiceDisplay','diceTargetLegendHtml','escapeFxText');const a=c.unit('aerial',3,3),p=c.unit('pharact',2,3),e=c.unit('zaku-line',4,4),far=c.unit('zaku-enforcer',8,8),r=E.ownRws(c.state,p);assert(E.placeRws(c.state,r,4,3));
  const w=a.weapons[1];let result=E.attackResultFromDice(c.state,a,e,w,[3]);assert.equal(result.coraxAccuracy,1);assert.equal(result.hits,1);
- let display=c.sharedAoeDiceDisplay(a,w,[3],[e,far]);assert.equal(display.targets[0].coraxAccuracy,1);assert.equal(display.targets[1].coraxAccuracy,0);assert(c.diceTargetLegendHtml(display).includes('CORAX +1 ACC'));
+ let display=c.sharedAoeDiceDisplay(a,w,[3],[e,far]);assert.equal(display.targets[0].coraxAccuracy,1);assert.equal(display.targets[1].coraxAccuracy,0);assert(c.diceTargetLegendHtml(display).includes('CORAX +1 PRÉC'));
  assert(E.placeRws(c.state,r,6,6));result=E.attackResultFromDice(c.state,a,e,w,[3]);assert.equal(result.coraxAccuracy,0);assert.equal(result.hits,0);
 });
 found('RWS feedback: status badge distinguishes friendly BIT and enemy Corax, updates on return',()=>{
  const c=harness({fed:'witch',zeon:'witch'});c.load('rwsTargetStatus','rwsStatusBadge');const a=c.unit('aerial-fed',3,3);const p=c.state.units.find(u=>u.team==='zeon'&&u.originalId==='pharact');assert(p);Object.assign(p,{zone:'board',q:6,r:6});const bit=E.ownRws(c.state,a),corax=E.ownRws(c.state,p);assert(E.placeRws(c.state,bit,3,4));assert(E.placeRws(c.state,corax,4,3));
- const status=c.rwsTargetStatus(a);assert.equal(status.bit,1);assert.equal(status.corax,1);assert(c.rwsStatusBadge(a,100,100).includes('BIT · CORAX'));E.returnRws(bit);assert(c.rwsStatusBadge(a,100,100).includes('CORAX LOCK'));E.returnRws(corax);assert.equal(c.rwsStatusBadge(a,100,100),'');
+ const status=c.rwsTargetStatus(a);assert.equal(status.bit,1);assert.equal(status.corax,1);assert(c.rwsStatusBadge(a,100,100).includes('BIT · CORAX'));E.returnRws(bit);assert(c.rwsStatusBadge(a,100,100).includes('VERROU CORAX'));E.returnRws(corax);assert.equal(c.rwsStatusBadge(a,100,100),'');
 });
 found('RWS feedback: confirmed Isvara move displays Response choice, logs damage and excludes non-Units',()=>{
  const c=rwsPreviewHarness(),d=c.unit('darilbalde',3,3),e=c.unit('zaku-line',3,5),r=E.ownRws(c.state,d);let label='',logs=[];c.addLog=x=>logs.push(x);c.exChoose=(side,choices,title,choose)=>{label=title;assert(choices.every(x=>x.weapons));choose(choices[0]);};const hp=e.hp;let commits=0;
- assert(c.exDirect(d,{name:'Direct'},()=>commits++));assert(c.exPickHex(3,4));assert.equal(e.hp,hp);assert(c.exConfirmRwsMove());assert.equal(commits,1);assert.equal(e.hp,hp-1);assert(label.includes('RESPONSE'));assert(logs.some(x=>x.includes('Beam Saber Drones · RESPONSE')));assert.equal(r.zone,'board');
+ assert(c.exDirect(d,{name:'Direct'},()=>commits++));assert(c.exPickHex(3,4));assert.equal(e.hp,hp);assert(c.exConfirmRwsMove());assert.equal(commits,1);assert.equal(e.hp,hp-1);assert(label.includes('RÉACTION'));assert(logs.some(x=>x.includes('Beam Saber Drones · RÉACTION')));assert.equal(r.zone,'board');
 });
 
 found('Rules patch: Water accuracy stacks independently at both endpoints, in Engine and AI',()=>{
@@ -443,7 +443,7 @@ found('Unicorn can preview Beam Magnum when Darilbalde is the only enemy and LOS
 });
 found('Clicking a LOS-blocked target only displays a warning; it does not declare or spend an attack',()=>{
  const {c,a,d,w}=losAttackHarness();let declared=0;c.beginAttackFor(a,w,{onDeclare:()=>declared++});const before=JSON.stringify(c.state.activation),tl=a.nextAt,hp=d.hp;
- c.handleHexClick(d.q,d.r);assert.equal(c.mode.losWarningKey,E.key(d.q,d.r));assert.equal(c.mode.type,'attack');assert.equal(declared,0);assert.equal(JSON.stringify(c.state.activation),before);assert.equal(a.nextAt,tl);assert.equal(d.hp,hp);assert.match(c.attackLosWarningMarker(50,50),/LOS BLOCKED/);
+ c.handleHexClick(d.q,d.r);assert.equal(c.mode.losWarningKey,E.key(d.q,d.r));assert.equal(c.mode.type,'attack');assert.equal(declared,0);assert.equal(JSON.stringify(c.state.activation),before);assert.equal(a.nextAt,tl);assert.equal(d.hp,hp);assert.match(c.attackLosWarningMarker(50,50),/LdV BLOQUÉE/);
 });
 found('A legal target remains attackable alongside a blocked target',()=>{
  const {c,a,d,w}=losAttackHarness();const other=c.unit('aerial',4,5);let attacked=0;c.SFX.unlock=()=>{};c.resolveAttack=(u,t,weapon)=>{assert.equal(t.id,other.id);attacked++;};assert(c.beginAttackFor(a,w));assert(c.mode.targets.has(E.key(other.q,other.r)));assert(c.mode.losBlockedTargets.has(E.key(d.q,d.r)));c.handleHexClick(d.q,d.r);c.handleHexClick(other.q,other.r);assert.equal(attacked,1);assert.equal(c.mode,null);
@@ -470,8 +470,8 @@ found('Blocked ordinary Advance and Dash keep command menu open and consume noth
 found('Command menu disables blocked Move/Dash but allows Advance to clear Slow',()=>{
  const {c,d}=deltaMovementHarness();for(const [q,r] of E.neighbors(d.q,d.r))c.state.board[E.key(q,r)].elevation=8;
  c.load('renderActions');const menu={innerHTML:'',classList:{toggle(){}},querySelectorAll:()=>[]};c.$=()=>menu;c.positionCommandMenu=()=>{};c.canUndoAdvance=()=>false;c.dashBonus=()=>0;c.hasOwnGarrisonInRange=()=>false;c.attackPrepCommandExpired=()=>false;c.commandEnergyLabel=()=>'';c.canUseCommandAbilityFromMenu=()=>true;c.isUsed=()=>false;c.menuOpen=true;
- c.renderActions();assert.match(menu.innerHTML,/data-menu-action="advance" disabled/);assert.match(menu.innerHTML,/data-menu-action="dash" disabled/);assert.match(menu.innerHTML,/NO LEGAL HEX/);
- d.statuses.slow=true;c.renderActions();assert.doesNotMatch(menu.innerHTML,/data-menu-action="advance" disabled/);assert.match(menu.innerHTML,/CLEAR SLOW/);
+ c.renderActions();assert.match(menu.innerHTML,/data-menu-action="advance" disabled/);assert.match(menu.innerHTML,/data-menu-action="dash" disabled/);assert.match(menu.innerHTML,/AUCUNE CASE LÉGALE/);
+ d.statuses.slow=true;c.renderActions();assert.doesNotMatch(menu.innerHTML,/data-menu-action="advance" disabled/);assert.match(menu.innerHTML,/RETIRER RALENTI/);
 });
 found('AI Strength uses exact Engine dice count including weapon Tactic bonus',()=>{
  const c=harness(),a=c.unit('hero-gundam',0,0),d=c.unit('zaku-enforcer',0,1);a.upgrades.strength=1;a.tempStrength=1;
@@ -483,9 +483,9 @@ found('AI flat Damage bonus matches Engine including a missed attack and negativ
 });
 found('Tactic card label and confirmation share eligibility checks, including unit-only restrictions',()=>{
  const c=harness({fed:'fed',zeon:'zeon'});c.load('getTactic','tacticOwner','inHand','isUsed','commandTacticIssue','tacticPlayIssue','renderHand','handleTactic','exUnitId');const a=c.unit('gundam',0,0),b=c.unit('guntank',0,1);c.state.hands.fed=['entrenched-position'];c.state.activeUnitId=a.id;c.matchMode='2p';c.factionForSide=()=> 'fed';const nodes={};c.$=id=>nodes[id]??=( {innerHTML:'',textContent:'',querySelectorAll:()=>[]} );let confirm;c.showCard=(card,note,cb)=>confirm=cb;
- c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VIEW · UNAVAILABLE/);c.handleTactic('entrenched-position');assert.equal(confirm,null);
- c.state.activeUnitId=b.id;c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VIEW · CONFIRM/);c.handleTactic('entrenched-position');assert.equal(typeof confirm,'function');
- c.state.activation.tacticUsed.fed=true;c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VIEW · UNAVAILABLE/);c.handleTactic('entrenched-position');assert.equal(confirm,null);
+ c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VOIR · INDISPONIBLE/);c.handleTactic('entrenched-position');assert.equal(confirm,null);
+ c.state.activeUnitId=b.id;c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VOIR · CONFIRMER/);c.handleTactic('entrenched-position');assert.equal(typeof confirm,'function');
+ c.state.activation.tacticUsed.fed=true;c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VOIR · INDISPONIBLE/);c.handleTactic('entrenched-position');assert.equal(confirm,null);
 });
 
 // ST-01 independent common pool: 3 faction cards + 6 distinct random cards.
@@ -557,8 +557,8 @@ found('Ghost Step cannot be confirmed with no legal destination, but remains pla
  const c=harness({fed:'white-devil',zeon:'rival'});c.load('getTactic','tacticOwner','inHand','isUsed','commandTacticIssue','tacticPlayIssue','renderHand','handleTactic','exUnitId');
  const a=c.unit('hero-gundam',0,0),enemy=c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['ghost-step'];c.state.board[E.key(0,0)].terrain='water';
  c.matchMode='2p';c.factionForSide=()=> 'white-devil';const nodes={};c.$=id=>nodes[id]??={innerHTML:'',textContent:'',querySelectorAll:()=>[]};let confirm;c.showCard=(card,note,cb)=>confirm=cb;
- assert.equal(E.reachable(c.state,a,2).size,0);c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VIEW · UNAVAILABLE/);c.handleTactic('ghost-step');assert.equal(confirm,null);assert(c.state.hands.fed.includes('ghost-step'));
- c.state.board[E.key(0,0)].terrain='ground';assert(E.reachable(c.state,a,2).size>0);c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VIEW · CONFIRM/);c.handleTactic('ghost-step');assert.equal(typeof confirm,'function');
+ assert.equal(E.reachable(c.state,a,2).size,0);c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VOIR · INDISPONIBLE/);c.handleTactic('ghost-step');assert.equal(confirm,null);assert(c.state.hands.fed.includes('ghost-step'));
+ c.state.board[E.key(0,0)].terrain='ground';assert(E.reachable(c.state,a,2).size>0);c.renderHand();assert.match(nodes['#tactic-hand'].innerHTML,/VOIR · CONFIRMER/);c.handleTactic('ghost-step');assert.equal(typeof confirm,'function');
 });
 found('AI Command selection falls back to the next eligible card instead of abandoning the entire hand',()=>{
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
@@ -714,7 +714,7 @@ found('Initial initiative is not always Player 1 across both mirror match teams'
  for(const faction of ['witch','unicorn']){let wins={fed:0,zeon:0};for(let i=0;i<100;i++){const c=harness({fed:faction,zeon:faction});const roll=E.rollInitialInitiative(c.state,st01Rng(i*1234567+48291));wins[roll.winner]++;assert.equal(E.chooseNextUnit(c.state).team,roll.winner);}assert(wins.fed>30&&wins.zeon>30,JSON.stringify(wins));console.log('  '+faction+' initiative '+JSON.stringify(wins));}
 });
 found('Initial same-team TL stack can be ordered by player and retained after setup',()=>{
- const c=harness({fed:'fed',zeon:'witch'});c.load('chooseInitialStackOrder');c.state.units.filter(u=>u.team==='fed').forEach(u=>u.nextAt=2);c.exChoose=(side,choices,label,choose)=>{assert.equal(side,'fed');assert(label.includes('STACK ORDER'));choose(choices.at(-1));};let done=0;c.chooseInitialStackOrder(()=>done++);assert.equal(done,1);const units=c.state.units.filter(u=>u.team==='fed').sort((a,b)=>a.timelineSeq-b.timelineSeq);assert.equal(units[0].id,'guntank');c.state.currentTick=2;c.state.lastActivatedTeam='zeon';assert.equal(E.chooseNextUnit(c.state).id,units[0].id);
+ const c=harness({fed:'fed',zeon:'witch'});c.load('chooseInitialStackOrder');c.state.units.filter(u=>u.team==='fed').forEach(u=>u.nextAt=2);c.exChoose=(side,choices,label,choose)=>{assert.equal(side,'fed');assert(label.includes('ORDRE DE LA PILE'));choose(choices.at(-1));};let done=0;c.chooseInitialStackOrder(()=>done++);assert.equal(done,1);const units=c.state.units.filter(u=>u.team==='fed').sort((a,b)=>a.timelineSeq-b.timelineSeq);assert.equal(units[0].id,'guntank');c.state.currentTick=2;c.state.lastActivatedTeam='zeon';assert.equal(E.chooseNextUnit(c.state).id,units[0].id);
 });
 found('Full System Burn adds 3 to Advance but not ordinary Dash in player/AI paths',()=>{
  const {c,d}=deltaMovementHarness();d.movementBonus=3;d.temporaryHover=true;c.dashBonus=()=>0;for(const h of Object.values(c.state.board)){h.terrain='ground';h.elevation=0;}c.state.objectives=[];c.state.garrisons=[];const dash=E.reachable(c.state,d,D.rules.dash.distance),advance=E.reachable(c.state,d,D.rules.advance.distance+d.movementBonus);assert.equal(Math.max(...[...dash.keys()].map(k=>{const [q,r]=E.fromKey(k);return E.distance(d,{q,r});})),2);assert.equal(Math.max(...[...advance.keys()].map(k=>{const [q,r]=E.fromKey(k);return E.distance(d,{q,r});})),6);assert(!/dash\.distance\s*\+\s*dashBonus\(unit\)\s*\+\s*\(unit\.movementBonus/.test(src));

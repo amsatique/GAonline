@@ -5,7 +5,7 @@
   const table=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=(n&1)?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
   function crc32(bytes){let crc=0xffffffff;for(const byte of bytes)crc=table[(crc^byte)&255]^(crc>>>8);return (crc^0xffffffff)>>>0;}
   function cardPaths(data){return [...new Set([...data.units,...data.tactics,...Object.values(data.rwsTypes)].map(x=>x.card).filter(x=>typeof x==="string"&&/^assets\/cards\/(?:rws\/|(?:units|tactics)\/(?:classic|st01|ex01|ex02)\/)/.test(x)))].sort();}
-  function archiveName(path){const parts=path.split('/');const folders={units:'Unit Cards',tactics:'Tactic Cards',rws:'RWS Cards',classic:'Classic',st01:'ST-01',ex01:'EX-01',ex02:'EX-02'};return parts.slice(2).map(p=>folders[p]||p).join('/');}
+  function archiveName(path){const parts=path.split('/');const folders={units:'Cartes Unité',tactics:'Cartes Tactique',rws:'Cartes RWS',classic:'Classique',st01:'ST-01',ex01:'EX-01',ex02:'EX-02'};return parts.slice(2).map(p=>folders[p]||p).join('/');}
   function buildZip(entries){
     let offset=0,centralLength=0;const chunks=[],central=[];
     const write=(view,p,n,size=2)=>size===2?view.setUint16(p,n,true):view.setUint32(p,n,true);
@@ -27,16 +27,16 @@
     try{
       if(!paths.length)throw new Error('No cards found');
       for(let i=0;i<paths.length;i++){
-        const path=paths[i];status(`LOADING ${i+1}/${paths.length}`);
+        const path=paths[i];status(`CHARGEMENT ${i+1}/${paths.length}`);
         const response=await fetch(root.GA_ASSETS?.[path]||path);if(!response.ok)throw new Error(`HTTP ${response.status}: ${path}`);
         const bytes=new Uint8Array(await response.arrayBuffer());if(!bytes.length)throw new Error(`Empty: ${path}`);
         const valid=path.endsWith('.webp')?String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP':path.endsWith('.jpg')?bytes[0]===255&&bytes[1]===216:path.endsWith('.png')?bytes[0]===137&&bytes[1]===80:true;if(!valid)throw new Error(`Invalid card data: ${path}`);
         entries.push({name:archiveName(path),bytes});
       }
-      status('BUILDING ZIP');const blob=buildZip(entries),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Gundam-Assemble-Thai-Cards.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-      status('DOWNLOAD ASSETS');
-    }catch(error){console.error(error);status(location.protocol==='file:'?'DOWNLOAD REQUIRES HOSTED GAME':'DOWNLOAD FAILED — TRY AGAIN',true);}
-    finally{button.disabled=false;button.textContent='DOWNLOAD ASSETS';}
+      status('CRÉATION DU ZIP');const blob=buildZip(entries),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Gundam-Assemble-Cartes-Thai.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      status('TÉLÉCHARGER LES CARTES');
+    }catch(error){console.error(error);status(location.protocol==='file:'?'TÉLÉCHARGEMENT IMPOSSIBLE EN LOCAL (JEU HÉBERGÉ REQUIS)':'ÉCHEC DU TÉLÉCHARGEMENT — RÉESSAYEZ',true);}
+    finally{button.disabled=false;button.textContent='TÉLÉCHARGER LES CARTES';}
   }
   const api={cardPaths,archiveName,buildZip,crc32,download};root.GACardDownload=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
