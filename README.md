@@ -2,6 +2,8 @@
 
 Version navigateur du jeu de plateau *Gundam Assemble* (build Beta15 RC) : 1 joueur contre l'IA (modes Normal / Hard) ou 2 joueurs en hot-seat sur le même écran.
 
+Cette version est **traduite en français** (branche `fr`) : interface, journal de combat, vocabulaire de jeu et texte des cartes. Les images des cartes restent celles de l'édition thaïe ; leur texte traduit s'affiche dans un encadré à côté de l'image.
+
 Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance, aucun build) : il suffit de servir les fichiers via un serveur HTTP.
 
 ## Structure
@@ -49,6 +51,35 @@ python3 -m http.server 8080
 ```
 
 Ouvrir directement `index.html` en `file://` fonctionne pour jouer, mais le bouton « DOWNLOAD ASSETS » nécessite un vrai serveur HTTP (il utilise `fetch`).
+
+## Traduction française
+
+Le texte thaï et anglais d'origine a été remplacé directement dans le code (pas de système i18n). Pour rester cohérent lors d'ajouts ou de mises à jour :
+
+| Anglais | Français | Anglais | Français |
+|---|---|---|---|
+| Unit | Unité | Attack Roll | Jet d'attaque |
+| Upgrade | Amélioration | Critical / Hit / Miss | Critique / Touche / Raté |
+| Mystery Upgrade | Amélioration mystère | Shield / Strength / Speed | Bouclier / Force / Vitesse |
+| Timeline | Chronologie | Accuracy | Précision |
+| Energy | Énergie | Slow / Fracture | Ralenti / Fracture |
+| Range | Portée | Tactic | Tactique |
+| LOS | ligne de vue (LdV) | Command | Commandement |
+| Damage | Dégâts | Response | Réaction |
+| Dash | Sprint | Ongoing | Permanent |
+| Advance | Avancée | Garrison | Garnison |
+| Round | Manche | Rescue | Secours |
+| VP | PV (points de victoire) | Token | Jeton |
+| Hex | case | Primary Action | Action principale |
+| Deck | Pioche | AI | IA |
+
+Conventions :
+
+- **Restent en anglais** : les noms propres (unités, armes, cartes Tactique, capacités, équipes, scénarios), ainsi que `HP` (`PV` désigne déjà les points de victoire).
+- **Clés de code à ne pas traduire** : certaines valeurs sont à la fois affichées et comparées dans le code. Par exemple `timing: "COMMAND" | "ATTACK" | "RESPONSE"`, les types d'Amélioration (`shield`, `speed`, `strength`) et les labels de déplacement (`"Advance"`, `"Dash"`, `"Critical Rescue"`, testés via `label===` ou `/dash/i`). Elles restent en anglais dans les données et passent par une petite table de correspondance à l'affichage.
+- **Typographie** : espace insécable avant `:` et apostrophe typographique `’`. L'apostrophe ASCII `'` casse les chaînes JS délimitées par des apostrophes.
+- **Texte des cartes** : `data.js` contient deux textes par carte. `text` est le résumé de règle ; `textEn` est la traduction fidèle du texte imprimé, aujourd'hui en français malgré le nom du champ. La fenêtre d'une carte affiche `textEn` en priorité.
+- **Tests** : quelques tests vérifient des libellés affichés (`VOIR · CONFIRMER`, `AUCUNE CASE LÉGALE`, `LdV BLOQUÉE`…). Si tu changes un libellé, adapte `tests/regressions.test.js`.
 
 ## Tests
 
