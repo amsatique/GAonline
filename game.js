@@ -1316,6 +1316,7 @@
       if(!await scoreClaimedObjectives(claimed,epoch))return;
       state.status="finished";
       state.winner=state.vp.fed===state.vp.zeon?(state.lastActivatedTeam||"zeon"):state.vp.fed>state.vp.zeon?"fed":"zeon";
+      recordMatchResult();
       addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
       const winnerTitle=`VICTOIRE · ${teamName(state.winner)}`;
       updatePhaseTransition({eyebrow:"MISSION ACCOMPLIE",title:winnerTitle,subtitle:`${teamMeta("fed").short} ${state.vp.fed} PV  •  ${teamMeta("zeon").short} ${state.vp.zeon} PV`,winner:state.winner});
@@ -4893,17 +4894,104 @@
     modal.querySelector("[data-show-rws]")?.addEventListener("click",()=>showRwsCard(E.ownRws(state,unit)||D.rwsTypes[unit.rwsType]));
   }
 
-  function showRules() {
-    const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card"><button class="modal-close" aria-label="Fermer">×</button><span class="eyebrow">DÉROULEMENT // V1</span><h2>Règles résumées</h2><ul class="rules-list"><li>Chaque Unité commence en réserve ; quand la Chronologie l’atteint, elle se déploie sur la Base et doit avancer pour en sortir</li><li>Avancée : jusqu’à 3 cases, sans coût de Chronologie ; Sprint : jusqu’à 2 cases, coûte 2 de Chronologie — les deux versions de Char’s Zaku II et Red Gundam (Three Times Faster) font un Sprint d’1 case de plus</li><li>La Vitesse augmente la distance d’Avancée ; monter en hauteur coûte 1 de déplacement en plus par niveau, tandis que Hover ignore les effets de terrain</li><li>Cliquez sur le portrait de l’Unité active pour ouvrir les Commandements ; vous pouvez ensuite faire 1 Avancée et 1 Action principale</li><li>La Chronologie compte les cases 1–10 par Phase ; le coût de Chronologie d’une Action avance l’icône jusqu’à la case de sa prochaine Activation</li><li>White Devil et The Rival constituent leur Pioche séparément : 3 cartes de base + 6 cartes tirées d’une réserve commune de 12, puis les 9 cartes sont mélangées avant de piocher ; chaque camp commence avec 3 Tactiques ; E.F.S.F., ZEON, White Devil, The Rival, The Witch from Mercury et Unicorn Gundam utilisent une Pioche de 9 cartes et piochent 3 cartes de plus à chaque Phase, tandis que Secret et GQX utilisent un jeu fixe de 3 cartes toute la partie</li><li>Chaque joueur peut jouer au plus 1 Tactique par Activation ; une carte ATTAQUE consomme aussi l’Action principale</li><li>War Edge, God Drill, Twin Buster Rifle et Breast Fire sont des attaques de zone de type SP : un seul lancer, n’attaquent ni les alliés ni la Base, et utilisent une ligne de vue spéciale non bloquée par les Unités/Garnisons</li><li>d10 : 4–8 = Touche, 9–10 = Critique ; tirer depuis une hauteur donne Précision +1, tirer vers une hauteur donne -1</li><li>Azure Fang : une Unité qui commence son déplacement dans l’eau perd 1 case de déplacement ; un attaquant et une cible dans l’eau réduisent chacun la Précision de 1 (les deux dans l’eau = -2)</li><li>Chaque Bouclier actif bloque 1 Dégât puis est retourné jusqu’au début de l’Activation suivante ; la Force ajoute des dés, la Vitesse augmente la distance d’Avancée</li><li>Sleeping Leviathan : on conteste un Objectif en terminant une Activation dessus ou sur une case adjacente ; 1–2 = 5 PV, 3–4 = 8 PV. Azure Fang : on ramasse un drapeau en étant sur sa case sans contestation ; un drapeau max par Unité, 5 PV par drapeau ; Sprint, Poussée, Attraction et destruction font tomber le drapeau ; on peut lâcher un Objectif</li><li>Une Garnison a 1 HP ; les Objectifs sont décomptés à la fin de chaque Phase sans réinitialiser le contrôle ; détruire une Unité rapporte les PV indiqués sur sa carte, détruire/secourir une Garnison rapporte 2 PV</li></ul></div>`;
-    modal.classList.add("show");
-    lockResolutionModal(modal,".modal-close");
-    modal.querySelector(".modal-close").addEventListener("click",closeModal);
+  // ---------------------------------------------------------------------------
+  // Guide « Première partie » et statistiques locales.
+  // Fenêtre dédiée (#extras-overlay), indépendante de la modale de jeu, pour ne
+  // jamais interférer avec les verrous de résolution d'une partie en cours.
+  // ---------------------------------------------------------------------------
+  const STATS_KEY="ga.stats.v1",GUIDE_SEEN_KEY="ga.guideSeen.v1",STATS_MAX=300;
+  function storeGet(key,fallback){try{const raw=localStorage.getItem(key);return raw==null?fallback:JSON.parse(raw);}catch{return fallback;}}
+  function storeSet(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
+  function esc(value){return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
+  function factionLabel(id){return D.teams?.[id]?.name||id||"?";}
+  function scenarioLabel(id){return D.maps?.[id]?.name||id||"?";}
+
+  function extrasOverlay(){
+    let overlay=$("#extras-overlay");
+    if(!overlay){
+      overlay=document.createElement("div");overlay.id="extras-overlay";overlay.className="extras-overlay";
+      overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+      overlay.addEventListener("click",event=>{if(event.target===overlay)closeExtras();});
+      document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay.classList.contains("show"))closeExtras();});
+      document.body.appendChild(overlay);
+    }
+    return overlay;
   }
+  function openExtras(html,label){
+    const overlay=extrasOverlay();overlay.innerHTML=`<div class="extras-card">${html}</div>`;overlay.setAttribute("aria-label",label);
+    overlay.classList.add("show");overlay.querySelector("[data-extras-close]")?.addEventListener("click",closeExtras);
+    overlay.querySelector(".extras-card button")?.focus();
+    return overlay;
+  }
+  function closeExtras(){const overlay=$("#extras-overlay");if(overlay){overlay.classList.remove("show");overlay.innerHTML="";}}
+
+  const GUIDE_STEPS=[
+    {eyebrow:"BIENVENUE",title:"Le but du jeu",body:`<p>Deux équipes de Mobile Suits s’affrontent sur un plateau en cases hexagonales. La partie dure <b>2 Phases</b> : l’équipe qui a le plus de <b>points de victoire (PV)</b> à la fin gagne.</p><ul><li><b>Contrôler les Objectifs</b> du scénario : ils sont décomptés à la fin de chaque Phase.</li><li><b>Détruire une Unité ennemie</b> rapporte les PV indiqués sur sa carte.</li><li><b>Détruire ou secourir une Garnison</b> rapporte 2 PV.</li></ul><p>Vos PV s’affichent en haut de l’écran, de chaque côté.</p>`},
+    {eyebrow:"QUI JOUE ?",title:"La Chronologie",body:`<p>La piste numérotée de <b>1 à 10</b> en haut de l’écran décide de l’ordre de jeu. L’Unité dont l’icône est la plus en retard sur la piste est la prochaine à s’activer, quelle que soit son équipe.</p><ul><li>Chaque action a un <b>coût de Chronologie</b> : il fait avancer l’icône de l’Unité. Une action coûteuse fait donc attendre plus longtemps avant la prochaine Activation.</li><li>Les Unités commencent <b>en réserve</b>. Quand la Chronologie les atteint, elles se déploient sur leur Base et doivent avancer pour en sortir.</li></ul>`},
+    {eyebrow:"VOTRE TOUR",title:"Activer une Unité",body:`<p>Quand c’est à votre Unité, <b>cliquez sur son portrait</b> pour ouvrir son menu. Pendant une Activation, vous pouvez faire :</p><ul><li><b>1 Avancée</b> : jusqu’à 3 cases, sans coût de Chronologie. La Vitesse augmente cette distance, et monter d’un niveau de hauteur coûte 1 case de plus.</li><li><b>1 Action principale</b>, par exemple une Attaque avec l’une des armes de l’Unité.</li><li>Le <b>Sprint</b> déplace de 2 cases de plus, mais coûte 2 de Chronologie.</li></ul><p>Après une Avancée normale, le bouton <b>↶ Annuler le déplacement</b> permet de revenir en arrière tant que rien d’autre n’a été engagé.</p>`},
+    {eyebrow:"COMBAT",title:"Attaquer",body:`<p>Choisissez une arme : sa <b>Portée</b> indique jusqu’où elle tire, et sa <b>Force</b> le nombre de dés lancés. La cible doit être en <b>ligne de vue</b> (bouton dédié pour l’afficher).</p><ul><li>Chaque dé est un d10 : <b>4–8 = Touche</b>, <b>9–10 = Critique</b>, qui déclenche l’effet spécial de l’arme.</li><li>Tirer depuis une hauteur donne Précision +1 ; tirer vers une hauteur, Précision -1.</li><li>Chaque <b>Bouclier</b> actif de la cible bloque 1 Dégât.</li></ul>`},
+    {eyebrow:"RESSOURCES",title:"Énergie et Améliorations",body:`<p>Des jetons sont posés sur le plateau. Une Unité qui passe dessus les récupère.</p><ul><li><b>Énergie</b> : sert à payer les capacités de <b>Commandement</b> des Unités.</li><li><b>Améliorations</b> : Bouclier (bloque des Dégâts), Force (plus de dés), Vitesse (Avancée plus longue). Une <b>Amélioration mystère</b> n’est révélée qu’une fois ramassée.</li></ul><p>Cliquez sur une Unité pour voir sa carte, ses capacités et son état actuel.</p>`},
+    {eyebrow:"CARTES",title:"Les cartes Tactique",body:`<p>Chaque équipe a une main de cartes Tactique, affichée en bas de l’écran, et en pioche de nouvelles à chaque Phase.</p><ul><li><b>Commandement</b> : se joue pendant l’Activation de l’une de vos Unités.</li><li><b>Attaque</b> : accompagne une attaque, et consomme aussi l’Action principale.</li><li><b>Réaction</b> : se joue en réponse à un moment précis, parfois pendant le tour adverse. Le jeu vous propose la carte quand c’est possible.</li></ul><p>Au plus <b>1 Tactique par Activation</b>. Cliquez sur une carte pour la lire avant de la jouer.</p>`},
+    {eyebrow:"ASTUCES",title:"Pour bien démarrer",body:`<ul><li>Le <b>journal de combat</b> retrace tout ce qui s’est passé, jets de dés compris.</li><li>Commencez contre l’<b>IA en mode Normal</b> pour apprendre, puis passez en <b>Difficile</b>.</li><li>Le bouton <b>?</b> en haut de l’écran rouvre ce guide à tout moment.</li><li>Vos résultats sont enregistrés dans ce navigateur : consultez-les dans <b>Statistiques</b>.</li></ul>`}
+  ];
+  function showGuide(index=0){
+    storeSet(GUIDE_SEEN_KEY,true);
+    const step=GUIDE_STEPS[index],last=index===GUIDE_STEPS.length-1;
+    const dots=GUIDE_STEPS.map((_,i)=>`<i class="${i===index?"on":""}" aria-hidden="true"></i>`).join("");
+    const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">GUIDE · ${index+1} / ${GUIDE_STEPS.length} // ${step.eyebrow}</span><h2>${step.title}</h2><div class="guide-body">${step.body}</div><div class="guide-dots">${dots}</div><div class="extras-actions">${index>0?`<button class="action-btn" data-guide-go="${index-1}">‹ Précédent</button>`:""}${last?`<button class="action-btn" data-guide-rules>Règles résumées</button><button class="primary-btn" data-extras-close>C’est parti !</button>`:`<button class="primary-btn" data-guide-go="${index+1}">Suivant ›</button>`}</div>`,"Guide de première partie");
+    overlay.querySelectorAll("[data-guide-go]").forEach(button=>button.addEventListener("click",()=>showGuide(Number(button.dataset.guideGo))));
+    overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+    overlay.querySelector("[data-guide-rules]")?.addEventListener("click",()=>{closeExtras();showRules();});
+    overlay.querySelector(index>0||last?".primary-btn":"[data-guide-go]")?.focus();
+  }
+
+  function recordMatchResult(){
+    if(!state?.winner)return;
+    const games=storeGet(STATS_KEY,[]);const list=Array.isArray(games)?games:[];
+    list.push({date:Date.now(),mode:matchMode,aiMode:matchMode==="ai"?matchAiMode:null,scenario:selectedScenarioId,
+      factions:{fed:factionForSide("fed"),zeon:factionForSide("zeon")},vp:{fed:state.vp.fed,zeon:state.vp.zeon},
+      winner:state.winner,humanSide:matchMode==="ai"?humanTeam:null});
+    storeSet(STATS_KEY,list.slice(-STATS_MAX));
+  }
+  function showStats(){
+    const games=(()=>{const g=storeGet(STATS_KEY,[]);return Array.isArray(g)?g:[];})();
+    const pct=(w,n)=>n?`${Math.round(100*w/n)} %`:"—";
+    let body;
+    if(!games.length){
+      body=`<p class="stats-empty">Aucune partie terminée pour l’instant. Les résultats s’enregistrent automatiquement dans ce navigateur à la fin de chaque partie.</p>`;
+    }else{
+      const ai=games.filter(g=>g.mode==="ai"),duo=games.filter(g=>g.mode!=="ai");
+      const aiRow=level=>{const list=ai.filter(g=>g.aiMode===level),wins=list.filter(g=>g.winner===g.humanSide).length;return `<tr><td>IA ${level==="hard"?"Difficile":"Normale"}</td><td>${list.length}</td><td>${wins}</td><td>${list.length-wins}</td><td>${pct(wins,list.length)}</td></tr>`;};
+      const teams={};
+      for(const g of games)for(const side of ["fed","zeon"]){const id=g.factions?.[side];if(!id)continue;const t=teams[id]??={n:0,w:0};t.n++;if(g.winner===side)t.w++;}
+      const teamRows=Object.entries(teams).sort((a,b)=>b[1].n-a[1].n).map(([id,t])=>`<tr><td>${esc(factionLabel(id))}</td><td>${t.n}</td><td>${t.w}</td><td>${pct(t.w,t.n)}</td></tr>`).join("");
+      const maps={};for(const g of games)maps[g.scenario]=(maps[g.scenario]||0)+1;
+      const mapList=Object.entries(maps).map(([id,n])=>`${esc(scenarioLabel(id))} : ${n}`).join(" · ");
+      const recent=games.slice(-10).reverse().map(g=>{
+        const date=new Date(g.date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"2-digit"});
+        const who=g.mode==="ai"?(g.winner===g.humanSide?`<b class="good">Victoire</b>`:`<b class="bad">Défaite</b>`):`<b>${esc(factionLabel(g.factions?.[g.winner]))}</b>`;
+        return `<tr><td>${date}</td><td>${esc(scenarioLabel(g.scenario))}</td><td>${esc(factionLabel(g.factions?.fed))} <small>${g.vp?.fed??"?"}</small> – <small>${g.vp?.zeon??"?"}</small> ${esc(factionLabel(g.factions?.zeon))}</td><td>${g.mode==="ai"?`IA ${g.aiMode==="hard"?"Diff.":"Norm."}`:"2 joueurs"}</td><td>${who}</td></tr>`;}).join("");
+      body=`<div class="stats-summary"><div><b>${games.length}</b>parties</div><div><b>${ai.length}</b>contre l’IA</div><div><b>${duo.length}</b>à 2 joueurs</div></div>
+        ${ai.length?`<h3>Contre l’IA</h3><table class="stats-table"><thead><tr><th></th><th>Parties</th><th>V</th><th>D</th><th>Victoires</th></tr></thead><tbody>${aiRow("normal")}${aiRow("hard")}</tbody></table>`:""}
+        <h3>Par équipe</h3><table class="stats-table"><thead><tr><th>Équipe</th><th>Jouée</th><th>V</th><th>Victoires</th></tr></thead><tbody>${teamRows}</tbody></table>
+        <p class="stats-maps">Scénarios : ${mapList}</p>
+        <h3>Dernières parties</h3><div class="stats-scroll"><table class="stats-table stats-recent"><tbody>${recent}</tbody></table></div>`;
+    }
+    const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ARCHIVES DE COMBAT</span><h2>Statistiques</h2>${body}<div class="extras-actions">${games.length?`<button class="action-btn" data-stats-reset>Réinitialiser</button>`:""}<button class="primary-btn" data-extras-close>Fermer</button></div>`,"Statistiques");
+    overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+    overlay.querySelector("[data-stats-reset]")?.addEventListener("click",()=>{if(confirm("Effacer toutes les statistiques enregistrées dans ce navigateur ?")){storeSet(STATS_KEY,[]);showStats();}});
+  }
+
+  function showRules() {
+    const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">DÉROULEMENT // V1</span><h2>Règles résumées</h2><div class="guide-body"><ul class="rules-list"><li>Chaque Unité commence en réserve ; quand la Chronologie l’atteint, elle se déploie sur la Base et doit avancer pour en sortir</li><li>Avancée : jusqu’à 3 cases, sans coût de Chronologie ; Sprint : jusqu’à 2 cases, coûte 2 de Chronologie — les deux versions de Char’s Zaku II et Red Gundam (Three Times Faster) font un Sprint d’1 case de plus</li><li>La Vitesse augmente la distance d’Avancée ; monter en hauteur coûte 1 de déplacement en plus par niveau, tandis que Hover ignore les effets de terrain</li><li>Cliquez sur le portrait de l’Unité active pour ouvrir les Commandements ; vous pouvez ensuite faire 1 Avancée et 1 Action principale</li><li>La Chronologie compte les cases 1–10 par Phase ; le coût de Chronologie d’une Action avance l’icône jusqu’à la case de sa prochaine Activation</li><li>White Devil et The Rival constituent leur Pioche séparément : 3 cartes de base + 6 cartes tirées d’une réserve commune de 12, puis les 9 cartes sont mélangées avant de piocher ; chaque camp commence avec 3 Tactiques ; E.F.S.F., ZEON, White Devil, The Rival, The Witch from Mercury et Unicorn Gundam utilisent une Pioche de 9 cartes et piochent 3 cartes de plus à chaque Phase, tandis que Secret et GQX utilisent un jeu fixe de 3 cartes toute la partie</li><li>Chaque joueur peut jouer au plus 1 Tactique par Activation ; une carte ATTAQUE consomme aussi l’Action principale</li><li>War Edge, God Drill, Twin Buster Rifle et Breast Fire sont des attaques de zone de type SP : un seul lancer, n’attaquent ni les alliés ni la Base, et utilisent une ligne de vue spéciale non bloquée par les Unités/Garnisons</li><li>d10 : 4–8 = Touche, 9–10 = Critique ; tirer depuis une hauteur donne Précision +1, tirer vers une hauteur donne -1</li><li>Azure Fang : une Unité qui commence son déplacement dans l’eau perd 1 case de déplacement ; un attaquant et une cible dans l’eau réduisent chacun la Précision de 1 (les deux dans l’eau = -2)</li><li>Chaque Bouclier actif bloque 1 Dégât puis est retourné jusqu’au début de l’Activation suivante ; la Force ajoute des dés, la Vitesse augmente la distance d’Avancée</li><li>Sleeping Leviathan : on conteste un Objectif en terminant une Activation dessus ou sur une case adjacente ; 1–2 = 5 PV, 3–4 = 8 PV. Azure Fang : on ramasse un drapeau en étant sur sa case sans contestation ; un drapeau max par Unité, 5 PV par drapeau ; Sprint, Poussée, Attraction et destruction font tomber le drapeau ; on peut lâcher un Objectif</li><li>Une Garnison a 1 HP ; les Objectifs sont décomptés à la fin de chaque Phase sans réinitialiser le contrôle ; détruire une Unité rapporte les PV indiqués sur sa carte, détruire/secourir une Garnison rapporte 2 PV</li></ul></div><div class="extras-actions"><button class="action-btn" data-rules-guide>Guide pas à pas</button><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Règles résumées");
+    overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+    overlay.querySelector("[data-rules-guide]")?.addEventListener("click",()=>showGuide(0));
+  }
+
 
   function showResult() {
     const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div><div class="modal-actions"><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);
   }
 
   function renderSoundButton() {
@@ -4968,6 +5056,10 @@
 
   $("#restart-btn").addEventListener("click",()=>{if(confirm("Recommencer la partie et effacer l’état actuel ?"))resetGame();});
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
+  $("#guide-btn")?.addEventListener("click",()=>showGuide(0));
+  $("#title-guide")?.addEventListener("click",()=>{SFX.menuConfirm?.();showGuide(0);});
+  $("#title-stats")?.addEventListener("click",()=>{SFX.menuConfirm?.();showStats();});
+  if($("#title-screen")?.classList.contains("show")&&!storeGet(GUIDE_SEEN_KEY,false))setTimeout(()=>{if(!$("#extras-overlay")?.classList.contains("show"))showGuide(0);},700);
   $("#los-btn")?.addEventListener("click",toggleLosInspection);
   renderSoundButton();
   $("#log-toggle").addEventListener("click",()=>{

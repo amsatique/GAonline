@@ -931,8 +931,8 @@
 
   const data = {
     teams: {
-      fed: { name: "Earth Federation", short: "E.F.S.F.", color: "#36b7ff", phaseTwoTacticDraw: 3 },
-      zeon: { name: "Principality of Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3 },
+      fed: { name: "Fédération Terrienne", short: "E.F.S.F.", color: "#36b7ff", phaseTwoTacticDraw: 3 },
+      zeon: { name: "Principauté de Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3 },
       "white-devil": { name: "White Devil", short: "WHITE DEVIL", color: "#36b7ff", phaseTwoTacticDraw: 3 },
       rival: { name: "The Rival", short: "THE RIVAL", color: "#ff405a", phaseTwoTacticDraw: 3 },
       secret: { name: "Secret", short: "SECRET", color: "#36b7ff", phaseTwoTacticDraw: 0 },
