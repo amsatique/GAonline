@@ -1,0 +1,7 @@
+services:
+  gaonline:
+    build: .
+    container_name: gaonline
+    ports:
+      - "${GAONLINE_PORT:-8080}:80"
+    restart: unless-stopped
