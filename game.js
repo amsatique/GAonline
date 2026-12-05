@@ -2089,6 +2089,67 @@
     const width=bit&&corax?48:bit?58:47;
     return `<g class="rws-status-marker ${bit?"bit-protected":""} ${corax?"corax-locked":""}" aria-label="${tip}"><title>${tip}</title>${bit?`<circle class="rws-bit-outline" cx="${cx}" cy="${cy}" r="${radius+1.3}"/>`:""}${corax?`<circle class="rws-corax-outline" cx="${cx}" cy="${cy}" r="${radius+3.1}"/>`:""}<rect x="${cx-width/2}" y="${cy+radius-11}" width="${width}" height="10" rx="3"/><text x="${cx}" y="${cy+radius-6}">${label}</text></g>`;
   }
+  // ---------------------------------------------------------------------------
+  // Vue isométrique (bouton « 3D ») : le plateau est incliné et chaque case est extrudée selon son niveau.
+  // On repart du plateau 2D déjà dessiné : les clics, surbrillances et effets restent ceux du rendu normal.
+  // ---------------------------------------------------------------------------
+  let isoView=(()=>{try{return localStorage.getItem("ga.isoView")==="1";}catch{return false;}})();
+  const ISO={tilt:.58,level:16,pad:56};
+  function setIsoView(on){
+    isoView=!!on;try{localStorage.setItem("ga.isoView",isoView?"1":"0");}catch{}
+    const button=$("#iso-btn");if(button){button.setAttribute("aria-pressed",String(isoView));button.textContent=isoView?"2D":"3D";button.title=isoView?"Revenir à la vue de dessus":"Vue en relief (isométrique)";}
+    renderAll();
+  }
+  function applyIsoView(size,x0,y0,dx,dy){
+    const board=$("#board");if(!board)return;
+    const ns="http://www.w3.org/2000/svg",{tilt,level,pad}=ISO;
+    const projY=(y,e)=>pad+y0+(y-y0)*tilt-e*level;
+    const centre=(q,r)=>({x:x0+q*dx,y:y0+(r+(q&1)*.5)*dy});
+    const corner=(cx,cy,i,rad)=>{const a=Math.PI/3*i;return [cx+rad*Math.cos(a),cy+rad*Math.sin(a)*tilt];};
+    const wallFor=(cx,cy,e)=>{
+      const rad=size-1,top=[0,1,2,3].map(i=>corner(cx,cy,i,rad)),drop=e*level;
+      const points=[...top,...top.slice().reverse().map(([x,y])=>[x,y+drop])].map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+      const wall=document.createElementNS(ns,"polygon");wall.setAttribute("points",points);wall.setAttribute("class","hex-wall");return wall;
+    };
+    // Cases : face supérieure aplatie et soulevée, murs dessous, contenu debout.
+    const tiles=[...board.querySelectorAll(":scope > g.hex[data-q], :scope > g.hex-impassable[data-info-q]")];
+    for(const tile of tiles){
+      const q=Number(tile.dataset.q??tile.dataset.infoQ),r=Number(tile.dataset.r??tile.dataset.infoR);
+      const impassable=tile.classList.contains("hex-impassable");
+      const e=impassable?2.4:(state.board[E.key(q,r)]?.elevation||0);
+      const {x:cx,y:cy}=centre(q,r),ny=projY(cy,e);
+      tile.dataset.isoDepth=String(projY(cy,0)+e*.01);
+      const children=[...tile.children];
+      const face=children.find(child=>child.tagName==="polygon");
+      for(const child of children){
+        if(child===face||(child.tagName==="polygon"&&child.classList.contains("rws-field")))child.setAttribute("transform",`translate(${cx} ${ny}) scale(1 ${tilt}) translate(${-cx} ${-cy})`);
+        else child.setAttribute("transform",`translate(0 ${(ny-cy).toFixed(1)})`+(child.getAttribute("transform")?` ${child.getAttribute("transform")}`:""));
+      }
+      if(face)face.classList.add("hex-top");
+      if(e>0)tile.insertBefore(wallFor(cx,ny,e),tile.firstChild);
+    }
+    // Ordre d'affichage : de l'arrière vers l'avant, pour que les reliefs proches masquent ceux du fond.
+    tiles.sort((a,b)=>Number(a.dataset.isoDepth)-Number(b.dataset.isoDepth));
+    const firstOther=board.querySelector(":scope > g:not(.hex):not(.hex-impassable)");
+    for(const tile of tiles)board.insertBefore(tile,firstOther);
+    // Jetons posés au sol (points d'interaction, charges) et Unités : déplacés à la hauteur de leur case.
+    for(const node of board.querySelectorAll("[data-iso-q], g.unit-node[data-q]")){
+      const q=Number(node.dataset.isoQ??node.dataset.q),r=Number(node.dataset.isoR??node.dataset.r);
+      const {y:cy}=centre(q,r),e=state.board[E.key(q,r)]?.elevation||0;
+      node.setAttribute("transform",`translate(0 ${(projY(cy,e)-cy-(node.classList.contains("unit-node")?6:0)).toFixed(1)})`);
+      if(node.classList.contains("unit-node"))node.dataset.isoDepth=String(projY(cy,0));
+    }
+    // Unités : de l'arrière vers l'avant elles aussi.
+    const unitsNodes=[...board.querySelectorAll(":scope > g.unit-node")].sort((a,b)=>Number(a.dataset.isoDepth)-Number(b.dataset.isoDepth));
+    const afterUnits=board.querySelector(":scope > g.los-overlay-layer");
+    for(const node of unitsNodes)board.insertBefore(node,afterUnits);
+    // Calques de surcouche (lignes de vue, Engagement, avertissements) : projetés au niveau du sol.
+    for(const layer of board.querySelectorAll(":scope > g.los-overlay-layer, :scope > g.engaged-overlay-layer, :scope > g.attack-warning-layer"))
+      layer.setAttribute("transform",`translate(0 ${(pad+y0-y0*tilt).toFixed(1)}) scale(1 ${tilt})`);
+    const height=Math.ceil(projY(y0+(D.map.rows+.5)*dy,0)+level+8);
+    board.setAttribute("viewBox",`0 0 780 ${height}`);
+  }
+
   function renderBoard() {
     const size = 27, x0 = 72, y0 = 32, dx = size*1.5, dy = Math.sqrt(3)*size;
     $("#board")?.setAttribute("viewBox",`0 0 780 ${D.map.rows>13?680:650}`);
@@ -2144,11 +2205,11 @@
     }
     for(const ip of state.interactionPoints||[]){
       const ix=x0+ip.q*dx, iy=y0+(ip.r+(ip.q&1)*.5)*dy;
-      cells+=`<g class="interaction-point" aria-label="Point d’interaction"><title>Point d’interaction — terminez un déplacement ici pour récupérer 2 Fusion Charges</title><polygon points="${hexPoints(ix,iy,13)}"></polygon><text x="${ix}" y="${iy+3.5}" text-anchor="middle">FC</text></g>`;
+      cells+=`<g class="interaction-point" data-iso-q="${ip.q}" data-iso-r="${ip.r}" aria-label="Point d’interaction"><title>Point d’interaction — terminez un déplacement ici pour récupérer 2 Fusion Charges</title><polygon points="${hexPoints(ix,iy,13)}"></polygon><text x="${ix}" y="${iy+3.5}" text-anchor="middle">FC</text></g>`;
     }
     for(const charge of state.fusionCharges||[]){
       const fx=x0+charge.q*dx, fy=y0+(charge.r+(charge.q&1)*.5)*dy;
-      cells+=`<g class="fusion-charge ${charge.kind==="mine"?"space-mine":""} ${charge.team}" aria-label="${charge.kind==="mine"?"Space Mine":"Fusion Charge"}"><title>${charge.kind==="mine"?"Space Mine":"Fusion Charge"} (${teamName(charge.team)}) — explose si un ennemi termine un déplacement ici ou à côté : ${charge.kind==="mine"?"2 Dégâts":"1 Dégât + Fracture"}</title><path d="M ${fx} ${fy-11} L ${fx+10} ${fy} L ${fx} ${fy+11} L ${fx-10} ${fy} Z"></path><circle cx="${fx}" cy="${fy}" r="3"></circle></g>`;
+      cells+=`<g class="fusion-charge ${charge.kind==="mine"?"space-mine":""} ${charge.team}" data-iso-q="${charge.q}" data-iso-r="${charge.r}" aria-label="${charge.kind==="mine"?"Space Mine":"Fusion Charge"}"><title>${charge.kind==="mine"?"Space Mine":"Fusion Charge"} (${teamName(charge.team)}) — explose si un ennemi termine un déplacement ici ou à côté : ${charge.kind==="mine"?"2 Dégâts":"1 Dégât + Fracture"}</title><path d="M ${fx} ${fy-11} L ${fx+10} ${fy} L ${fx} ${fy+11} L ${fx-10} ${fy} Z"></path><circle cx="${fx}" cy="${fy}" r="3"></circle></g>`;
     }
     let units = "";
     for (const unit of state.units.filter(u=>u.zone==="board"||u.zone==="deploying")) {
@@ -2206,7 +2267,9 @@
       const [q,r]=E.fromKey(mode.losWarningKey);
       attackWarningLayer=attackLosWarningMarker(x0+q*dx,y0+(r+(q&1)*.5)*dy);
     }
-    $("#board").innerHTML=`<defs>${defs}</defs>${cells}${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g>${attackWarningLayer}`;
+    $("#board").innerHTML=`<defs>${defs}</defs>${cells}${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g><g class="attack-warning-layer">${attackWarningLayer}</g>`;
+    $("#board").classList.toggle("iso",isoView);
+    if(isoView)applyIsoView(size,x0,y0,dx,dy);
     $("#board").querySelectorAll("[data-q]").forEach(node => node.addEventListener("click", event => handleHexClick(Number(node.dataset.q),Number(node.dataset.r),event)));
     $("#board").querySelectorAll("[data-info-q]").forEach(node => node.addEventListener("click", event => {if(!mode)showHexInfo(Number(node.dataset.infoQ),Number(node.dataset.infoR),event);}));
   }
@@ -5990,6 +6053,8 @@
       modal:document.querySelector("#game-modal.show")?.textContent?.slice(0,160)||null,units:(state?.units||[]).map(u=>`${u.id}@${u.zone}:${u.hp}`).join(" "),logSize:window.__gaTrace.length})};
   }
   $("#guide-btn")?.addEventListener("click",()=>showGuide(0));
+  $("#iso-btn")?.addEventListener("click",()=>setIsoView(!isoView));
+  if($("#iso-btn")){$("#iso-btn").setAttribute("aria-pressed",String(isoView));$("#iso-btn").textContent=isoView?"2D":"3D";}
   $("#title-guide")?.addEventListener("click",()=>{SFX.menuConfirm?.();showGuide(0);});
   $("#title-stats")?.addEventListener("click",()=>{SFX.menuConfirm?.();showStats();});
   if($("#title-screen")?.classList.contains("show")&&!storeGet(GUIDE_SEEN_KEY,false))setTimeout(()=>{if(!$("#extras-overlay")?.classList.contains("show"))showGuide(0);},700);

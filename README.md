@@ -47,6 +47,10 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 - **9 cartes Tactique** à choisir parmi celles autorisées pour l'équipe : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité portant ce trait, les autres sont libres. Un paquet légal est proposé d'office.
 - **Instances** : une Unité prise en plusieurs exemplaires, ou présente dans les deux camps, reçoit un identifiant d'instance (`gm-fed`, `gm-fed-2`…) et garde l'identifiant de sa carte dans `originalId`. Les capacités doivent donc tester `unit.originalId || unit.id`. Les 6 Unités du Starter Set, identifiées par leur `id` dans le code d'origine, ne peuvent pas encore figurer dans les deux camps.
 
+## Vue en relief (isométrique)
+
+Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case selon son niveau ; les terrains infranchissables deviennent des piliers. C'est un post-traitement du plateau 2D (`applyIsoView` dans `game.js`) : les clics, surbrillances et effets restent ceux du rendu normal. Le choix est mémorisé dans le navigateur (`ga.isoView`). Limites : les lignes de vue et marqueurs de surcouche sont projetés au niveau du sol, et les Unités restent des pions ronds.
+
 ## Sauvegarde et tests automatiques
 
 - **Sauvegarde** : l'état de la partie est enregistré dans le navigateur (`localStorage`, clé `ga.save.v1`) au début de chaque Activation ; « Reprendre la partie » sur l'écran titre le recharge. La sauvegarde est effacée quand la partie se termine.
