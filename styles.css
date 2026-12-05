@@ -2992,3 +2992,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .hex-info-close { position:absolute; top:6px; right:6px; width:28px; height:28px; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--ink); font-size:1.1rem; cursor:pointer; }
 .hex-impassable { cursor:help; }
 @media (max-width:640px) { .hex-info { left:8px !important; right:8px; top:auto !important; bottom:8px; width:auto; max-height:45dvh; } }
+/* « Non officiel » : seules Secret et GQX ; elles disparaissent du jeu officiel */
+.faction-select.edition-standard #secret-team-toggle,
+.faction-select.edition-standard #secret-team-drawer,
+.faction-select.edition-unofficial .faction-groups,
+.faction-select.edition-unofficial #secret-team-toggle { display:none; }
+.faction-select.edition-unofficial .faction-options-shell { grid-template-columns:1fr; }

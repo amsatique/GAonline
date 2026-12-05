@@ -817,7 +817,9 @@ found('DX01 mass-produced units: official stats, Hover, Basic Model timeline pen
  for(const x of [z,b,r])assert(fs.existsSync(base+x.card)&&fs.existsSync(base+x.icon));
  assert(E.hasHover(b)&&E.hasHover(r)&&!E.hasHover(z));
  const card=id=>D.tactics.find(c=>c.id===id);// Demo-set cards never reach official units: only the demo units themselves unlock them.
- assert(!E.tacticAllowedForSquad(card('iron-grip'),['zaku-i','rick-dom','aerial']));assert(!E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','ball','aerial']));assert(E.tacticAllowedForSquad(card('built-to-last'),['gundam','ball','aerial']));assert(!D.builderOrder.includes('fed')&&!D.builderOrder.includes('zeon'));
+ assert(!E.tacticAllowedForSquad(card('iron-grip'),['zaku-i','rick-dom','aerial']));assert(!E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','ball','aerial']));assert(E.tacticAllowedForSquad(card('built-to-last'),['gundam','ball','aerial']));for(const team of ['fed','zeon','secret','gqx'])assert(!D.builderOrder.includes(team),team);
+ // Free squads only offer official Bandai cards: every unit of every builder team has an English card.
+ for(const team of D.builderOrder)for(const x of D.units.filter(x=>x.team===team))assert(/-en\.webp$/.test(x.card),x.id);
  const squadA=['zaku-i','rick-dom','gundam'],squadB=['ball','guncannon','aerial'];
  const f={fed:E.registerCustomSquad('fed',squadA,E.buildCustomDeck(squadA,()=>.3)),zeon:E.registerCustomSquad('zeon',squadB,E.buildCustomDeck(squadB,()=>.7))};
  const s=E.setupGame(()=>.5,f),zi=s.units.find(x=>x.id==='zaku-i'),g=s.units.find(x=>x.id==='gundam');

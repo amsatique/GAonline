@@ -1203,8 +1203,8 @@
       zeon: { name: "Principauté de Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, demo: true },
       "white-devil": { name: "White Devil", short: "WHITE DEVIL", color: "#36b7ff", phaseTwoTacticDraw: 3 },
       rival: { name: "The Rival", short: "THE RIVAL", color: "#ff405a", phaseTwoTacticDraw: 3 },
-      secret: { name: "Secret", short: "SECRET", color: "#36b7ff", phaseTwoTacticDraw: 0 },
-      gqx: { name: "GQX", short: "GQX", color: "#bdf7ff", phaseTwoTacticDraw: 0 },
+      secret: { unofficial: true, name: "Secret", short: "SECRET", color: "#36b7ff", phaseTwoTacticDraw: 0 },
+      gqx: { unofficial: true, name: "GQX", short: "GQX", color: "#bdf7ff", phaseTwoTacticDraw: 0 },
       witch: { name: "The Witch from Mercury", short: "WITCH", color: "#82dfcf", phaseTwoTacticDraw: 3 },
       unicorn: { name: "Unicorn Gundam", short: "UNICORN", color: "#e8bd75", phaseTwoTacticDraw: 3 },
       // Équipes libres (livret p.39) : une par camp, composées avant la partie (voir customSquads).
@@ -1234,8 +1234,9 @@
     tacticNoRequirement: ["grunts-guard", "interception"],
     factionOrder: ["fed", "zeon", "white-devil", "rival", "secret", "gqx", "witch", "unicorn"],
     // Ordre d'affichage dans l'écran de composition d'équipe libre.
-    // Les équipes du set de démonstration (fed / zeon) n'y figurent pas : elles ne se mélangent pas au jeu officiel.
-    builderOrder: ["dx01-fed", "pa01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn", "secret", "gqx"],
+    // Seules les boîtes officielles y figurent : ni le set de démonstration (fed / zeon), ni les équipes
+    // maison de l'auteur (secret / gqx), qui se jouent à part.
+    builderOrder: ["dx01-fed", "pa01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn"],
     // Each ST-01 side samples independently from this pool, then shuffles with its three base cards.
     st01CommonPool: ["armor-shatter","field-engineers","heros-might","thrust-boosters","breaking-blow","quick-block","armor-upgrade","ghost-step","renewed-power","limiter-release","neutralize","strikethrough"],
     st01CommonDraw: 6,

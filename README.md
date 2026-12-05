@@ -31,9 +31,13 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 
 Un scénario est une entrée de `maps` dans `data.js` (coordonnées des jetons, niveaux, eau, `impassable`), plus un bouton dans `index.html` et un aperçu dans `assets/scenarios/`. Les fiches officielles servant de référence se rangent dans `docs/` (ignoré par git).
 
-## Jeu officiel et démo
+## Jeu officiel, non officiel et démo
 
-Après le nombre de joueurs, le jeu demande « Jeu officiel » ou « Démo ». La démo regroupe les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï) : Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales. Les Unités et cartes de la démo (`demo: true` dans `teams`) ne sont jamais proposées en équipe libre.
+Après le nombre de joueurs, le jeu demande à quoi jouer :
+
+- **Jeu officiel** : les boîtes Bandai (Starter Set, EX-01, EX-02, Deluxe Set, Paint Pack), cartes officielles en anglais, équipes toutes faites ou équipe libre. Seules ces Unités sont proposées en équipe libre (`builderOrder` dans `data.js`).
+- **Non officiel** : les équipes Secret (EVA-01, Mazinger Z, Mechazawa) et GQX, créées par l'auteur du jeu d'origine avec des cartes maison en thaï (`unofficial: true` dans `teams`).
+- **Démo** : les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï, `demo: true`). Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales.
 
 ## Équipe libre
 

@@ -1030,7 +1030,8 @@
     });
     const showFactionStep=(nextMode,step=1)=>{
       selectingMode=nextMode;
-      setSecretRevealed(false);
+      // En « Non officiel », le tiroir Secret / GQX est le seul contenu : il reste ouvert.
+      setSecretRevealed(selectedEdition==="unofficial");
       factionSelect.classList.toggle("opponent-step",step===2);
       const showAiMode=nextMode==="ai"&&step===2;
       if(aiModeSelect)aiModeSelect.hidden=!showAiMode;
@@ -1045,12 +1046,13 @@
       factionButtons.find(button=>!button.disabled&&button.offsetParent)?.focus();
     };
     // Après le nombre de joueurs : jeu officiel (boîtes sorties) ou set de démonstration d'origine.
+    let selectedEdition="standard";
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button></div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button></div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
-        SFX.menuConfirm();const demo=button.dataset.edition==="demo";
-        factionSelect.classList.toggle("edition-demo",demo);factionSelect.classList.toggle("edition-standard",!demo);
+        SFX.menuConfirm();selectedEdition=button.dataset.edition;
+        for(const edition of ["standard","demo","unofficial"])factionSelect.classList.toggle(`edition-${edition}`,edition===selectedEdition);
         closeExtras();showFactionStep(nextMode,1);
       }));
       overlay.dataset.locked="1";overlay.querySelector("[data-edition]")?.focus();
