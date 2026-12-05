@@ -427,7 +427,7 @@
 
   function tacticAttacksFrom(state,unit,data,engine){
     if(state.activation?.tacticUsed?.[unit.team]||state.activation?.actionUsed)return [];
-    const cards=(state.hands?.[unit.team]||[]).map(id=>data.tactics.find(card=>card.id===id)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===unit.id));
+    const cards=(state.hands?.[unit.team]||[]).map(id=>data.tactics.find(card=>card.id===id)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===(unit.originalId||unit.id)));
     const normalChoices=attacksFrom(state,unit,data,engine);
     const original=unit.weapons;
     const choices=[];
@@ -441,6 +441,18 @@
           if(objectives.some(objective=>objective.owner&&objective.owner!==unit.team))score+=92;
           else if(objectives.some(objective=>!objective.owner))score+=70;
           if(hardMode(state)&&objectives.length){const strategy=strategicContext(state,unit.team,engine);score+=strategy.urgency*(strategy.posture==="attack"?45:20);}
+        }
+        // Three-Pronged Assault : chaque allié à Portée 3 se rapproche de 2 cases puis peut attaquer la même cible.
+        if(card.weapon?.effect==="threePronged"&&choice.target&&!choice.isGarrison){
+          const reach=ally=>Math.max(0,...(ally.weapons||[]).map(w=>Number.isFinite(w.range)?w.range:1));
+          const helpers=state.units.filter(ally=>ally.team===unit.team&&ally!==unit&&ally.zone==="board"&&engine.distance(ally,unit)<=3&&(engine.distance(ally,unit)<=1||engine.hasLineOfSight(state,unit,ally))&&engine.distance(ally,choice.target)<=reach(ally)+2);
+          // Chaque allié qui rejoint l'attaque vaut à peu près sa meilleure attaque contre la cible (pondérée : il doit
+          // encore s'approcher, et la cible peut tomber avant).
+          for(const ally of helpers){
+            const gap=engine.distance(ally,choice.target);
+            const follow=Math.max(0,...(ally.weapons||[]).filter(w=>!w.aoe&&(Number.isFinite(w.range)?w.range:1)>=gap-2).map(w=>attackScore(state,ally,choice.target,w,engine,false).score));
+            score+=Math.max(24,follow*.6);
+          }
         }
         if(hardMode(state)&&choice.isGarrison){
           const aoeTargetCount=(choice.aoeTargets||[]).length;

@@ -764,7 +764,7 @@
   function dashBonus(unit) { return Math.max(0, Number(unit?.dashBonus)||(["chars-zaku","red-comet-zaku"].includes(unit?.id)?1:0)); }
   function usesSpecialAoeLine(weapon){return ["twinBuster","warEdge","godDrill","breastFire","bopMissile","cannonFan"].includes(weapon?.aoe);}
   function inspectionWeaponsFor(unit){
-    const tacticWeapons=(state?.hands?.[unit?.team]||[]).map(id=>getTactic(id,unit.team)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===unit.id)).map(card=>card.weapon);
+    const tacticWeapons=(state?.hands?.[unit?.team]||[]).map(id=>getTactic(id,unit.team)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===(unit.originalId||unit.id))).map(card=>card.weapon);
     return [...(unit?.weapons||[]),...tacticWeapons];
   }
   function visualRandom() {
@@ -5655,6 +5655,8 @@
     if(!card||commandTacticIssue(card,unit)){onComplete();return;}
     const specialAttack=A.tacticAttacksFrom(state,unit,D,E)[0],ordinary=A.chooseAttack(state,unit,D,E);
     // Do not spend a generic Command before a high-value special attack.
+    // Une attaque Signature propre à l'Unité (Three-Pronged Assault, Claiming Vengeance…) passe avant une carte générique dès qu'elle bat l'attaque normale.
+    if(specialAttack?.tactic?.unitOnly&&specialAttack.score>(ordinary?.score??0)+5){onComplete();return;}
     if(specialAttack&&specialAttack.score>(ordinary?.score??0)+25&&specialAttack.score-(ordinary?.score??0)>A.commandTacticScore(state,unit,card,D,E)*0.65){onComplete();return;}
     addLog(`IA · choisit de jouer la Tactique ${card.name} — en attente que le joueur ferme la carte`);renderAll();
     showAiTacticCard(card,()=>{

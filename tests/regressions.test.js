@@ -1034,3 +1034,19 @@ found('AI plays Cowardly Reflex only when the Guncannon is threatened',()=>{
  assert(!AI.shouldUseResponse({id:'cowardly-reflex'},{cowardThreat:false}));
  assert(!AI.shouldUseResponse({id:'cowardly-reflex'},{}));
 });
+found('AI sees Three-Pronged Assault for a mirrored Rick Dom and values the allies who join in',()=>{
+ const a=['rick-dom','gm','ball'],b=['rick-dom','zaku-i','oggo'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];s.objectives=[];
+  const rd=s.units.find(x=>x.team==='zeon'&&x.originalId==='rick-dom');assert(rd,'Rick Dom is instanced in a mirror match');
+  const ally=s.units.find(x=>x.team==='zeon'&&(x.originalId||x.id)==='zaku-i');const foe=s.units.find(x=>x.team==='fed'&&(x.originalId||x.id)==='gm');
+  for(const u of s.units)u.zone='reserve';
+  Object.assign(rd,{zone:'board',q:4,r:4});Object.assign(foe,{zone:'board',q:4,r:6});
+  s.hands.zeon=['three-pronged-assault'];
+  const alone=AI.tacticAttacksFrom(s,rd,D,E).find(x=>x.tactic?.id==='three-pronged-assault');assert(alone,'card offered to the instanced Rick Dom');
+  Object.assign(ally,{zone:'board',q:5,r:4});
+  const helped=AI.tacticAttacksFrom(s,rd,D,E).find(x=>x.tactic?.id==='three-pronged-assault');
+  assert(helped.score>alone.score+20,'an ally in range raises the score');
+ }finally{delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];}
+});
