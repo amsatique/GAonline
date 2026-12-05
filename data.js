@@ -71,7 +71,7 @@
     },
     {
       id: "wing-zero-ew", team: "white-devil", name: "Wing Gundam Zero [EW]", model: "XXXG-00W0", role: "Wing of Destruction",
-      hp: 12, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-wing-gundam-zero.jpg", portrait: "right",
+      hp: 12, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-wing-gundam-zero-en.webp", portrait: "right",
       icon: "assets/icons/icon-wing-gundam-zero.png",
       weapons: [
         { id: "wing-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 4, critical: "move2IgnoreEngagement", criticalTiming: "afterCombatDamage" },
@@ -83,7 +83,7 @@
     },
     {
       id: "gundam-vidar", team: "rival", name: "Gundam Vidar", model: "ASW-G-XX", role: "Hunter of the Guilty",
-      hp: 13, vp: 7, tl: 1, card: "assets/cards/units/st01/unit-gundam-vidar.jpg", portrait: "right",
+      hp: 13, vp: 7, tl: 1, card: "assets/cards/units/st01/unit-gundam-vidar-en.webp", portrait: "right",
       icon: "assets/icons/icon-gundam-vidar.png",
       weapons: [
         { id: "vidar-handgun", name: "Handgun", timeline: 3, range: 2, strength: 3, critical: "repeatAtTimeline0", criticalTiming: "afterCombatDamage" },
@@ -94,7 +94,7 @@
     },
     {
       id: "barbatos-lupus-rex", team: "white-devil", name: "Gundam Barbatos Lupus Rex", model: "ASW-G-08", role: "Final Stand",
-      hp: 17, vp: 10, tl: 2, card: "assets/cards/units/st01/unit-gundam-barbatos-lupus-rex.jpg", portrait: "right",
+      hp: 17, vp: 10, tl: 2, card: "assets/cards/units/st01/unit-gundam-barbatos-lupus-rex-en.webp", portrait: "right",
       icon: "assets/icons/icon-gundam-barbatos-lupus-rex.png",
       weapons: [
         { id: "rex-claws", name: "Rex Claws", timeline: 2, range: 1, strength: 3, critical: "slow" },
@@ -106,7 +106,7 @@
     },
     {
       id: "hero-gundam", team: "white-devil", name: "Gundam [Hero of Side 7]", model: "RX-78-2", role: "Legendary Hero",
-      hp: 15, vp: 8, tl: 2, card: "assets/cards/units/st01/unit-hero-gundam.jpg", portrait: "right",
+      hp: 15, vp: 8, tl: 2, card: "assets/cards/units/st01/unit-hero-gundam-en.webp", portrait: "right",
       icon: "assets/icons/icon-hero-gundam.png",
       weapons: [
         { id: "hero-vulcan", name: "Vulcan Cannons", timeline: 2, range: 2, strength: 3, critical: "extraDice2" },
@@ -117,7 +117,7 @@
     },
     {
       id: "red-comet-zaku", team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "The Red Comet",
-      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/st01/unit-red-comet-zaku.jpg", portrait: "right", weaponBadge: "AXE",
+      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/st01/unit-red-comet-zaku-en.webp", portrait: "right", weaponBadge: "AXE",
       icon: "assets/icons/icon-red-comet-zaku.png",
       weapons: [
         { id: "red-comet-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 4, critical: "fracture", criticalTiming: "afterCombatDamage" },
@@ -129,7 +129,7 @@
     },
     {
       id: "gundam-epyon", team: "rival", name: "Gundam Epyon", model: "OZ-13MS", role: "Crimson Cataclysm",
-      hp: 15, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-gundam-epyon.jpg", portrait: "right",
+      hp: 15, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-gundam-epyon-en.webp", portrait: "right",
       icon: "assets/icons/icon-gundam-epyon.png",
       weapons: [
         { id: "epyon-heat-rod", name: "Heat Rod", timeline: 2, range: 2, strength: 3, preAttack: "pull1", critical: "disarm" },
@@ -378,7 +378,7 @@
     "vp": 10,
     "tl": 1,
     "rwsType": "bit-stave",
-    "card": "assets/cards/units/ex02/unit-aerial-th.webp",
+    "card": "assets/cards/units/ex02/unit-aerial-en.webp",
     "icon": "assets/icons/icon-aerial.png",
     "portrait": "right",
     "weapons": [
@@ -433,7 +433,7 @@
     "vp": 7,
     "tl": 2,
     "rwsType": "corax",
-    "card": "assets/cards/units/ex02/unit-pharact-th.webp",
+    "card": "assets/cards/units/ex02/unit-pharact-en.webp",
     "icon": "assets/icons/icon-pharact.png",
     "portrait": "right",
     "weapons": [
@@ -489,7 +489,7 @@
     "vp": 8,
     "tl": 3,
     "rwsType": "isvara",
-    "card": "assets/cards/units/ex02/unit-darilbalde-th.webp",
+    "card": "assets/cards/units/ex02/unit-darilbalde-en.webp",
     "icon": "assets/icons/icon-darilbalde.png",
     "portrait": "right",
     "weapons": [
@@ -627,7 +627,7 @@
     "hp": 14,
     "vp": 10,
     "tl": 3,
-    "card": "assets/cards/units/ex01/unit-unicorn-gundam-th.webp",
+    "card": "assets/cards/units/ex01/unit-unicorn-gundam-en.webp",
     "icon": "assets/icons/icon-unicorn-gundam.png",
     "portrait": "right",
     "weapons": [
@@ -674,7 +674,7 @@
     "hp": 11,
     "vp": 7,
     "tl": 2,
-    "card": "assets/cards/units/ex01/unit-delta-plus-th.webp",
+    "card": "assets/cards/units/ex01/unit-delta-plus-en.webp",
     "icon": "assets/icons/icon-delta-plus.png",
     "portrait": "right",
     "weapons": [
@@ -721,7 +721,7 @@
     "hp": 8,
     "vp": 5,
     "tl": 1,
-    "card": "assets/cards/units/ex01/unit-torohachi-th.webp",
+    "card": "assets/cards/units/ex01/unit-torohachi-en.webp",
     "icon": "assets/icons/icon-torohachi.png",
     "portrait": "right",
     "weapons": [
