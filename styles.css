@@ -3126,3 +3126,15 @@ body.cb .garrison-record img[src*="-red.png"] { filter:hue-rotate(40deg) saturat
 body.cb .hex.targetable > polygon:first-child, body.cb .hex.aoe-visible > polygon:first-child { stroke:#fff; stroke-dasharray:5 3; stroke-width:3; }
 body.cb #board.iso.attack-mode .unit-node.iso-figure.is-target .unit-figure { filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px rgba(255,154,31,.9)); }
 .icon-btn.cb-btn[aria-pressed="true"] { background:#1d4a6e; border-color:#9ad8ff; }
+
+/* fr45 — Partie d'entraînement : panneau de guidage */
+.tutorial-coach { position:fixed; z-index:900; right:16px; bottom:16px; width:min(360px,calc(100vw - 32px)); padding:14px 16px 12px; background:linear-gradient(150deg,rgba(9,34,53,.97),rgba(3,10,18,.97)); border:1px solid #f0c95a; border-radius:6px; color:var(--ink,#edf9ff); box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 18px rgba(240,201,90,.18); display:none; }
+.tutorial-coach.show { display:block; animation:tutorial-in .25s ease-out; }
+.tutorial-coach .eyebrow { color:#f0c95a; }
+.tutorial-coach h3 { margin:4px 0 6px; font-size:1.05rem; }
+.tutorial-coach p { margin:0 0 10px; color:#c9d9e6; font-size:.88rem; line-height:1.45; }
+.tutorial-coach b { color:#fff; }
+.tutorial-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+.tutorial-actions button { min-height:34px; padding:6px 12px; font-size:.8rem; }
+@keyframes tutorial-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@media (max-width:640px) { .tutorial-coach { left:8px; right:8px; bottom:8px; width:auto; padding:10px 12px; } .tutorial-coach p { font-size:.8rem; } }

@@ -1138,6 +1138,8 @@
       }
       proceed(button.dataset.faction);
     }));
+    // Partie d'entraînement : lancée depuis le Guide, avec un état préparé (voir startTutorial).
+    tutorialLauncher=(save,factions)=>{selectedScenarioId=save.scenario;D.map=D.maps[selectedScenarioId];setAiMode("normal");pendingResume=save;launch("ai",factions);};
     $("#title-resume")?.addEventListener("click",()=>{
       const save=loadGameSnapshot();if(!save){refreshResumeButton();return;}
       for(const [faction,squad] of Object.entries(save.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
@@ -1640,6 +1642,7 @@
     $("#title-one-player")?.focus();
   }
 
+  let tutorialLauncher=null,tutorial=null;
   function resetGame() {
     gameEpoch+=1;
     if(aiThinkingTimer){clearTimeout(aiThinkingTimer);aiThinkingTimer=null;}
@@ -1670,7 +1673,7 @@
     hidePhaseTransition();
     const boardEl=$("#board");
     boardEl?.setAttribute("aria-label",`Plateau ${D.map.name}`);
-    if(resumed){addLog("Partie reprise depuis la sauvegarde");renderAll();startActivation(!!resumed.first);return;}
+    if(resumed){addLog(tutorial?"Partie d’entraînement — suivez le panneau en bas de l’écran":"Partie reprise depuis la sauvegarde");renderAll();startActivation(!!resumed.first);return;}
     addLog(`Début de la mission ${D.map.name} — ${state.upgrades.length} Améliorations mystère tirées au hasard sur 15`);
     if(matchMode==="ai")addLog(`MODE · ${matchAiMode==="hard"?"DIFFICILE":"NORMAL"}`);
     renderAll();
@@ -5972,12 +5975,62 @@
     storeSet(GUIDE_SEEN_KEY,true);
     const step=GUIDE_STEPS[index],last=index===GUIDE_STEPS.length-1;
     const dots=GUIDE_STEPS.map((_,i)=>`<i class="${i===index?"on":""}" aria-hidden="true"></i>`).join("");
-    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">GUIDE · ${index+1} / ${GUIDE_STEPS.length} // ${step.eyebrow}</span><h2>${step.title}</h2><div class="guide-body">${step.body}</div><div class="guide-dots">${dots}</div><div class="extras-actions">${index>0?`<button class="action-btn" data-guide-go="${index-1}">‹ Précédent</button>`:""}${last?`<button class="action-btn" data-guide-rules>Règles résumées</button><button class="primary-btn" data-extras-close>C’est parti !</button>`:`<button class="primary-btn" data-guide-go="${index+1}">Suivant ›</button>`}</div>`,"Guide de première partie");
+    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">GUIDE · ${index+1} / ${GUIDE_STEPS.length} // ${step.eyebrow}</span><h2>${step.title}</h2><div class="guide-body">${step.body}</div><div class="guide-dots">${dots}</div><div class="extras-actions">${index>0?`<button class="action-btn" data-guide-go="${index-1}">‹ Précédent</button>`:""}${(index===0||last)&&tutorialLauncher&&$("#title-screen")?.classList.contains("show")?`<button class="action-btn" data-guide-tutorial>Partie d’entraînement</button>`:""}${last?`<button class="action-btn" data-guide-rules>Règles résumées</button><button class="primary-btn" data-extras-close>C’est parti !</button>`:`<button class="primary-btn" data-guide-go="${index+1}">Suivant ›</button>`}</div>`,"Guide de première partie");
     overlay.querySelectorAll("[data-guide-go]").forEach(button=>button.addEventListener("click",()=>showGuide(Number(button.dataset.guideGo))));
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
     overlay.querySelector("[data-guide-rules]")?.addEventListener("click",()=>{closeExtras();showRules();});
+    overlay.querySelector("[data-guide-tutorial]")?.addEventListener("click",()=>{closeExtras();startTutorial();});
     overlay.querySelector(index>0||last?".primary-btn":"[data-guide-go]")?.focus();
   }
+
+  // ---------------------------------------------------------------------------
+  // Partie d'entraînement : une vraie partie contre l'IA, préparée pour que le Gundam du joueur joue en premier
+  // à quelques cases d'un Zaku, avec un panneau qui guide chaque action et avance tout seul quand elle est faite.
+  // ---------------------------------------------------------------------------
+  const TUTORIAL_SETUP={scenario:"sleeping-leviathan",fed:["dx-gundam","gm","ball"],zeon:["zaku-i","rick-dom","oggo"],gundam:{q:3,r:8},zaku:{q:2,r:5}};
+  function startTutorial(){
+    if(!tutorialLauncher)return;
+    const setup=TUTORIAL_SETUP;
+    const factions={fed:E.registerCustomSquad("fed",setup.fed,E.buildCustomDeck(setup.fed,()=>.4)),zeon:E.registerCustomSquad("zeon",setup.zeon,E.buildCustomDeck(setup.zeon,()=>.6))};
+    const previous=D.map;D.map=D.maps[setup.scenario];
+    // Tirage fixe pour la mise en place (Améliorations, Énergie) : les positions ci-dessus restent libres et le Zaku atteignable.
+    const ready=E.setupGame(()=>.5,factions);D.map=previous;
+    const gundam=ready.units.find(u=>u.id==="dx-gundam"),zaku=ready.units.find(u=>u.id==="zaku-i");
+    Object.assign(gundam,{zone:"board",...setup.gundam,nextAt:1,timelineSeq:-1});
+    Object.assign(zaku,{zone:"board",...setup.zaku,nextAt:2});
+    for(const unit of ready.units)if(unit!==gundam)unit.nextAt=Math.max(2,unit.nextAt);
+    tutorial={step:0,gundamId:gundam.id,zakuId:zaku.id,timer:null};
+    tutorialLauncher({version:1,state:ready,first:true,scenario:setup.scenario,matchFactions:factions},factions);
+    setTimeout(()=>{renderTutorial();tutorial&&(tutorial.timer=setInterval(tickTutorial,350));},700);
+  }
+  const TUTORIAL_STEPS=[
+    {title:"Votre Unité active",text:"C’est au tour de votre <b>Gundam</b> : contour blanc et triangle jaune au-dessus. <b>Cliquez sur son portrait</b> pour ouvrir son menu.",done:()=>menuOpen&&state.activeUnitId===tutorial.gundamId},
+    {title:"L’Avancée",text:"Choisissez <b>Avancée</b> : jusqu’à 3 cases, sans coût de Chronologie. Monter en hauteur coûte 1 case de plus par niveau.",done:()=>mode?.type==="move"||state.activation.advanced||!!movementDraft},
+    {title:"Se rapprocher",text:"Cliquez une <b>case bleue</b> qui vous rapproche du <b>Zaku I</b>, en haut à gauche. Son Beam Rifle a une Portée de 3 cases.",done:()=>state.activation.advanced||movementDraft?.movementType==="advance"},
+    {title:"Attaquer",text:"Rouvrez le menu, choisissez <b>Attaque</b> puis <b>Beam Rifle</b>. Les cases <b>rouge vif</b> sont les cibles possibles. Si le Zaku est trop loin, le menu le dit : avancez encore ou choisissez une autre arme.",done:()=>mode?.type==="attack"||state.activation.actionUsed},
+    {title:"Les dés",text:"Cliquez sur le <b>Zaku</b> en rouge. Chaque dé de Force est un d10 : <b>4–8 = Touche</b>, <b>9–10 = Critique</b> (effet spécial de l’arme).",done:()=>state.activation.actionUsed&&!mode&&!attackResolutionBusy()&&!$("#game-modal.show")},
+    {title:"Finir l’Activation",text:"Votre <b>Action principale</b> est faite. Ouvrez le menu et choisissez <b>Attendre</b>. Le coût de l’arme (TL) fait reculer le Gundam sur la Chronologie.",done:()=>state.activeUnitId!==tutorial.gundamId},
+    {title:"La Chronologie",text:"La piste <b>1 à 10</b> en haut décide de l’ordre : l’Unité la plus en retard joue, quelle que soit son équipe. L’IA joue maintenant… attendez votre prochaine Unité.",done:()=>activeUnit()?.team==="fed"&&!aiBusy},
+    {title:"Déployer",text:"Les Unités en réserve entrent par votre <b>Base</b> (l’icône bleue ▶ en bas du plateau) : leur première Avancée les déploie. Les cartes <b>Tactique</b> sont en bas de l’écran : cliquez-en une pour la lire.",next:true},
+    {title:"Marquer des points",text:"Les <b>Objectifs</b> (drapeaux) rapportent leurs PV à la fin de chaque Phase. <b>Secourez</b> vos Garnisons (Portée 1) et détruisez celles de l’ennemi. Cliquez sur n’importe quelle case pour voir ce qu’elle contient. Le bouton <b>⬡</b> ouvre le pense-bête des symboles. À vous de jouer !",next:true,last:true},
+  ];
+  function renderTutorial(){
+    if(!tutorial)return;
+    let panel=$("#tutorial-coach");
+    if(!panel){panel=document.createElement("aside");panel.id="tutorial-coach";panel.className="tutorial-coach";panel.setAttribute("aria-live","polite");document.body.appendChild(panel);
+      panel.addEventListener("click",event=>{const b=event.target.closest("button");if(!b)return;if(b.dataset.tutorial==="next")advanceTutorial();if(b.dataset.tutorial==="quit")endTutorial();});}
+    const step=TUTORIAL_STEPS[tutorial.step];
+    panel.innerHTML=`<span class="eyebrow">ENTRAÎNEMENT · ${tutorial.step+1} / ${TUTORIAL_STEPS.length}</span><h3>${step.title}</h3><p>${step.text}</p><div class="tutorial-actions"><button type="button" class="action-btn" data-tutorial="quit">${step.last?"Fermer":"Quitter le tutoriel"}</button>${step.next&&!step.last?`<button type="button" class="primary-btn" data-tutorial="next">Suivant ›</button>`:step.last?"":`<button type="button" class="action-btn tutorial-skip" data-tutorial="next">Passer</button>`}</div>`;
+    panel.classList.add("show");
+  }
+  function advanceTutorial(){if(!tutorial)return;if(tutorial.step>=TUTORIAL_STEPS.length-1){endTutorial();return;}tutorial.step++;SFX.menuConfirm?.();renderTutorial();}
+  function tickTutorial(){
+    if(!tutorial)return;
+    if(!state||state.status!=="playing"||$("#title-screen")?.classList.contains("show")){endTutorial();return;}
+    const step=TUTORIAL_STEPS[tutorial.step];
+    try{if(!step.next&&step.done())advanceTutorial();}catch{}
+  }
+  function endTutorial(){if(!tutorial)return;clearInterval(tutorial.timer);tutorial=null;$("#tutorial-coach")?.remove();}
 
   // ---------------------------------------------------------------------------
   // Pense-bête : chaque symbole du plateau dessiné avec les mêmes formes et styles que le jeu.
@@ -6091,7 +6144,7 @@
   // ---------------------------------------------------------------------------
   const SAVE_KEY="ga.save.v1";
   function saveGameSnapshot(first=false){
-    if(!state||state.status!=="playing")return false;
+    if(!state||state.status!=="playing"||tutorial)return false;
     const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
     try{
       localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,savedAt:Date.now(),first:!!first,matchMode,matchAiMode,matchFactions,scenario:selectedScenarioId,custom,state},
@@ -6116,6 +6169,7 @@
   }
 
   function recordMatchResult(){
+    if(tutorial)return;
     clearGameSnapshot();
     if(!state?.winner)return;
     const games=storeGet(STATS_KEY,[]);const list=Array.isArray(games)?games:[];
