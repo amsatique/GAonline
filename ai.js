@@ -640,6 +640,9 @@
       "breaker-sweep": 58,
       "clean-shot": state.units.some(enemy=>enemy.team!==unit.team&&enemy.zone==="board"&&enemy.hp<=1&&engine.distance(unit,enemy)<=3) ? 80 : 52,
       "pin-down": 60,
+      "dominion-of-zeong": 66,
+      "zeonic-devotion": 64,
+      "through-the-debris": attacks.length ? 56 : 48,
       "renewed-power": attacks.length ? 54 : -Infinity,
       "armor-upgrade": unit.hp<=unit.maxHp*0.55 ? 58 : visibleEnemyUnits.length ? 52 : 28,
       "heros-might": (state.rescuedGarrisons?.[unit.team]||0)>=3 && [unit.command,unit.command2].some(c=>(c?.energy||0)>0) ? (unit.energy===0?72:unit.energy===1?62:44) : -Infinity,
@@ -790,7 +793,7 @@
       if (effectiveDamage === 0) return false;
       return effectiveDamage >= 2 || effectiveDamage >= hp;
     }
-    if (card.id === "return-fire") return context.canAttack !== false;
+    if (card.id === "return-fire" || card.id === "counter-attack") return context.canAttack !== false;
     if (card.id === "shattered-formation") return context.attackerAlive !== false;
     if(card.id==="sacrificial-overload"){
       const selfDefeated=(context.attackerHp||0)<=2;
@@ -802,12 +805,12 @@
       return damage<Math.max(2,dice*0.55);
     }
     if(card.id==="breaking-blow")return (context.targets||1)>1||(context.targetUpgrades||0)>0||(context.breakingBlowValue||0)>=22;
-    if(card.id==="limiter-release"||card.id==="linked-strike"||["federation-fire","underdog-strike","systematic-elimination"].includes(card.id))return context.attackBoostValue===undefined?true:context.attackBoostValue>=18;
+    if(card.id==="limiter-release"||card.id==="linked-strike"||["federation-fire","underdog-strike","systematic-elimination","formative-strength"].includes(card.id))return context.attackBoostValue===undefined?true:context.attackBoostValue>=18;
     if(card.id==="interception")return (context.challengeGain||0)>=3;
     if(card.id==="bit-shield")return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
     if(card.id==="strikethrough")return context.strikethroughValue===undefined?(context.damage||0)>0:context.strikethroughValue>=18;
     if(card.id==="target-reacquisition")return (context.misses||0)>=2;
-    if(card.id==="grunts-guard"||card.id==="formation-defense"||card.id==="federation-shield-dx")return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
+    if(card.id==="grunts-guard"||["formation-defense","federation-shield-dx","zeon-fortification","defensive-matrix"].includes(card.id))return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
     if(card.id==="quick-block"){
       const damage=Math.max(0,context.damage||0), hp=Number.isFinite(context.hp)?context.hp:Infinity;
       return context.blockValue===undefined?(damage>=2||damage>=hp):context.blockValue>=18;

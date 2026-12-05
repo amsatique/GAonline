@@ -506,7 +506,8 @@
     const dxBoostOk={
       "federation-fire":()=>E.hasTrait(attacker,"trait-ef"),
       "underdog-strike":()=>targets.some(t=>(t.weapons?t.vp:t.vp??D.rules.rescue.vp)>attacker.vp),
-      "systematic-elimination":()=>(state.destroyedGarrisons?.[attacker.team]||0)>=3
+      "systematic-elimination":()=>(state.destroyedGarrisons?.[attacker.team]||0)>=3,
+      "formative-strength":()=>state.units.some(ally=>ally.team===attacker.team&&ally!==attacker&&ally.zone==="board"&&E.distance(attacker,ally)<=3&&(E.distance(attacker,ally)<=1||E.hasLineOfSight(state,attacker,ally)))
     };
     const attackerCards=["breaking-blow","limiter-release","linked-strike",...Object.keys(dxBoostOk)]
       .filter(id=>responseCardReady(attacker.team,id)&&(!dxBoostOk[id]||dxBoostOk[id]())).map(id=>getTactic(id,attacker.team));
@@ -519,8 +520,10 @@
         addLog(`Linked Strike : Force +${3+nearby}`);renderAll();afterAttacker();return;
       }
       if(dxBoostOk[card.id]){
-        weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+4;
-        addLog(`${card.name} : ${attacker.name} gagne Force +4 pour cette attaque`);renderAll();afterAttacker();return;
+        const formative=card.id==="formative-strength",gain=formative?2:4;
+        weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+gain;
+        if(formative)weapon.accuracy=(Number(weapon.accuracy)||0)+2;
+        addLog(`${card.name} : ${attacker.name} gagne ${formative?"Précision +2 et ":""}Force +${gain} pour cette attaque`);renderAll();afterAttacker();return;
       }
       if(card.id==="limiter-release"){
         weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+3;
@@ -591,9 +594,9 @@
     let candidates=entries.filter(entry=>entry.target&&(entry.result?.damage||0)>0);
     const defendingTeam=candidates[0]?.target?.team;
     if(!defendingTeam||E.responsesBlocked(attacker,entries.map(e=>e.target),defendingTeam)){onComplete();return;}
-    const cardId=responseCardReady(defendingTeam,"quick-block")?"quick-block":responseCardReady(defendingTeam,"bit-shield")?"bit-shield":responseCardReady(defendingTeam,"grunts-guard")?"grunts-guard":responseCardReady(defendingTeam,"formation-defense")?"formation-defense":responseCardReady(defendingTeam,"federation-shield-dx")?"federation-shield-dx":null;
+    const cardId=responseCardReady(defendingTeam,"quick-block")?"quick-block":responseCardReady(defendingTeam,"bit-shield")?"bit-shield":responseCardReady(defendingTeam,"grunts-guard")?"grunts-guard":responseCardReady(defendingTeam,"formation-defense")?"formation-defense":responseCardReady(defendingTeam,"federation-shield-dx")&&candidates.some(e=>e.target.weapons&&E.hasTrait(e.target,"trait-ef"))?"federation-shield-dx":responseCardReady(defendingTeam,"zeon-fortification")?"zeon-fortification":responseCardReady(defendingTeam,"defensive-matrix")&&Number.isFinite(attacker.lastWeaponTimeline)&&attacker.lastWeaponTimeline<=3?"defensive-matrix":null;
     candidates=candidates.filter(e=>cardId==="grunts-guard"?E.gruntEligible(attacker,e.target):e.target.weapons&&e.target.zone==="board"&&(cardId!=="federation-shield-dx"||E.hasTrait(e.target,"trait-ef")));
-    const dxBase=cardId==="grunts-guard"?4:cardId==="federation-shield-dx"?2:3;
+    const dxBase=cardId==="grunts-guard"||cardId==="defensive-matrix"?4:cardId==="federation-shield-dx"||cardId==="zeon-fortification"?2:3;
     if(!cardId||!candidates.length){onComplete();return;}const card=getTactic(cardId,defendingTeam);
     const blockBenefit=entry=>{
       const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
@@ -605,12 +608,13 @@
         useResponse(card);closeModal();const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
         const reduction=dxBase+extra;
         // Formation Defense protège tous les défenseurs ; Federation Shield (DX01) donne aussi 1 Bouclier.
-        const protectedEntries=card.id==="formation-defense"?candidates:[entry];
+        const protectedEntries=["formation-defense","defensive-matrix"].includes(card.id)?candidates:[entry];
+        if(card.id==="zeon-fortification")entry.target.fortifiedAgainst=attacker.id;
         for(const item of protectedEntries)reductions[item.target.id]=(reductions[item.target.id]||0)+reduction;
         if(card.id==="federation-shield-dx")grantUpgrade(entry.target,"shield",1);
         addLog(`${card.name} : ${protectedEntries.map(item=>item.target.name||"Garnison").join(", ")} — Dégâts -${reduction} de cette attaque${card.id==="federation-shield-dx"?" et 1 Amélioration Bouclier":""}`);renderAll();onComplete();
       };
-      if(candidates.length===1||isAiTeam(defendingTeam)||card.id==="formation-defense"){
+      if(candidates.length===1||isAiTeam(defendingTeam)||["formation-defense","defensive-matrix"].includes(card.id)){
         const entry=isAiTeam(defendingTeam)?candidates.slice().sort((a,b)=>blockBenefit(b)-blockBenefit(a))[0]:candidates[0];
         apply(entry);return;
       }
@@ -3387,6 +3391,7 @@
       if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));}
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
+      attacker.lastWeaponTimeline=weapon.timeline;
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     const garrisonPresent=()=>garrison.entityType==="rws"?garrison.zone==="board":state.garrisons.some(item=>item.id===garrison.id);
@@ -3675,6 +3680,7 @@
       }
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
+      attacker.lastWeaponTimeline=weapon.timeline;
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
@@ -4056,7 +4062,7 @@
 
   function availablePostCombat(unit,role) {
     if (unit.zone!=="board"||state.activation.tacticUsed[unit.team]) return [];
-    const ids=role==="attacker"?["exploited-chaos","sacrificial-overload"]:["return-fire","shattered-formation"];
+    const ids=role==="attacker"?["exploited-chaos","sacrificial-overload"]:["return-fire","counter-attack","shattered-formation"];
     return ids.filter(id=>factionHasTactic(unit.team,id))
       .filter(id=>id!=="sacrificial-overload"||unit.id==="wing-zero-ew")
       .map(id=>getTactic(id,unit.team))
@@ -4066,6 +4072,19 @@
   // DX01 Rick Dom — Tri-Star Assault (RESPONSE, Énergie 1) : après les Dégâts de combat, si un ennemi
   // à Portée 4 a attaqué un autre allié, Rick Dom lui inflige 3 Dégâts.
   // DX01 Guncannon — Cowardly Shot (RESPONSE, Énergie 1) : après les Dégâts de combat, si elle a attaqué, la cible subit Ralenti.
+  // DX01 — Zeon Fortification : le défenseur protégé qui survit inflige 2 Dégâts à l'attaquant.
+  function dxZeonFortification(attacker,onComplete=()=>{}) {
+    const avengers=state.units.filter(u=>u.fortifiedAgainst===attacker?.id);
+    state.units.forEach(u=>{if(u.fortifiedAgainst)u.fortifiedAgainst=null;});
+    const next=()=>{
+      const avenger=avengers.shift();
+      if(!avenger){onComplete();return;}
+      if(avenger.zone!=="board"||attacker.zone!=="board"||!attacker.weapons){next();return;}
+      addLog(`Zeon Fortification : ${avenger.name} a survécu et inflige 2 Dégâts à ${attacker.name}`);
+      damageUnitResolved(avenger,attacker,2,"Zeon Fortification","tactic",()=>{renderAll();next();});
+    };
+    next();
+  }
   function dxCowardlyShot(attacker,defender,onComplete=()=>{}) {
     if(attacker?.id!=="dx-guncannon"||attacker.zone!=="board"||attacker.energy<1||!defender?.weapons||defender.entityType||defender.zone!=="board"||defender.statuses?.slow||E.responsesBlocked(attacker,[defender],attacker.team)){onComplete();return;}
     exChoose(attacker.team,[{name:`${defender.name} subit Ralenti · Énergie 1`}],"RÉACTION D’UNITÉ // COWARDLY SHOT",()=>{attacker.energy-=1;applyDebuff(defender,"slow");addLog(`Cowardly Shot : ${defender.name} subit Ralenti`);renderAll();onComplete();},onComplete);
@@ -4096,7 +4115,7 @@
 
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)));return;}
+    if(next<0){dxZeonFortification(attacker,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete))));return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4108,7 +4127,7 @@
       inHand(tacticOwner(card),card.id)&&
       !isUsed(card.id,tacticOwner(card))&&
       !state.activation.tacticUsed[tacticOwner(card)]&&
-      (card.id!=="return-fire"||canAttack)&&
+      (!["return-fire","counter-attack"].includes(card.id)||canAttack)&&
       (card.id!=="shattered-formation"||opposingUnit?.zone==="board")
     );
     if(!legalCards.length)return continueQueue();
@@ -4128,7 +4147,7 @@
 
   function resolvePostCombat(card,attacker,defender,role,done=()=>{},responders=[]) {
     useResponse(card);
-    if (card.id==="return-fire") {
+    if (["return-fire","counter-attack"].includes(card.id)) {
       const returnOptions=(responders.length?responders:[defender]).flatMap(unit=>unit.weapons
         .filter(weapon=>E.legalWeaponTargets(state,unit,weapon).some(target=>target.id===attacker.id))
         .map(weapon=>({unit,weapon})));
@@ -4642,6 +4661,10 @@
     if(card.id==="breaker-sweep"&&!foes.some(t=>dxInRange(unit,t,2)&&totalUpgrades(t)>0))return "Aucune Unité ennemie améliorée à Portée 2";
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
+    if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
+    if(card.id==="dominion-of-zeong"&&!E.allEnemies(state,unit).some(t=>dxInRange(unit,t,3)))return "Aucun ennemi à Portée 3";
+    if(card.id==="through-the-debris"&&!E.hasTrait(unit,"trait-zeon"))return "Utilisable uniquement quand une Unité Zeon est active";
+    if(card.id==="zeonic-devotion"&&!state.units.some(z=>z.team===unit.team&&z.zone==="board"&&E.hasTrait(z,"trait-zeon")&&E.allEnemies(state,z).some(t=>dxInRange(z,t,2))))return "Aucune Unité Zeon alliée n’a d’ennemi à Portée 2";
     return "";
   }
   function dxUseTactic(card,unit){
@@ -4674,6 +4697,28 @@
           renderAll();
         });
       });return;
+    }
+    if(card.id==="dominion-of-zeong"){
+      markCommand(card);
+      const victims=E.allEnemies(state,unit).filter(t=>dxInRange(unit,t,3)).sort((a,b)=>Number(!!a.weapons)-Number(!!b.weapons));
+      addLog(`Dominion of Zeong : 1 Dégât à ${victims.length} ennemi(s) à Portée 3`);
+      const next=()=>{const victim=victims.shift();if(!victim){renderAll();return;}exDeal(unit,victim,1,"Dominion of Zeong",next);};next();return;
+    }
+    if(card.id==="through-the-debris"){
+      markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;unit.longRangeAssault=true;
+      unit.weapons=unit.weapons.map(w=>w.lraBase||w.ignoreLos?w:{...w,ignoreLos:true,lraBase:w});
+      addLog(`Through the Debris : ${unit.name} gagne Force +2 et ignore la ligne de vue pour son attaque de cette Activation`);done();return;
+    }
+    if(card.id==="zeonic-devotion"){
+      markCommand(card);
+      const shooters=state.units.filter(z=>z.team===unit.team&&z.zone==="board"&&E.hasTrait(z,"trait-zeon"));
+      const next=()=>{
+        const shooter=shooters.shift();if(!shooter){renderAll();return;}
+        const options=E.allEnemies(state,shooter).filter(t=>dxInRange(shooter,t,2));
+        if(shooter.zone!=="board"||!options.length){next();return;}
+        exChoose(unit.team,options,`ZEONIC DEVOTION // ${shooter.name.toUpperCase()}`,victim=>exDeal(shooter,victim,1,"Zeonic Devotion",next),next,t=>`${t.name||"Garnison"} · 1 Dégât`,t=>(t.weapons?10:4)-(t.hp||1));
+      };
+      next();return;
     }
     if(card.id==="pin-down"){
       selectEnemy(unit,2,"Pin Down : choisissez une Unité ennemie à Portée 2",target=>{

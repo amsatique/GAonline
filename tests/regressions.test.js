@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 108 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,108);assert.equal(new Set(cards.map(c=>c.card)).size,108);
+found('All 115 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,115);assert.equal(new Set(cards.map(c=>c.card)).size,115);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -902,4 +902,15 @@ found('DX01 Zeong and Zaku Minelayer: transformation, Judgement of Zeon, Space M
   assert.equal(E.fusionDetonations(s,zk).length,0);gm.q=5;gm.r=5;assert.deepEqual(E.fusionDetonations(s,gm),[m1]);assert.deepEqual(E.fusionVictims(s,m1),[gm]);
  }finally{D.map=prev;}
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('DX01/PA01 tactics batch 2: requirements and data integrity',()=>{
+ const card=id=>D.tactics.find(c=>c.id===id);
+ assert.deepEqual(E.tacticRequirement(card('dominion-of-zeong')),{type:'signature',unit:'zeong'});
+ assert(E.tacticAllowedForSquad(card('dominion-of-zeong'),['zeong','gm','ball']));assert(!E.tacticAllowedForSquad(card('dominion-of-zeong'),['zaku-i','gm','ball']));
+ for(const id of ['defensive-matrix','counter-attack'])assert.equal(E.tacticRequirement(card(id)).type,'none',id);
+ for(const id of ['zeonic-devotion','through-the-debris','zeon-fortification'])assert.deepEqual(E.tacticRequirement(card(id)),{type:'trait',team:'trait-zeon'},id);
+ assert.deepEqual(E.tacticRequirement(card('formative-strength')),{type:'trait',team:'trait-ef'});
+ for(const c of D.tactics.filter(c=>['dx01-common','trait-ef','trait-zeon'].includes(c.team))){assert(fs.existsSync(base+c.card),c.card);assert(!/[\u0E00-\u0E7F]/.test(c.text));}
+ // A full Zeon squad with Zeong always carries its Signature card.
+ assert(E.buildCustomDeck(['zeong','zaku-minelayer','oggo'],()=>.2).includes('dominion-of-zeong'));
 });

@@ -382,7 +382,15 @@
     { id: "underdog-strike", team: "dx01-common", name: "Underdog Strike", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t30-en.webp", text: "L’attaquant gagne Force +4 pour cette attaque s’il vaut moins de PV que l’un des défenseurs" },
     { id: "systematic-elimination", team: "dx01-common", name: "Systematic Elimination", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/pa01/pa01-t07-en.webp", text: "Si vous avez détruit au moins 3 Garnisons, l’attaquant gagne Force +4 pour cette attaque" },
     { id: "formation-defense", team: "trait-ef", name: "Formation Defense", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t12-en.webp", text: "Chaque défenseur reçoit Dégâts -3 lors de cette attaque" },
-    { id: "federation-shield-dx", team: "trait-ef", name: "Federation Shield", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t11-en.webp", text: "Un défenseur Earth Federation allié reçoit Dégâts -2 lors de cette attaque et gagne 1 Amélioration Bouclier" }
+    { id: "federation-shield-dx", team: "trait-ef", name: "Federation Shield", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t11-en.webp", text: "Un défenseur Earth Federation allié reçoit Dégâts -2 lors de cette attaque et gagne 1 Amélioration Bouclier" },
+    // --- deuxième lot ---
+    { id: "dominion-of-zeong", team: "dx01-common", name: "Dominion of Zeong", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t18-en.webp", text: "Zeong inflige 1 Dégât à chaque ennemi à Portée 3" },
+    { id: "zeonic-devotion", team: "trait-zeon", name: "Zeonic Devotion", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t24-en.webp", text: "Chaque Unité Zeon alliée inflige 1 Dégât à un ennemi à Portée 2" },
+    { id: "through-the-debris", team: "trait-zeon", name: "Through the Debris", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t23-en.webp", text: "La prochaine attaque de votre Unité Zeon active pendant cette Activation gagne Force +2 et ignore la ligne de vue" },
+    { id: "formative-strength", team: "trait-ef", name: "Formative Strength", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/pa01/pa01-t04-en.webp", text: "L’attaquant gagne Précision +2 et Force +2 pour cette attaque s’il est à Portée 3 d’une autre Unité alliée" },
+    { id: "defensive-matrix", team: "dx01-common", name: "Defensive Matrix", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t15-en.webp", text: "Si cette attaque coûte 3 de Chronologie ou moins, elle inflige Dégâts -4" },
+    { id: "zeon-fortification", team: "trait-zeon", name: "Zeon Fortification", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t27-en.webp", text: "Un défenseur reçoit Dégâts -2 lors de cette attaque. Puis, s’il survit à l’attaque, il inflige 2 Dégâts à l’attaquant" },
+    { id: "counter-attack", team: "dx01-common", name: "Counter Attack", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/pa01/pa01-t08-en.webp", text: "Si le défenseur allié survit, il attaque l’Unité ennemie attaquante à Chronologie -1" }
   ];
 
   // English reading aids only; these fields do not participate in game rules.
@@ -1161,6 +1169,7 @@
       "epic-shot": "hero-gundam", "sacrificial-overload": "wing-zero-ew", "iron-blooded-tenacity": "barbatos-lupus-rex",
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
       "crimson-execution": ["chars-zaku", "red-comet-zaku"],
+      "dominion-of-zeong": "zeong",
       "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
       "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"
     },
