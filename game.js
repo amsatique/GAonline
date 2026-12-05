@@ -1166,9 +1166,17 @@
     });
   }
 
+  // Position à l'écran d'une case, dans le repère du plateau. En vue en relief, c'est la position projetée
+  // (rotation, inclinaison, hauteur de la case) : les effets de combat (visée, tirs, impacts) s'y placent.
   function boardPoint(q,r) {
     const size=27,x0=72,y0=32,dx=size*1.5,dy=Math.sqrt(3)*size;
-    return {x:x0+q*dx,y:y0+(r+(q&1)*.5)*dy};
+    const flat={x:x0+q*dx,y:y0+(r+(q&1)*.5)*dy};
+    if(typeof isoView==="undefined"||!isoView||!D.map)return flat;
+    const theta=isoAngle*Math.PI/180,cos=Math.cos(theta),sin=Math.sin(theta);
+    const mid={x:x0+(D.map.cols-1)*dx/2,y:y0+(D.map.rows-.5)*dy/2};
+    const x=mid.x+(flat.x-mid.x)*cos-(flat.y-mid.y)*sin,y=mid.y+(flat.x-mid.x)*sin+(flat.y-mid.y)*cos;
+    const e=state?.board?.[E.key(q,r)]?.elevation||0;
+    return {x,y:mid.y+(y-mid.y)*ISO.tilt-e*ISO.level-6};
   }
 
   function clearAttackTargetingFx({complete=false}={}) {
