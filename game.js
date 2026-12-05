@@ -5739,7 +5739,9 @@
         const onCancel=mode.onCancel;mode=null;menuOpen=false;
         addLog("L’IA annule une sélection de cible anormalement longue");
         renderAll();
-        if(onCancel)onCancel();else next();
+        // La sélection annulée peut appartenir à une autre Unité (Sprint offert hors de son tour…) : après son
+        // annulation, on attend de nouveau que tout soit réglé avant de reprendre l'Activation, sinon elle reste figée.
+        if(onCancel){onCancel();scheduleAiCallback(()=>aiWaitForSettled(unit,next,0),AI_PACE.poll);}else next();
         return;
       }
       if(aiOwned)scheduleAiResolveMode(AI_PACE.target);
