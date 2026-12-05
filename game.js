@@ -397,6 +397,18 @@
     exChoose(side,native,"Challenge",pair=>usePair(pair,done),tactic,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);
   }
   // DX01 Gundam — Newtype Reflexes (RESPONSE, Énergie 1) : après son jet d'attaque, place 2 dés sur Critique.
+  // DX01 — Veteran Swing (Signature de Zaku I) : 1 dé sur Critique, Dégâts de collision +1 pendant cette Activation.
+  function dxVeteranSwing(attacker,defender,weapon,result,done){
+    if(!result||result.veteranSwingOffered||attacker?.id!=="zaku-i"||!state.hands?.[attacker.team]?.includes("veteran-swing")||!responseCardReady(attacker.team,"veteran-swing")||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
+    result.veteranSwingOffered=true;
+    const order={miss:0,hit:1};
+    const die=(result.dice||[]).map((d,i)=>({d,i,result:result.results[i]})).filter(x=>x.result!=="critical").sort((a,b)=>order[a.result]-order[b.result])[0];
+    openResponse([getTactic("veteran-swing",attacker.team)],played=>{
+      useResponse(played);closeModal();attacker.veteranSwing=true;
+      if(die)E.setCriticalDie(state,attacker,defender,weapon,result,die.i);
+      addLog(`Veteran Swing : ${die?"1 dé placé sur Critique, ":""}Dégâts de collision +1 pour cette Activation`);lastDice=result;renderAll();done();
+    },done,{misses:(result.results||[]).filter(r=>r==="miss").length,damage:result.damage});
+  }
   // PA01 Gundam — Inspiring Presence (RESPONSE) : après le jet d'attaque d'une autre Unité alliée à Portée 2, relance jusqu'à 3 Ratés.
   function dxInspiringPresence(attacker,defender,weapon,result,done){
     if(!result||result.inspiringOffered||result.sharedThreshold||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
@@ -485,7 +497,15 @@
       for(let i=targets.length-1;i>=0;i--)if(targets[i]?.weapons&&targets[i].zone!=="board")targets.splice(i,1);
       onComplete(attacker.zone==="board"&&targets.length>0);
     };
-    const defendingWindow=next=>{if(E.responsesBlocked(attacker,targets,targets[0]?.team)){next();return;}exOfferChallenge(attacker,targets,()=>{
+    const defendingWindow=next=>{if(E.responsesBlocked(attacker,targets,targets[0]?.team)){next();return;}
+      // PA01 — Interference : l'attaquant subit Précision -2 pour cette attaque.
+      const interferenceTeam=targets.find(Boolean)?.team;
+      if(interferenceTeam&&!weapon.interferenceOffered&&state.hands?.[interferenceTeam]?.includes("interference")&&responseCardReady(interferenceTeam,"interference")){
+        weapon.interferenceOffered=true;
+        openResponse([getTactic("interference",interferenceTeam)],played=>{useResponse(played);closeModal();weapon.accuracy=(Number(weapon.accuracy)||0)-2;addLog(`Interference : ${attacker.name} subit Précision -2 pour cette attaque`);renderAll();defendingWindow(next);},()=>defendingWindow(next));
+        return;
+      }
+      exOfferChallenge(attacker,targets,()=>{
       if(attacker.zone!=="board"){onComplete(false);return;}
       const defenders=targets.filter(target=>target?.weapons&&target.zone==="board");
       const defendingTeam=defenders[0]?.team;
@@ -1328,6 +1348,7 @@
   function clearActivationTemporaryEffects(unit) {
     if(!unit)return;
     if(unit.longRangeAssault){unit.weapons=unit.weapons.map(w=>w.lraBase||w);unit.longRangeAssault=false;}
+    unit.veteranSwing=false;
     unit.tempStrength=0;
     unit.tempDamage=0;
     unit.tempAccuracy=0;
@@ -3073,7 +3094,7 @@
     menuOpen=true;menuView="main";renderAll();return true;
   }
 
-  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false, reactiveResolved=false) {
+  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false, reactiveResolved=false, reflexResolved=false) {
     const continueMovement=()=>{if(afterEffects)afterEffects();};
     if(!unit||!movementOccurred||unit.zone!=="board"){continueMovement();return;}
     // Operation Gravedigger : une Fusion Charge ennemie explose quand l'Unité termine un déplacement dessus ou à côté.
@@ -3114,12 +3135,24 @@
         if(!reactor||unit.zone!=="board"){
           renderAll();
           if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Reactive Fire"))return;
-          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true);return;
+          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,reflexResolved);return;
         }
         addLog(`Reactive Fire : ${reactor.name} inflige 2 Dégâts à ${unit.name}`);
         damageUnitResolved(reactor,unit,2,"Reactive Fire","ability",nextReactor);
       };
       nextReactor();return;
+    }
+    // DX01 — Cowardly Reflex (Signature du Guncannon « Bastion of Fire ») : après un déplacement ennemi à Portée 3, Guncannon se déplace de 3 cases.
+    const coward=reflexResolved||unit.entityType||!unit.weapons?null:state.units.find(g=>g.id==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&!isAiTeam(g.team)&&state.hands?.[g.team]?.includes("cowardly-reflex")&&responseCardReady(g.team,"cowardly-reflex")&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit))&&E.reachable(state,g,3).size>0);
+    if(coward){
+      clearAdvanceUndo(unit);
+      const resume=()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,true);
+      openResponse([getTactic("cowardly-reflex",coward.team)],played=>{
+        useResponse(played);closeModal();
+        const started=startMoveFor(coward,3,0,"Cowardly Reflex",moved=>afterUnitMove(coward,"tactic",resume,moved),{allowStay:true,onCancel:resume});
+        if(!started)resume();
+      },resume,{movementType});
+      return;
     }
     const enforcer=state.units.find(x=>(x.originalId||x.id)==="zaku-enforcer"&&x.team!==unit.team&&x.zone==="board");
     if (enforcer&&!uniCombatBlocked(enforcer.team)&&unit.team!==enforcer.team&&E.distance(unit,enforcer)===1&&inHand(enforcer.team,"iron-grip")&&!isUsed("iron-grip",enforcer.team)&&!state.activation.tacticUsed[enforcer.team]) {
@@ -3532,6 +3565,7 @@
 
 
   function applyUnitDamagePending(source,target,amount,label,sourceType="direct") {
+    if(sourceType==="collision"&&amount>0&&source?.veteranSwing){amount+=1;addLog("Veteran Swing : Dégâts de collision +1");}
     if(sourceType!=="attack"&&amount>0&&E.judgementOfZeonBonus(state,source,target)){amount+=1;addLog(`Judgement of Zeon : ${label} inflige 1 Dégât de plus`);}
     const to={q:target.q,r:target.r};
     const applied=E.applyDamage(target,amount,{sourceType});
@@ -3584,7 +3618,7 @@
   }
 
   function offerWeaponAfterRollEffect(attacker,defender,weapon,onComplete=()=>{}) {
-    dxNewtypeReflexes(attacker,defender,weapon,lastDice,()=>dxInspiringPresence(attacker,defender,weapon,lastDice,()=>exPermet(attacker,defender,weapon,lastDice,()=>{if(state.hands?.[attacker.team]?.includes("target-reacquisition"))uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);})));
+    dxVeteranSwing(attacker,defender,weapon,lastDice,()=>dxNewtypeReflexes(attacker,defender,weapon,lastDice,()=>dxInspiringPresence(attacker,defender,weapon,lastDice,()=>exPermet(attacker,defender,weapon,lastDice,()=>{if(state.hands?.[attacker.team]?.includes("target-reacquisition"))uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);}))));
   }
   function offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete=()=>{}) {
     if(weapon.effect==="disableAllShields"&&attacker.rwsType==="corax"){
@@ -4110,6 +4144,17 @@
   // DX01 Rick Dom — Tri-Star Assault (RESPONSE, Énergie 1) : après les Dégâts de combat, si un ennemi
   // à Portée 4 a attaqué un autre allié, Rick Dom lui inflige 3 Dégâts.
   // DX01 Guncannon — Cowardly Shot (RESPONSE, Énergie 1) : après les Dégâts de combat, si elle a attaqué, la cible subit Ralenti.
+  // PA01 — Sayla's Encouragement : une Unité alliée qui vient de subir des Dégâts gagne 2 Énergies.
+  // (Déclenchée ici après les Dégâts d'une attaque ; les Dégâts hors combat ne l'ouvrent pas.)
+  function dxSaylasEncouragement(attacker,defender,onComplete=()=>{}) {
+    const hurt=state.units.filter(u=>u.team!==attacker?.team&&u.zone==="board"&&(attacker?.attackDamagedIds||[]).includes(u.id));
+    const team=hurt[0]?.team;
+    if(!team||!state.hands?.[team]?.includes("saylas-encouragement")||!responseCardReady(team,"saylas-encouragement")||E.responsesBlocked(attacker,hurt,team)){onComplete();return;}
+    openResponse([getTactic("saylas-encouragement",team)],played=>{
+      closeModal();
+      exChoose(team,hurt,"SAYLA’S ENCOURAGEMENT",ally=>{useResponse(played);ally.energy+=2;addLog(`Sayla’s Encouragement : ${ally.name} gagne 2 Énergies`);renderAll();onComplete();},onComplete,ally=>`${ally.name} · Énergie +2`,ally=>-ally.energy);
+    },onComplete);
+  }
   // DX01 — Zeon Fortification : le défenseur protégé qui survit inflige 2 Dégâts à l'attaquant.
   function dxZeonFortification(attacker,onComplete=()=>{}) {
     const avengers=state.units.filter(u=>u.fortifiedAgainst===attacker?.id);
@@ -4165,7 +4210,7 @@
 
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)))));return;}
+    if(next<0){dxSaylasEncouragement(attacker,defender,()=>dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete))))));return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4324,7 +4369,8 @@
         if(!near.length){menuOpen=true;renderAll();return;}
         exChoose(unit.team,[{name:`Reprendre ${near.length} Space Mine(s) adjacente(s)`}],"MINE PACK THRUSTERS",()=>{near.forEach(c=>{E.removeFusionCharge(state,c);unit.spaceMines+=1;});addLog(`Mine Pack Thrusters : ${near.length} Space Mine(s) reprise(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();});
       };
-      const started=startMoveFor(unit,1,0,"Mine Pack Thrusters",moved=>{spend();afterUnitMove(unit,"ability",collect,moved);},{allowStay:true});
+      const anchors=mines().filter(c=>E.distance(unit,c)<=3);
+      const started=startMoveFor(unit,1,0,"Mine Pack Thrusters",moved=>{spend();afterUnitMove(unit,"ability",collect,moved);},{allowStay:true,destinationFilter:h=>(h.q===unit.q&&h.r===unit.r)||anchors.some(c=>E.distance(h,c)!==E.distance(unit,c))});
       if(!started){spend();collect();}
       return;
     }
@@ -4712,6 +4758,10 @@
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
     if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
+    if(card.id==="minefield-cascade"){
+      if(unit.id!=="zaku-minelayer")return "Utilisable uniquement quand Zaku Minelayer est actif";
+      if(!(state.fusionCharges||[]).some(c=>c.kind==="mine"&&c.team===unit.team))return "Aucune Space Mine alliée sur le plateau";
+    }
     if(card.id==="all-in"){
       if(unit.id!=="pa-guncannon")return "Utilisable uniquement quand Guncannon « In Position » est actif";
       const cannon=unit.weapons.find(w=>w.id==="pa-guncannon-240mm");
@@ -4757,6 +4807,51 @@
           renderAll();
         });
       });return;
+    }
+    if(card.id==="federation-advance"){
+      markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;
+      addLog(`Federation Advance : ${unit.name} gagne Force +2 pour son attaque de cette Activation`);
+      const movers=isAiTeam(unit.team)?[]:state.units.filter(ally=>ally.team===unit.team&&ally.zone==="board"&&E.hasTrait(ally,"trait-ef"));
+      const next=()=>{
+        const ally=movers.shift();
+        if(!ally){menuOpen=true;renderAll();return;}
+        if(ally.zone!=="board"){next();return;}
+        const started=startMoveFor(ally,1,0,`Federation Advance · ${ally.name}`,moved=>afterUnitMove(ally,"tactic",next,moved),{allowStay:true,ignoreEngagement:true,ignoreElevation:true,ignoreWater:true,onCancel:next});
+        if(!started)next();
+      };
+      next();return;
+    }
+    if(card.id==="minefield-cascade"){
+      markCommand(card);
+      const mines=()=>(state.fusionCharges||[]).filter(c=>c.kind==="mine"&&c.team===unit.team);
+      const detonate=()=>{
+        const armed=mines().filter(c=>E.fusionVictims(state,c).length);
+        if(!armed.length){addLog("Minefield Cascade : aucune Space Mine à portée d’un ennemi");done();return;}
+        const blow=()=>{
+          const queue=armed.slice();
+          const nextMine=()=>{
+            const charge=queue.shift();
+            if(!charge){renderAll();return;}
+            if(!state.fusionCharges.includes(charge)){nextMine();return;}
+            const owner=state.units.find(u=>u.id===charge.ownerId&&u.team===charge.team)||unit,victims=E.fusionVictims(state,charge);
+            E.removeFusionCharge(state,charge);if(owner.spaceMines!==undefined)owner.spaceMines+=1;
+            addLog(`Minefield Cascade : explosion en ${charge.q},${charge.r} — 2 Dégâts pour ${victims.length} ennemi(s)`);
+            const nextVictim=()=>{const victim=victims.shift();if(!victim){nextMine();return;}exDeal(owner,victim,2,"Space Mine",nextVictim);};nextVictim();
+          };
+          nextMine();
+        };
+        exChoose(unit.team,[{name:`Faire exploser ${armed.length} Space Mine(s) à portée d’un ennemi`}],"MINEFIELD CASCADE // EXPLOSION",blow,done);
+      };
+      let moved=0;
+      const moveStep=()=>{
+        const movable=isAiTeam(unit.team)||moved>=2?[]:mines().filter(c=>E.neighbors(c.q,c.r).some(([q,r])=>E.emptyHex(state,q,r)));
+        if(!movable.length){detonate();return;}
+        exChoose(unit.team,movable,`MINEFIELD CASCADE // DÉPLACER UNE MINE (${moved+1}/2)`,mine=>{
+          const cells=E.neighbors(mine.q,mine.r).filter(([q,r])=>E.emptyHex(state,q,r)).map(([q,r])=>({q,r}));
+          exSelectHex(unit,cells,"Minefield Cascade : choisissez la nouvelle case de la mine",h=>{mine.q=h.q;mine.r=h.r;moved++;addLog(`Minefield Cascade : une Space Mine se déplace en ${h.q},${h.r}`);renderAll();moveStep();},moveStep);
+        },detonate,mine=>`Mine en ${mine.q},${mine.r}`);
+      };
+      moveStep();return;
     }
     if(card.id==="all-in"){
       markCommand(card);addLog("All In : attaque supplémentaire de 240mm Low-Recoil Cannon · Chronologie 0");

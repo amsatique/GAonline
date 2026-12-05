@@ -426,7 +426,14 @@
     // --- Signatures : Paint Pack 01 et Deluxe Set 01 ---
     { id: "all-in", team: "dx01-common", name: "All In", timing: "COMMAND", card: "assets/cards/tactics/pa01/pa01-t02-en.webp", text: "Guncannon effectue une attaque supplémentaire de 240mm Low-Recoil Cannon à Chronologie 0" },
     { id: "bulwark-siege", team: "dx01-common", name: "Bulwark Siege", timing: "COMMAND", card: "assets/cards/tactics/pa01/pa01-t03-en.webp", text: "Guntank se déplace de 2 cases, puis inflige Fracture à chaque Unité ennemie à Portée 2" },
-    { id: "dig-in", team: "dx01-common", name: "Dig In", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t03-en.webp", text: "Guntank capture un Objectif sur sa case ou adjacent, puis effectue une attaque supplémentaire de Quadruple Bop Missile à Chronologie 1" }
+    { id: "dig-in", team: "dx01-common", name: "Dig In", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t03-en.webp", text: "Guntank capture un Objectif sur sa case ou adjacent, puis effectue une attaque supplémentaire de Quadruple Bop Missile à Chronologie 1" },
+    // --- troisième lot ---
+    { id: "interference", team: "dx01-common", name: "Interference", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/pa01/pa01-t09-en.webp", text: "L’attaquant subit Précision -2 pour cette attaque" },
+    { id: "saylas-encouragement", team: "trait-ef", name: "Sayla’s Encouragement", timing: "RESPONSE", trigger: "Après des Dégâts subis", card: "assets/cards/tactics/pa01/pa01-t05-en.webp", text: "Après qu’une Unité alliée a subi des Dégâts, elle gagne 2 Énergies" },
+    { id: "veteran-swing", team: "dx01-common", name: "Veteran Swing", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t16-en.webp", text: "Si Zaku I attaque, placez 1 dé sur Critique. Les Dégâts de collision qu’il inflige pendant cette Activation augmentent de 1" },
+    { id: "federation-advance", team: "trait-ef", name: "Federation Advance", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t06-en.webp", text: "Chaque Unité Earth Federation alliée se déplace de 1 case en ignorant l’Engagement et les pénalités de terrain. La prochaine attaque de l’Unité active pendant cette Activation gagne Force +2" },
+    { id: "minefield-cascade", team: "dx01-common", name: "Minefield Cascade", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t19-en.webp", text: "Jusqu’à 2 Space Mines alliées se déplacent de 1 case en ignorant les pénalités de terrain. Puis faites exploser autant de Space Mines alliées que vous voulez" },
+    { id: "cowardly-reflex", team: "dx01-common", name: "Cowardly Reflex", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/dx01/dx01-t02-en.webp", text: "Après qu’un ennemi a terminé son déplacement à Portée 3 de Guncannon, Guncannon se déplace de 3 cases" }
   ];
 
   // English reading aids only; these fields do not participate in game rules.
@@ -1207,7 +1214,7 @@
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
       "crimson-execution": ["chars-zaku", "red-comet-zaku"],
       "dominion-of-zeong": "zeong",
-      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank",
+      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank", "veteran-swing": "zaku-i", "minefield-cascade": "zaku-minelayer", "cowardly-reflex": "dx-guncannon",
       "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
       "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"
     },

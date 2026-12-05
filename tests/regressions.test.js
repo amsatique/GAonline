@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 121 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,121);assert.equal(new Set(cards.map(c=>c.card)).size,121);
+found('All 127 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,127);assert.equal(new Set(cards.map(c=>c.card)).size,127);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -943,4 +943,14 @@ found('PA01/DX01 Signature tactics are tied to their unit',()=>{
   assert.deepEqual(E.tacticRequirement(card(id)),{type:'signature',unit});assert(fs.existsSync(base+card(id).card));
   const squad=[unit,'gm','ball'];assert(E.buildCustomDeck(squad,()=>.5).includes(id),id);assert(!E.tacticAllowedForSquad(card(id),['gm','ball','zaku-i']));
  }
+});
+found('DX01/PA01 tactics batch 3: requirements and data integrity',()=>{
+ const card=id=>D.tactics.find(c=>c.id===id);
+ for(const [id,unit] of [['veteran-swing','zaku-i'],['minefield-cascade','zaku-minelayer'],['cowardly-reflex','dx-guncannon']])assert.deepEqual(E.tacticRequirement(card(id)),{type:'signature',unit});
+ assert.equal(E.tacticRequirement(card('interference')).type,'none');
+ for(const id of ['saylas-encouragement','federation-advance'])assert.deepEqual(E.tacticRequirement(card(id)),{type:'trait',team:'trait-ef'});
+ for(const id of ['interference','saylas-encouragement','veteran-swing','federation-advance','minefield-cascade','cowardly-reflex']){assert(fs.existsSync(base+card(id).card),id);assert(['COMMAND','RESPONSE'].includes(card(id).timing));}
+ // Every official unit added so far gets a legal 9-card deck with all of its Signature cards.
+ const official=D.units.filter(u=>['dx01-fed','dx01-zeon','pa01-fed'].includes(u.team)).map(u=>u.id);assert.equal(official.length,13);
+ for(const id of official){const squad=[id,...official.filter(x=>x!==id).slice(0,2)],deck=E.buildCustomDeck(squad,()=>.5);assert.equal(deck.length,9);assert.equal(new Set(deck).size,9);for(const c of deck)assert(E.tacticAllowedForSquad(card(c),squad));}
 });
