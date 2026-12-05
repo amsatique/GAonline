@@ -5964,6 +5964,59 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Pense-bête : chaque symbole du plateau dessiné avec les mêmes formes et styles que le jeu.
+  // ---------------------------------------------------------------------------
+  function showCheatSheet(){
+    const hex=(cls,inner="",label="")=>`<svg class="cheat-svg" viewBox="-30 -30 60 60" aria-hidden="true"><g class="hex ${cls}"><polygon points="${hexPoints(0,0,26)}"></polygon>${label?`<text class="elevation-label" x="-18" y="-14">${label}</text>`:""}${inner}</g></svg>`;
+    const plain=(inner,cls="")=>`<svg class="cheat-svg" viewBox="-30 -30 60 60" aria-hidden="true"><g class="hex elevation-0 map-sleeping-leviathan ${cls}"><polygon points="${hexPoints(0,0,26)}"></polygon>${inner}</g></svg>`;
+    const token=(file,counter=null,team="fed")=>plain(`<image class="feature-token" href="${assetPath(file)}" x="-14" y="-14" width="28" height="28"></image>${counter!=null?`<circle class="token-counter-bg ${team}" cx="11" cy="10" r="7"></circle><text class="token-counter" x="11" y="10">${counter}</text>`:""}`);
+    const badge=(kind,type,content)=>`<svg class="cheat-svg cheat-badge" viewBox="-12 -12 24 24" aria-hidden="true"><g class="map-effect-badge ${kind} ${type}"><rect class="effect-back" x="-8" y="-8" width="16" height="16" rx="3"></rect>${content.startsWith("assets/")?`<image class="effect-icon" href="${assetPath(content)}" x="-7" y="-7" width="14" height="14"></image>`:`<text class="effect-text" x="0" y="0">${content}</text>`}</g></svg>`;
+    const unit=(extra="",cls="")=>`<svg class="cheat-svg" viewBox="-32 -36 64 72" aria-hidden="true"><defs><clipPath id="cheat-clip${cls||"a"}"><circle cx="0" cy="-2" r="17"></circle></clipPath></defs><g class="unit-node ${cls}"><circle class="unit-base fed" cx="0" cy="0" r="20"></circle><image class="unit-portrait" href="${assetPath("assets/icons/gundam.png")}" x="-18" y="-20" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#cheat-clip${cls||"a"})"></image>${extra}<rect class="unit-hp-bg" x="-20" y="20" width="40" height="5" rx="2"></rect><rect class="unit-hp" x="-19" y="21" width="26" height="3" rx="1"></rect></g></svg>`;
+    const vp=D.rules.rescue.vp;
+    const sections=[
+      ["Le terrain",[
+        [hex("elevation-0 map-sleeping-leviathan","","L0"),"Sol (niveau 0)","Aucun effet. Le chiffre en haut à gauche de chaque case donne son niveau."],
+        [hex("elevation-1 map-sleeping-leviathan","","L1"),"Hauteur (niveau 1 ou 2)","Monter coûte 1 déplacement de plus par niveau. Tirer vers plus bas : Précision +1 ; vers plus haut : Précision -1. Un relief plus haut que le tireur et la cible bloque la ligne de vue."],
+        [hex("elevation-0 map-azure-fang terrain-water",`<text class="water-mark" x="0" y="4" text-anchor="middle">≈</text>`,"L0"),"Eau","Un déplacement commencé dans l’eau perd 1 case. Précision -1 si l’attaquant est dans l’eau, et -1 si la cible y est."],
+        [hex("elevation-0 map-operation-gravedigger terrain-minovsky","","L0"),"Minovsky Particles","Précision -2 pour une attaque contre une cible non adjacente si l’attaquant ou la cible s’y trouve."],
+        [`<svg class="cheat-svg" viewBox="-30 -30 60 60" aria-hidden="true"><g class="hex-impassable"><polygon points="${hexPoints(0,0,26)}"></polygon><path d="M -9 -9 L 9 9 M 9 -9 L -9 9"></path></g></svg>`,"Infranchissable","Personne ne s’y arrête ; seule une Unité avec Hover le traverse. Y être poussé ou attiré : collision, 2 Dégâts. Ne bloque pas la ligne de vue."],
+      ]],
+      ["Sur les cases",[
+        [plain(`<g class="objective-flag neutral"><path class="objective-pole" d="M -7 13 V -12"></path><path class="objective-cloth" d="M -6 -11 L 11 -6 L -6 1 Z"></path><path class="objective-base" d="M -13 13 H -1"></path><text class="obj-number" x="1" y="-5">1</text><g class="obj-vp"><rect x="-18" y="14" width="36" height="12" rx="3"></rect><text x="0" y="23">5 PV</text></g></g>`),"Objectif","Numéro et PV qu’il rapporte en fin de Phase. Le drapeau prend la couleur du camp qui le contrôle. Sur Azure Fang, c’est une caisse à ramasser et à garder."],
+        [token("assets/tokens/energy.png"),"Énergie","Récupérée par l’Unité qui passe ou s’arrête dessus. Paie les capacités de Commandement et certaines Réactions."],
+        [token("assets/tokens/mystery.png"),"Amélioration mystère","Récupérée en passant ou en s’arrêtant dessus ; révèle un Bouclier, une Force ou une Vitesse."],
+        [token("assets/tokens/garrison-blue.png",3),"Garnison","Le chiffre donne ses HP. La détruire rapporte "+vp+" PV à l’adversaire ; son camp peut la secourir (Portée 1) pour "+vp+" PV. Une Garnison ennemie bloque le passage."],
+        [token("assets/tokens/base-blue.png"),"Base","Les Unités de ce camp s’y déploient et doivent avancer pour en sortir. Personne ne peut s’y arrêter."],
+        [plain(`<g class="interaction-point"><polygon points="${hexPoints(0,0,13)}"></polygon><text x="0" y="3.5" text-anchor="middle">FC</text></g>`),"Point d’interaction","Terminez un déplacement dessus pour recevoir 2 Fusion Charges, à poser depuis le menu de l’Unité (Portée 3)."],
+        [plain(`<g class="fusion-charge zeon"><path d="M 0 -11 L 10 0 L 0 11 L -10 0 Z"></path><circle cx="0" cy="0" r="3"></circle></g>`),"Fusion Charge · Space Mine","Explose quand un ennemi termine un déplacement dessus ou à côté. Fusion Charge : 1 Dégât et Fracture. Space Mine : 2 Dégâts."],
+      ]],
+      ["Les Unités",[
+        [unit(`<path class="active-turn-triangle" d="M -7 -31 L 7 -31 L 0 -22 Z"></path>`,"active"),"Unité active","Contour blanc et triangle jaune : c’est son tour. Cliquez sur son portrait pour ouvrir son menu. Contour bleu ou rouge : son camp. Barre verte : ses HP."],
+        [unit(`<circle class="engaged-outline" cx="0" cy="0" r="22.25"></circle><g class="engaged-persistent-badge"><rect x="-21" y="-29" width="42" height="11" rx="4"></rect><text x="0" y="-23.4">ENGAGÉ</text></g>`,"engaged"),"Engagée","Adjacente à un ennemi : son déplacement perd 1 case."],
+      ]],
+      ["Améliorations et états",[
+        [badge("buff","shield","assets/tokens/shield.png"),"Bouclier","Bloque 1 Dégât, puis se retourne face cachée (grisé) jusqu’au début de la prochaine Activation de l’Unité."],
+        [badge("buff","strength","assets/tokens/strength.png"),"Force","+1 dé d’attaque par jeton."],
+        [badge("buff","speed","assets/tokens/speed.png"),"Vitesse","Avancée +1 case par jeton."],
+        [badge("status","fracture","assets/tokens/fracture.png"),"Fracture","La prochaine attaque qui lui inflige 3 Dégâts ou plus en inflige 3 de plus, puis Fracture est retirée."],
+        [badge("status","slow","assets/tokens/slow.png"),"Ralenti","L’Unité doit utiliser son Avancée pour retirer Ralenti, sans se déplacer."],
+        [badge("status","disarm","assets/tokens/disarm.png"),"Désarmement","À sa prochaine attaque, l’Unité relance ses Touches et l’effet Critique est annulé, puis Désarmement est retiré."],
+        [badge("temporary","critical","C7"),"Effets temporaires","Pastilles texte (C7, TL−1, PRÉC+1…) : bonus valables pendant l’Activation ou pour la prochaine attaque. Survolez-les pour le détail."],
+      ]],
+      ["Couleurs pendant un tour",[
+        [hex("elevation-0 map-sleeping-leviathan reachable"),"Case bleue","Destination possible pour le déplacement en cours."],
+        [hex("elevation-0 map-sleeping-leviathan targetable"),"Case rouge vif","Cible attaquable avec l’arme choisie."],
+        [hex("elevation-0 map-sleeping-leviathan attack-range-preview"),"Case rouge sombre","Dans la Portée de l’arme, mais sans cible attaquable."],
+        [hex("elevation-0 map-sleeping-leviathan selected"),"Contour blanc","Case de l’Unité active."],
+      ]],
+    ];
+    const body=sections.map(([title,rows])=>`<h3>${title}</h3><div class="cheat-grid">${rows.map(([svg,name,text])=>`<div class="cheat-row">${svg}<div><b>${name}</b><p>${text}</p></div></div>`).join("")}</div>`).join("");
+    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">AIDE // PENSE-BÊTE</span><h2>Les symboles du jeu</h2><p class="squad-hint">Astuce : en partie, cliquez sur une case pour voir ce qu’elle contient.</p><div class="cheat-scroll">${body}</div><div class="extras-actions"><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Pense-bête");
+    overlay.querySelector(".extras-card").classList.add("cheat-card");
+    overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+  }
+
+  // ---------------------------------------------------------------------------
   // Équipe libre : composition du trio et du paquet Tactique (livret p.39-40).
   // ---------------------------------------------------------------------------
   function squadUnitIds(faction){return D.customSquads?.[faction]||D.units.filter(unit=>unit.team===faction).map(unit=>unit.id);}
@@ -6177,6 +6230,8 @@
     const title=$("#title-version");if(title)title.textContent=label;
   })();
   $("#guide-btn")?.addEventListener("click",()=>showGuide(0));
+  $("#cheat-btn")?.addEventListener("click",()=>showCheatSheet());
+  $("#title-cheat")?.addEventListener("click",()=>{SFX.menuConfirm?.();showCheatSheet();});
   $("#iso-btn")?.addEventListener("click",()=>setIsoView(!isoView));
   setupIsoRotation();
   if($("#iso-btn")){$("#iso-btn").setAttribute("aria-pressed",String(isoView));$("#iso-btn").textContent=isoView?"2D":"3D";}
