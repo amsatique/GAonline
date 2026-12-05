@@ -2151,8 +2151,6 @@
       return group;
     };
     const place=(q,r,e)=>{const {x,y}=centre(q,r),p=rot(x,y);return {x,y,px:p.x,py:projY(p.y,e),depth:p.y};};
-    const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
-    const grow=(px,py,e)=>{bounds.minX=Math.min(bounds.minX,px-size);bounds.maxX=Math.max(bounds.maxX,px+size);bounds.minY=Math.min(bounds.minY,py-size*tilt-60);bounds.maxY=Math.max(bounds.maxY,py+size*tilt+e*level+4);};
     // Cases : face supérieure tournée, aplatie et soulevée ; murs dessous ; contenu debout.
     const tiles=[...board.querySelectorAll(":scope > g.hex[data-q], :scope > g.hex-impassable[data-info-q]")];
     for(const tile of tiles){
@@ -2160,7 +2158,7 @@
       const impassable=tile.classList.contains("hex-impassable");
       const e=impassable?2.4:(state.board[E.key(q,r)]?.elevation||0);
       const {x:cx,y:cy,px,py,depth}=place(q,r,e);
-      tile.dataset.isoDepth=String(depth+e*.01);grow(px,py,e);
+      tile.dataset.isoDepth=String(depth+e*.01);
       const children=[...tile.children];
       const face=children.find(child=>child.tagName==="polygon");
       for(const child of children){
@@ -2194,8 +2192,13 @@
     // Calques de surcouche (lignes de vue, Engagement, avertissements) : même rotation, projetés au niveau du sol.
     for(const layer of board.querySelectorAll(":scope > g.los-overlay-layer, :scope > g.engaged-overlay-layer, :scope > g.attack-warning-layer"))
       layer.setAttribute("transform",`translate(0 ${(mid.y-mid.y*tilt).toFixed(1)}) scale(1 ${tilt}) rotate(${isoAngle.toFixed(1)} ${mid.x.toFixed(1)} ${mid.y.toFixed(1)})`);
-    const w=bounds.maxX-bounds.minX+16,h=bounds.maxY-bounds.minY+16;
-    board.setAttribute("viewBox",`${(bounds.minX-8).toFixed(0)} ${(bounds.minY-8).toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
+    // Cadre fixe, indépendant de l'angle : le cercle qui contient tout le plateau quelle que soit sa rotation.
+    // Le zoom ne varie donc pas quand on fait tourner le terrain.
+    let reach=0;
+    for(let q=0;q<D.map.cols;q++)for(let r=0;r<D.map.rows;r++){const c=centre(q,r);reach=Math.max(reach,Math.hypot(c.x-mid.x,c.y-mid.y));}
+    reach+=size;
+    const top=mid.y-reach*tilt-2.4*level-64,bottom=mid.y+reach*tilt+12;
+    board.setAttribute("viewBox",`${(mid.x-reach-8).toFixed(0)} ${top.toFixed(0)} ${(2*reach+16).toFixed(0)} ${(bottom-top).toFixed(0)}`);
   }
 
   function renderBoard() {
