@@ -2094,7 +2094,34 @@
   // On repart du plateau 2D déjà dessiné : les clics, surbrillances et effets restent ceux du rendu normal.
   // ---------------------------------------------------------------------------
   let isoView=(()=>{try{return localStorage.getItem("ga.isoView")==="1";}catch{return false;}})();
-  const ISO={tilt:.58,level:16,pad:56};
+  const ISO={tilt:.58,level:16};
+  let isoAngle=(()=>{try{return Number(localStorage.getItem("ga.isoAngle"))||0;}catch{return 0;}})();
+  // Rotation à la souris ou au doigt : glisser horizontalement sur le plateau, à tout moment (même pendant
+  // une action). Un glissement de plus de quelques pixels n'est pas un clic.
+  function setupIsoRotation(){
+    const board=$("#board");if(!board||board.dataset.isoRotation)return;board.dataset.isoRotation="1";
+    let drag=null,frame=0;
+    const redraw=()=>{frame=0;renderBoard();};
+    board.addEventListener("pointerdown",event=>{if(!isoView||event.button>0)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle:isoAngle,moved:false};});
+    board.addEventListener("pointermove",event=>{
+      if(!drag||event.pointerId!==drag.id)return;
+      const dxPx=event.clientX-drag.x;
+      if(!drag.moved&&Math.abs(dxPx)<7)return;
+      if(!drag.moved){drag.moved=true;board.setPointerCapture?.(event.pointerId);board.classList.add("rotating");}
+      isoAngle=((drag.angle+dxPx*.45)%360+360)%360;
+      if(!frame)frame=requestAnimationFrame(redraw);
+    });
+    const end=event=>{
+      if(!drag||event.pointerId!==drag.id)return;
+      if(drag.moved){try{localStorage.setItem("ga.isoAngle",String(Math.round(isoAngle)));}catch{}board.classList.remove("rotating");board.dataset.suppressClick="1";setTimeout(()=>{delete board.dataset.suppressClick;},0);}
+      drag=null;
+    };
+    board.addEventListener("pointerup",end);board.addEventListener("pointercancel",end);
+    // Le clic qui termine un glissement ne doit pas sélectionner de case.
+    board.addEventListener("click",event=>{if(board.dataset.suppressClick){event.stopPropagation();event.preventDefault();}},true);
+    // Double-clic sur le fond du plateau : retour à l'orientation d'origine.
+    board.addEventListener("dblclick",event=>{if(isoView&&!event.target.closest("[data-q],[data-info-q]")){isoAngle=0;try{localStorage.setItem("ga.isoAngle","0");}catch{}renderBoard();}});
+  }
   function setIsoView(on){
     isoView=!!on;try{localStorage.setItem("ga.isoView",isoView?"1":"0");}catch{}
     const button=$("#iso-btn");if(button){button.setAttribute("aria-pressed",String(isoView));button.textContent=isoView?"2D":"3D";button.title=isoView?"Revenir à la vue de dessus":"Vue en relief (isométrique)";}
@@ -2102,52 +2129,73 @@
   }
   function applyIsoView(size,x0,y0,dx,dy){
     const board=$("#board");if(!board)return;
-    const ns="http://www.w3.org/2000/svg",{tilt,level,pad}=ISO;
-    const projY=(y,e)=>pad+y0+(y-y0)*tilt-e*level;
+    const ns="http://www.w3.org/2000/svg",{tilt,level}=ISO;
+    // Rotation du plateau autour de son centre (glisser horizontalement sur le plateau), puis inclinaison.
+    const theta=isoAngle*Math.PI/180,cos=Math.cos(theta),sin=Math.sin(theta);
     const centre=(q,r)=>({x:x0+q*dx,y:y0+(r+(q&1)*.5)*dy});
-    const corner=(cx,cy,i,rad)=>{const a=Math.PI/3*i;return [cx+rad*Math.cos(a),cy+rad*Math.sin(a)*tilt];};
-    const wallFor=(cx,cy,e)=>{
-      const rad=size-1,top=[0,1,2,3].map(i=>corner(cx,cy,i,rad)),drop=e*level;
-      const points=[...top,...top.slice().reverse().map(([x,y])=>[x,y+drop])].map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-      const wall=document.createElementNS(ns,"polygon");wall.setAttribute("points",points);wall.setAttribute("class","hex-wall");return wall;
+    const mid={x:x0+(D.map.cols-1)*dx/2,y:y0+(D.map.rows-.5)*dy/2};
+    const rot=(x,y)=>({x:mid.x+(x-mid.x)*cos-(y-mid.y)*sin,y:mid.y+(x-mid.x)*sin+(y-mid.y)*cos});
+    const projY=(y,e)=>mid.y+(y-mid.y)*tilt-e*level;
+    const fmt=points=>points.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+    // Murs : pour chaque arête de la face supérieure tournée vers le spectateur, un pan vertical jusqu'au sol.
+    const wallFor=(px,py,e)=>{
+      const rad=size-1,drop=e*level;
+      const corners=Array.from({length:6},(_,i)=>{const a=Math.PI/3*i+theta;return [px+rad*Math.cos(a),py+rad*Math.sin(a)*tilt,Math.sin(a)];});
+      const group=document.createElementNS(ns,"g");group.setAttribute("class","hex-wall-group");
+      for(let i=0;i<6;i++){
+        const a=corners[i],b=corners[(i+1)%6],normal=Math.sin(Math.PI/3*i+Math.PI/6+theta);
+        if(normal<=0)continue;
+        const wall=document.createElementNS(ns,"polygon");wall.setAttribute("class","hex-wall");
+        wall.setAttribute("points",fmt([[a[0],a[1]],[b[0],b[1]],[b[0],b[1]+drop],[a[0],a[1]+drop]]));group.appendChild(wall);
+      }
+      return group;
     };
-    // Cases : face supérieure aplatie et soulevée, murs dessous, contenu debout.
+    const place=(q,r,e)=>{const {x,y}=centre(q,r),p=rot(x,y);return {x,y,px:p.x,py:projY(p.y,e),depth:p.y};};
+    const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
+    const grow=(px,py,e)=>{bounds.minX=Math.min(bounds.minX,px-size);bounds.maxX=Math.max(bounds.maxX,px+size);bounds.minY=Math.min(bounds.minY,py-size*tilt-60);bounds.maxY=Math.max(bounds.maxY,py+size*tilt+e*level+4);};
+    // Cases : face supérieure tournée, aplatie et soulevée ; murs dessous ; contenu debout.
     const tiles=[...board.querySelectorAll(":scope > g.hex[data-q], :scope > g.hex-impassable[data-info-q]")];
     for(const tile of tiles){
       const q=Number(tile.dataset.q??tile.dataset.infoQ),r=Number(tile.dataset.r??tile.dataset.infoR);
       const impassable=tile.classList.contains("hex-impassable");
       const e=impassable?2.4:(state.board[E.key(q,r)]?.elevation||0);
-      const {x:cx,y:cy}=centre(q,r),ny=projY(cy,e);
-      tile.dataset.isoDepth=String(projY(cy,0)+e*.01);
+      const {x:cx,y:cy,px,py,depth}=place(q,r,e);
+      tile.dataset.isoDepth=String(depth+e*.01);grow(px,py,e);
       const children=[...tile.children];
       const face=children.find(child=>child.tagName==="polygon");
       for(const child of children){
-        if(child===face||(child.tagName==="polygon"&&child.classList.contains("rws-field")))child.setAttribute("transform",`translate(${cx} ${ny}) scale(1 ${tilt}) translate(${-cx} ${-cy})`);
-        else child.setAttribute("transform",`translate(0 ${(ny-cy).toFixed(1)})`+(child.getAttribute("transform")?` ${child.getAttribute("transform")}`:""));
+        if(child===face||(child.tagName==="polygon"&&child.classList.contains("rws-field")))child.setAttribute("transform",`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(1 ${tilt}) rotate(${isoAngle.toFixed(1)}) translate(${-cx} ${-cy})`);
+        else child.setAttribute("transform",`translate(${(px-cx).toFixed(1)} ${(py-cy).toFixed(1)})`+(child.getAttribute("transform")?` ${child.getAttribute("transform")}`:""));
       }
       if(face)face.classList.add("hex-top");
-      if(e>0)tile.insertBefore(wallFor(cx,ny,e),tile.firstChild);
+      if(e>0)tile.insertBefore(wallFor(px,py,e),tile.firstChild);
     }
     // Ordre d'affichage : de l'arrière vers l'avant, pour que les reliefs proches masquent ceux du fond.
     tiles.sort((a,b)=>Number(a.dataset.isoDepth)-Number(b.dataset.isoDepth));
     const firstOther=board.querySelector(":scope > g:not(.hex):not(.hex-impassable)");
     for(const tile of tiles)board.insertBefore(tile,firstOther);
-    // Jetons posés au sol (points d'interaction, charges) et Unités : déplacés à la hauteur de leur case.
+    // Jetons posés au sol (points d'interaction, charges) et Unités : déplacés à la position de leur case.
     for(const node of board.querySelectorAll("[data-iso-q], g.unit-node[data-q]")){
       const q=Number(node.dataset.isoQ??node.dataset.q),r=Number(node.dataset.isoR??node.dataset.r);
-      const {y:cy}=centre(q,r),e=state.board[E.key(q,r)]?.elevation||0;
-      node.setAttribute("transform",`translate(0 ${(projY(cy,e)-cy-(node.classList.contains("unit-node")?6:0)).toFixed(1)})`);
-      if(node.classList.contains("unit-node"))node.dataset.isoDepth=String(projY(cy,0));
+      const e=state.board[E.key(q,r)]?.elevation||0,{x,y,px,py,depth}=place(q,r,e);
+      const lift=node.classList.contains("unit-node")?6:0;
+      // Les Unités ont des animations CSS sur leur propre `transform` (déploiement, focus caméra) : on déplace un
+      // groupe intérieur pour que ces animations ne remplacent pas la position en relief.
+      const move=`translate(${(px-x).toFixed(1)} ${(py-y-lift).toFixed(1)})`;
+      if(node.classList.contains("unit-node")){
+        const inner=document.createElementNS(ns,"g");inner.setAttribute("transform",move);
+        while(node.firstChild)inner.appendChild(node.firstChild);node.appendChild(inner);
+        node.dataset.isoDepth=String(depth);
+      }else node.setAttribute("transform",move);
     }
-    // Unités : de l'arrière vers l'avant elles aussi.
     const unitsNodes=[...board.querySelectorAll(":scope > g.unit-node")].sort((a,b)=>Number(a.dataset.isoDepth)-Number(b.dataset.isoDepth));
     const afterUnits=board.querySelector(":scope > g.los-overlay-layer");
     for(const node of unitsNodes)board.insertBefore(node,afterUnits);
-    // Calques de surcouche (lignes de vue, Engagement, avertissements) : projetés au niveau du sol.
+    // Calques de surcouche (lignes de vue, Engagement, avertissements) : même rotation, projetés au niveau du sol.
     for(const layer of board.querySelectorAll(":scope > g.los-overlay-layer, :scope > g.engaged-overlay-layer, :scope > g.attack-warning-layer"))
-      layer.setAttribute("transform",`translate(0 ${(pad+y0-y0*tilt).toFixed(1)}) scale(1 ${tilt})`);
-    const height=Math.ceil(projY(y0+(D.map.rows+.5)*dy,0)+level+8);
-    board.setAttribute("viewBox",`0 0 780 ${height}`);
+      layer.setAttribute("transform",`translate(0 ${(mid.y-mid.y*tilt).toFixed(1)}) scale(1 ${tilt}) rotate(${isoAngle.toFixed(1)} ${mid.x.toFixed(1)} ${mid.y.toFixed(1)})`);
+    const w=bounds.maxX-bounds.minX+16,h=bounds.maxY-bounds.minY+16;
+    board.setAttribute("viewBox",`${(bounds.minX-8).toFixed(0)} ${(bounds.minY-8).toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
   }
 
   function renderBoard() {
@@ -5840,7 +5888,7 @@
     {eyebrow:"COMBAT",title:"Attaquer",body:`<p>Choisissez une arme : sa <b>Portée</b> indique jusqu’où elle tire, et sa <b>Force</b> le nombre de dés lancés. La cible doit être en <b>ligne de vue</b> (bouton dédié pour l’afficher).</p><ul><li>Chaque dé est un d10 : <b>4–8 = Touche</b>, <b>9–10 = Critique</b>, qui déclenche l’effet spécial de l’arme.</li><li>Tirer depuis une hauteur donne Précision +1 ; tirer vers une hauteur, Précision -1.</li><li>Chaque <b>Bouclier</b> actif de la cible bloque 1 Dégât.</li></ul>`},
     {eyebrow:"RESSOURCES",title:"Énergie et Améliorations",body:`<p>Des jetons sont posés sur le plateau. Une Unité qui passe dessus les récupère.</p><ul><li><b>Énergie</b> : sert à payer les capacités de <b>Commandement</b> des Unités.</li><li><b>Améliorations</b> : Bouclier (bloque des Dégâts), Force (plus de dés), Vitesse (Avancée plus longue). Une <b>Amélioration mystère</b> n’est révélée qu’une fois ramassée.</li></ul><p>Cliquez sur une Unité pour voir sa carte, ses capacités et son état actuel.</p>`},
     {eyebrow:"CARTES",title:"Les cartes Tactique",body:`<p>Chaque équipe a une main de cartes Tactique, affichée en bas de l’écran, et en pioche de nouvelles à chaque Phase.</p><ul><li><b>Commandement</b> : se joue pendant l’Activation de l’une de vos Unités.</li><li><b>Attaque</b> : accompagne une attaque, et consomme aussi l’Action principale.</li><li><b>Réaction</b> : se joue en réponse à un moment précis, parfois pendant le tour adverse. Le jeu vous propose la carte quand c’est possible.</li></ul><p>Au plus <b>1 Tactique par Activation</b>. Cliquez sur une carte pour la lire avant de la jouer.</p>`},
-    {eyebrow:"ASTUCES",title:"Pour bien démarrer",body:`<ul><li>Le <b>journal de combat</b> retrace tout ce qui s’est passé, jets de dés compris.</li><li><b>Cliquez sur une case</b> pour voir ce qu’elle contient et ses effets : relief, jeton, Garnison, Objectif, mine…</li><li>Commencez contre l’<b>IA en mode Normal</b> pour apprendre, puis passez en <b>Difficile</b>.</li><li>Le bouton <b>?</b> en haut de l’écran rouvre ce guide à tout moment.</li><li>Vos résultats sont enregistrés dans ce navigateur : consultez-les dans <b>Statistiques</b>.</li></ul>`}
+    {eyebrow:"ASTUCES",title:"Pour bien démarrer",body:`<ul><li>Le <b>journal de combat</b> retrace tout ce qui s’est passé, jets de dés compris.</li><li><b>Cliquez sur une case</b> pour voir ce qu’elle contient et ses effets : relief, jeton, Garnison, Objectif, mine…</li><li>Commencez contre l’<b>IA en mode Normal</b> pour apprendre, puis passez en <b>Difficile</b>.</li><li>Le bouton <b>?</b> en haut de l’écran rouvre ce guide à tout moment.</li><li>Le bouton <b>3D</b> affiche le plateau en relief : <b>faites-le glisser</b> à gauche ou à droite pour le faire tourner ; double-cliquez sur le fond pour revenir à l’orientation d’origine.</li><li>Vos résultats sont enregistrés dans ce navigateur : consultez-les dans <b>Statistiques</b>.</li></ul>`}
   ];
   function showGuide(index=0){
     storeSet(GUIDE_SEEN_KEY,true);
@@ -6052,8 +6100,16 @@
     window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,
       modal:document.querySelector("#game-modal.show")?.textContent?.slice(0,160)||null,units:(state?.units||[]).map(u=>`${u.id}@${u.zone}:${u.hp}`).join(" "),logSize:window.__gaTrace.length})};
   }
+  // Version affichée (écran titre et barre du haut) : « Beta15.4 » + numéro de build lu dans l'URL des scripts.
+  (()=>{
+    const build=(document.querySelector('script[src*="game.js"]')?.getAttribute("src")||"").match(/[?&]v=([^&]+)/)?.[1]||"";
+    const label=`Beta15.4 · VF${build?` · ${build.replace(/^beta15-4-/,"")}`:""}`;
+    const header=document.querySelector(".build-version");if(header){header.textContent=label;header.title=`Version du jeu (build ${build||"?"})`;}
+    const title=$("#title-version");if(title)title.textContent=label;
+  })();
   $("#guide-btn")?.addEventListener("click",()=>showGuide(0));
   $("#iso-btn")?.addEventListener("click",()=>setIsoView(!isoView));
+  setupIsoRotation();
   if($("#iso-btn")){$("#iso-btn").setAttribute("aria-pressed",String(isoView));$("#iso-btn").textContent=isoView?"2D":"3D";}
   $("#title-guide")?.addEventListener("click",()=>{SFX.menuConfirm?.();showGuide(0);});
   $("#title-stats")?.addEventListener("click",()=>{SFX.menuConfirm?.();showStats();});

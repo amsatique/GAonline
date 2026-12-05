@@ -3023,3 +3023,10 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 #board .hex.attack-range-preview:not(.targetable):not(.selected) > polygon.hex-wall { fill:#3d2226; stroke:#7a464c; }
 #board .hex.elevation-2 .hex-wall { filter:brightness(.8); stroke:rgba(255,255,255,.18); }
 #board.iso .elevation-label { display:none; }
+
+/* Rotation du plateau en relief (glisser) et version sur l'écran titre */
+#board.iso { cursor:grab; touch-action:pan-y; }
+#board.iso.rotating { cursor:grabbing; }
+#board.iso.rotating * { pointer-events:none; }
+#board .hex-wall-group { pointer-events:none; }
+.title-version { position:absolute; z-index:12; right:2.5%; bottom:1.4%; padding:3px 8px; border:1px solid rgba(154,184,213,.45); background:rgba(6,17,29,.72); color:#cfe6ff; font:700 clamp(9px,1.4vh,12px)/1.2 monospace; letter-spacing:.06em; pointer-events:none; }
