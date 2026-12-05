@@ -32,7 +32,7 @@ jobs:
       - name: Construire et lancer le jeu (image du déploiement)
         run: |
           docker build -t gaonline-ci .
-          docker run -d --name gaonline-ci -p 8080:80 gaonline-ci
+          docker run -d --name gaonline-ci -p 8080:8080 gaonline-ci
           for i in $(seq 1 30); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 1; done
       - name: Parties IA contre IA
         run: |

@@ -1,13 +1,15 @@
-FROM nginx:1.27-alpine
+FROM node:22-alpine
 
-# Jeu 100 % statique : on sert simplement les fichiers via nginx.
-COPY index.html styles.css manifest.webmanifest *.js /usr/share/nginx/html/
-COPY assets/ /usr/share/nginx/html/assets/
+# Le jeu est statique ; server.js le sert et relaie les parties en ligne (WebSocket), sans dépendance npm.
+WORKDIR /app
+COPY index.html styles.css manifest.webmanifest *.js ./
+COPY assets/ ./assets/
 
-# Type MIME du manifeste d'application (absent de la liste par défaut de nginx).
-RUN sed -i '/^}/i \    application/manifest+json webmanifest;' /etc/nginx/mime.types
-
-EXPOSE 80
+ENV PORT=8080
+EXPOSE 8080
+USER node
 
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
+
+CMD ["node", "server.js"]

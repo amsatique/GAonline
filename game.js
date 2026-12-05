@@ -251,7 +251,7 @@
   function exChoose(owner,options,label,onChoose,onSkip=null,format=x=>x.name||`${x.q},${x.r}`,score=x=>0){
     if(!options.length){if(onSkip)onSkip();return false;}
     if(isAiTeam(owner)){const sorted=options.slice().sort((a,b)=>score(b)-score(a));onChoose(sorted[0]);return true;}
-    const modal=ensureModal();
+    const modal=ensureModal();modalOwnerTeam=owner;
     modal.innerHTML=`<div class="modal-card"><span class="eyebrow">${label}</span><h2>Choisir</h2><div class="modal-actions">${options.map((x,i)=>`<button class="primary-btn" data-ex-choice="${i}">${format(x)}</button>`).join("")}${onSkip?'<button class="action-btn" data-ex-skip>‹ Retour / Passer</button>':""}</div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
     modal.querySelectorAll("[data-ex-choice]").forEach(btn=>btn.addEventListener("click",()=>{closeModal();onChoose(options[Number(btn.dataset.exChoice)]);}));
@@ -1067,7 +1067,7 @@
     // Après le nombre de joueurs : jeu officiel (boîtes sorties) ou set de démonstration d'origine.
     let selectedEdition="standard";
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button></div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button></div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
         SFX.menuConfirm();selectedEdition=button.dataset.edition;
@@ -1090,7 +1090,7 @@
       matchMode=nextMode;
       matchAiMode=nextMode==="ai"?selectedAiMode:"normal";
       matchFactions={...factions};
-      humanTeam=nextMode==="ai"?"fed":null;
+      humanTeam=nextMode==="ai"||nextMode==="online"?"fed":null;
       aiTeam=nextMode==="ai"?"zeon":null;
       factionSelect?.classList.remove("show","opponent-step","secret-revealed");
       factionSelect?.setAttribute("aria-hidden","true");
@@ -1112,6 +1112,7 @@
         gameShell?.removeAttribute("inert");
         gameShell?.setAttribute("aria-hidden","false");
         resetGame();
+        if(nextMode==="online")netStartHost();
         if(nextMode==="ai")gameShell?.focus();
       },460);
     };
@@ -1169,8 +1170,41 @@
       if(firstFaction){firstFaction=null;showFactionStep(selectingMode,1);return;}
       factionSelect?.classList.remove("show","opponent-step","secret-revealed");factionSelect?.setAttribute("aria-hidden","true");one.inert=false;if(download)download.inert=false;two.inert=false;one?.focus();
     });
+    // Deux joueurs : sur le même écran, ou en ligne (créer une partie / rejoindre avec un code).
+    const enterAsGuest=()=>{
+      matchMode="online";humanTeam="zeon";aiTeam=null;matchAiMode="normal";
+      closeExtras();factionSelect?.classList.remove("show","opponent-step","secret-revealed");factionSelect?.setAttribute("aria-hidden","true");
+      one.inert=false;two.inert=false;if(download)download.inert=false;
+      document.removeEventListener("pointerdown",resumeTitleMusic,true);document.removeEventListener("keydown",resumeTitleMusic,true);
+      TitleBGM.stop();SFX.unlock();BGM.start();
+      screen.classList.add("leaving");document.body.classList.remove("title-active");document.body.classList.add("net-guest");
+      setTimeout(()=>{screen.classList.remove("show","leaving");gameShell?.removeAttribute("inert");gameShell?.setAttribute("aria-hidden","false");
+        if(!state){const board=$("#board");if(board)board.innerHTML=`<text x="390" y="320" text-anchor="middle" fill="#9fb4c5" font-size="18">En attente de l’hôte… (code ${esc(net.code)})</text>`;}},460);
+    };
+    const chooseOnline=()=>{
+      const overlay=openExtras(`<span class="eyebrow">2 JOUEURS // COMMENT JOUER ?</span><h2>Deux joueurs</h2><div class="edition-options">
+        <button type="button" class="edition-option" data-two="local"><strong>SUR CET ÉCRAN</strong><small>Chacun son tour sur le même appareil</small></button>
+        <button type="button" class="edition-option" data-two="host"><strong>CRÉER UNE PARTIE EN LIGNE</strong><small>Vous êtes le joueur 1 : vous choisissez les équipes et le terrain, puis donnez le code à votre adversaire</small></button>
+        <button type="button" class="edition-option" data-two="join"><strong>REJOINDRE UNE PARTIE</strong><small>Entrez le code à 4 lettres donné par le joueur 1</small></button>
+      </div><div class="extras-actions"><button class="action-btn" data-two-back>‹ Retour</button></div>`,"Deux joueurs");
+      overlay.dataset.locked="1";
+      overlay.querySelector("[data-two-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
+      overlay.querySelector('[data-two="local"]').addEventListener("click",()=>{SFX.menuConfirm();closeExtras();chooseEdition("hotseat");});
+      overlay.querySelector('[data-two="host"]').addEventListener("click",()=>{SFX.menuConfirm();closeExtras();netHost(()=>{});chooseEdition("online");});
+      overlay.querySelector('[data-two="join"]').addEventListener("click",()=>{
+        SFX.menuConfirm();
+        const box=openExtras(`<span class="eyebrow">2 JOUEURS // REJOINDRE</span><h2>Code de la partie</h2><p class="squad-hint">Le joueur 1 voit ce code en haut de son écran après avoir créé la partie.</p><input class="net-code-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Code de la partie"><p class="net-error" role="alert"></p><div class="extras-actions"><button class="action-btn" data-join-back>‹ Retour</button><button class="primary-btn" data-join-go>Rejoindre</button></div>`,"Rejoindre une partie");
+        box.dataset.locked="1";
+        const input=box.querySelector(".net-code-input"),error=box.querySelector(".net-error");input.focus();
+        const go=()=>{const code=input.value.toUpperCase().replace(/[^A-Z]/g,"");if(code.length!==4){error.textContent="Le code fait 4 lettres";return;}
+          error.textContent="Connexion…";netJoin(code,()=>enterAsGuest(),message=>{error.textContent=message||"Connexion impossible";});};
+        box.querySelector("[data-join-go]").addEventListener("click",go);input.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+        box.querySelector("[data-join-back]").addEventListener("click",()=>{closeExtras();chooseOnline();});
+      });
+      overlay.querySelector("[data-two]")?.focus();
+    };
     two?.addEventListener("click",()=>{
-      SFX.unlock();SFX.menuConfirm();clearNotice();one.inert=true;if(download)download.inert=true;two.inert=true;firstFaction=null;chooseEdition("hotseat");
+      SFX.unlock();SFX.menuConfirm();clearNotice();one.inert=true;if(download)download.inert=true;two.inert=true;firstFaction=null;chooseOnline();
     });
   }
 
@@ -1875,8 +1909,9 @@
     $("#fed-score").style.borderColor=fedColor;
     $("#zeon-score").style.borderColor=zeonColor;
     const fedController=$("#fed-controller"),zeonController=$("#zeon-controller");
-    if(fedController)fedController.textContent=matchMode==="ai"?(humanTeam==="fed"?"VOUS":"IA"):"";
-    if(zeonController)zeonController.textContent=matchMode==="ai"?(humanTeam==="zeon"?"VOUS":"IA"):"";
+    const controller=team=>matchMode==="ai"?(humanTeam===team?"VOUS":"IA"):matchMode==="online"?(humanTeam===team?"VOUS":"ADVERSAIRE"):"";
+    if(fedController)fedController.textContent=controller("fed");
+    if(zeonController)zeonController.textContent=controller("zeon");
   }
 
   function renderTimeline() {
@@ -2590,10 +2625,10 @@
 
   function renderHand() {
     const unit=activeUnit(); if (!unit) return;
-    const handTeam=matchMode==="ai"?humanTeam:unit.team;
+    const handTeam=matchMode==="ai"||matchMode==="online"?humanTeam:unit.team;
     if(!handTeam)return;
     const deckSize=E.tacticDeckSize(factionForSide(handTeam));
-    $("#hand-title").textContent=`${teamName(handTeam)} · ${matchMode==="ai"?"VOTRE ":""}MAIN ${state.hands[handTeam].length} / ${deckSize}`;
+    $("#hand-title").textContent=`${teamName(handTeam)} · ${matchMode==="ai"||matchMode==="online"?"VOTRE ":""}MAIN ${state.hands[handTeam].length} / ${deckSize}`;
     const hand=state.hands[handTeam].map(id=>getTactic(id,handTeam));
     $("#tactic-hand").innerHTML=hand.map(card=>{
       const used=isUsed(card.id,handTeam);
@@ -2803,7 +2838,7 @@
 
   function showAttackDiceRoll(result,weapon,label,onComplete=()=>{},attacker=null){
     const keepOpen=keepVulcanDiceOpen(weapon,result);
-    const ownerTeam=attacker?.team||result?.displayOwnerTeam||activeUnit()?.team||null;
+    const ownerTeam=attacker?.team||result?.displayOwnerTeam||activeUnit()?.team||null;lastDiceOwner=ownerTeam;
     showDiceRoll(result,label,onComplete,{keepOpen,manualClose:!!ownerTeam&&!isAiTeam(ownerTeam)&&!keepOpen,aiRoll:!!ownerTeam&&isAiTeam(ownerTeam)});
   }
 
@@ -5483,7 +5518,7 @@
       return;
     }
     const modal=ensureModal();
-    let selected=cards[0];
+    let selected=cards[0];modalOwnerTeam=tacticOwner(selected);
     const render=()=>{
       modal.innerHTML=`<div class="modal-card tactic-confirm-modal"><span class="eyebrow">FENÊTRE DE RÉACTION // ${teamName(tacticOwner(selected))}</span><h2>Vérifiez la carte avant de confirmer</h2>${cards.length>1?`<div class="response-picker">${cards.map(card=>`<button class="${card.id===selected.id?"selected":""}" data-response-preview="${card.id}">${card.name}</button>`).join("")}</div>`:""}<div class="tactic-confirm-layout"><img class="modal-card-image" src="${selected.card}" alt="${selected.name}"><div><h3>${selected.name}</h3>${cardTextHtml(selected)}<div class="modal-actions"><button class="primary-btn" id="confirm-response">Confirmer : utiliser la Réaction</button><button class="action-btn" id="skip-response">Ne pas utiliser la Réaction</button></div></div></div></div>`;
       modal.classList.add("show");lockResponseModal(modal);
@@ -5531,7 +5566,9 @@
     const restore=responseModalRestoreFocus;responseModalRestoreFocus=null;
     if(restore?.isConnected&&!restore.closest?.("[inert]"))restore.focus?.({preventScroll:true});
   }
-  function closeModal(){const m=$("#game-modal");if(m){releaseResolutionModalLock(m);m.classList.remove("show");}}
+  // En ligne : camp qui doit répondre à la fenêtre ouverte (Réaction, choix…) ; sinon le camp actif décide.
+  let modalOwnerTeam=null,lastDiceOwner=null;
+  function closeModal(){modalOwnerTeam=null;const m=$("#game-modal");if(m){releaseResolutionModalLock(m);m.classList.remove("show");}}
 
   function scheduleAiCallback(callback,delay=AI_PACE.between) {
     const epoch=gameEpoch;
@@ -5984,6 +6021,124 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Multijoueur en ligne. Le navigateur de l'hôte (joueur 1) fait tourner la partie ; il envoie régulièrement
+  // l'état, le mode de sélection et le contenu des menus / fenêtres à l'invité (joueur 2). L'invité dessine son
+  // plateau à partir de cet état, affiche les menus et fenêtres de l'hôte à l'identique, et renvoie ses clics :
+  // l'hôte les exécute comme s'ils venaient de son propre écran. Chaque écran se bloque quand c'est à l'autre
+  // de décider (son tour, ou une Réaction de son camp), et chacun ne voit que sa propre main.
+  // ---------------------------------------------------------------------------
+  const net={role:null,ws:null,code:null,peer:false,owner:null,last:"",timer:null,snapshot:null,onJoined:null,onError:null,retry:0};
+  const netReplacer=(key,value)=>value instanceof Set?{__set:[...value]}:value instanceof Map?{__map:[...value]}:typeof value==="function"?undefined:value;
+  const netReviver=(key,value)=>value&&typeof value==="object"?(Array.isArray(value.__set)?new Set(value.__set):Array.isArray(value.__map)?new Map(value.__map):value):value;
+  function netUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws`;}
+  function netSend(msg){if(net.ws?.readyState===1)net.ws.send(JSON.stringify(msg));}
+  function netRelay(data){netSend({t:"relay",data});}
+  function netConnect(onOpen){
+    try{net.ws?.close();}catch{}
+    const ws=new WebSocket(netUrl());net.ws=ws;
+    ws.onopen=()=>{net.retry=0;onOpen();};
+    ws.onmessage=event=>{let msg;try{msg=JSON.parse(event.data);}catch{return;}netOnMessage(msg);};
+    ws.onclose=()=>{if(net.ws!==ws||!net.role)return;net.peer=false;renderNetBadge("Connexion perdue — reconnexion…");
+      setTimeout(()=>{if(net.ws===ws&&net.role)netConnect(()=>netSend(net.role==="host"?{t:"create",code:net.code}:{t:"join",code:net.code}));},Math.min(8000,1000*(++net.retry)));};
+  }
+  function netHost(onCreated){net.role="host";netConnect(()=>netSend({t:"create",code:net.code}));net.onJoined=onCreated;}
+  function netJoin(code,onJoined,onError){net.role="guest";net.code=String(code||"").toUpperCase().trim();net.onJoined=onJoined;net.onError=onError;netConnect(()=>netSend({t:"join",code:net.code}));}
+  function netLeave(){const ws=net.ws;Object.assign(net,{role:null,ws:null,code:null,peer:false,owner:null,last:"",snapshot:null});clearInterval(net.timer);net.timer=null;try{ws?.close();}catch{}document.body.classList.remove("net-host","net-guest","net-wait");$("#net-badge")?.remove();}
+  function netOnMessage(msg){
+    if(msg.t==="created"){net.code=msg.code;net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
+    if(msg.t==="joined"){net.peer=!!msg.host;renderNetBadge();netRelay({kind:"hello"});net.onJoined?.(msg.code);net.onJoined=null;return;}
+    if(msg.t==="error"){const onError=net.onError;netLeave();onError?.(msg.message);return;}
+    if(msg.t==="peer-joined"){net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});return;}
+    if(msg.t==="peer-left"){net.peer=false;renderNetBadge();return;}
+    if(msg.t==="relay"){if(net.role==="host")netHostInput(msg.data);else netGuestApply(msg.data);}
+  }
+  function renderNetBadge(text=null){
+    if(!net.role){$("#net-badge")?.remove();return;}
+    let badge=$("#net-badge");if(!badge){badge=document.createElement("div");badge.id="net-badge";badge.className="net-badge";badge.setAttribute("aria-live","polite");document.body.appendChild(badge);}
+    const status=text||(net.peer?"adversaire connecté":net.role==="host"?"en attente de l’adversaire":"hôte déconnecté");
+    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b><small>${esc(status)}</small>`;
+    badge.classList.toggle("waiting",!net.peer);
+  }
+  // Qui doit décider en ce moment : dés (l'attaquant les ferme), fenêtre ouverte, sélection en cours, Unité active.
+  function netUiOwner(){
+    if(!state)return "fed";
+    if($("#dice-roll-overlay.show"))return lastDiceOwner||activeUnit()?.team||"fed";
+    if($("#game-modal.show"))return modalOwnerTeam||activeUnit()?.team||"fed";
+    if(mode){const unit=modeUnit();if(unit)return unit.team;}
+    return activeUnit()?.team||"fed";
+  }
+  function netMirror(selector){const el=$(selector);return el?{html:el.innerHTML,cls:el.className}:null;}
+  function netHostTick(){
+    if(net.role!=="host"||!state)return;
+    const owner=netUiOwner();net.owner=owner;
+    document.body.classList.toggle("net-wait",owner!==humanTeam);
+    if(!net.peer)return;
+    const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
+    const payload=JSON.stringify({kind:"snap",state,mode,menuOpen,menuView,movementDraft,owner,factions:matchFactions,scenario:selectedScenarioId,custom,
+      menu:netMirror("#command-menu"),modal:netMirror("#game-modal"),dice:netMirror("#dice-roll-overlay"),phase:netMirror("#phase-transition-overlay")},netReplacer);
+    if(payload===net.last)return;net.last=payload;
+    netRelay(JSON.parse(payload));
+  }
+  function netStartHost(){clearInterval(net.timer);document.body.classList.add("net-host");net.timer=setInterval(netHostTick,180);}
+  // Clics de l'invité, exécutés chez l'hôte s'il a bien la main.
+  function netHostInput(data){
+    if(data?.kind==="hello"){net.peer=true;net.last="";renderNetBadge();return;}
+    if(!state||state.status!=="playing"&&data?.kind!=="path")return;
+    const guestTeam=humanTeam==="fed"?"zeon":"fed";
+    if(netUiOwner()!==guestTeam)return;
+    if(data.kind==="hex"){if($("#game-modal.show")||$("#dice-roll-overlay.show"))return;handleHexClick(Number(data.q),Number(data.r));return;}
+    if(data.kind==="tactic"){handleTactic(String(data.id));return;}
+    if(data.kind==="path"&&["#command-menu","#game-modal","#dice-roll-overlay"].includes(data.root)){
+      let el=$(data.root);for(const index of data.path||[]){el=el?.children?.[index];}
+      if(el&&!el.disabled)el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));
+    }
+  }
+  // Côté invité : appliquer l'état reçu et redessiner.
+  function netMirrorInto(selector,snap,create){
+    let el=$(selector);
+    if(!snap){if(el)el.classList.remove("show");return;}
+    if(!el){el=create();document.body.appendChild(el);}
+    el.innerHTML=snap.html;el.className=snap.cls;
+  }
+  function netGuestApply(data){
+    if(data?.kind!=="snap")return;
+    net.snapshot=data;net.owner=data.owner;
+    for(const [faction,squad] of Object.entries(data.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
+    matchFactions=data.factions;selectedScenarioId=data.scenario;if(D.maps?.[data.scenario])D.map=D.maps[data.scenario];
+    const revive=value=>value==null?value:JSON.parse(JSON.stringify(value),netReviver);
+    state=revive(data.state);mode=revive(data.mode);menuOpen=!!data.menuOpen;menuView=data.menuView||"main";movementDraft=revive(data.movementDraft);
+    document.body.classList.toggle("net-wait",data.owner!==humanTeam);
+    renderHeader();renderLosButton();renderTimeline();renderBoard();renderUnitCard();renderHand();renderLog();
+    const menu=$("#command-menu");if(menu){menu.innerHTML=data.menu?.html||"";menu.className=data.menu?.cls||menu.className;if(menu.innerHTML){const unit=modeUnit()||activeUnit();if(unit)positionCommandMenu(unit);}}
+    netMirrorInto("#game-modal",data.modal,()=>{const m=document.createElement("div");m.id="game-modal";return m;});
+    netMirrorInto("#dice-roll-overlay",data.dice,()=>{const m=document.createElement("div");m.id="dice-roll-overlay";return m;});
+    netMirrorInto("#phase-transition-overlay",data.phase,()=>{const m=document.createElement("div");m.id="phase-transition-overlay";return m;});
+  }
+  function netPath(el,root){const path=[];while(el&&el!==root){const parent=el.parentElement;if(!parent)return null;path.unshift([...parent.children].indexOf(el));el=parent;}return el===root?path:null;}
+  // Côté invité : les clics de jeu partent chez l'hôte ; les outils d'affichage restent locaux.
+  document.addEventListener("click",event=>{
+    if(net.role!=="guest"||!state)return;
+    const target=event.target;if(!(target instanceof Element))return;
+    if(target.closest("#extras-overlay,#hex-info,#net-badge,#tutorial-coach,#title-screen,.top-actions,#iso-btn,#sound-btn,#guide-btn,#cheat-btn,#cb-btn,#los-btn,#log-toggle,[data-timeline-unit-id]"))return;
+    if($("#board")?.dataset.suppressClick)return;
+    const mine=net.owner===humanTeam;
+    const stop=()=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();};
+    const card=target.closest("#tactic-hand [data-card]");
+    if(card){if(mine){stop();netRelay({kind:"tactic",id:card.dataset.card});}return;}
+    const tile=target.closest("#board [data-q]");
+    if(tile){stop();const q=Number(tile.dataset.q),r=Number(tile.dataset.r);if(mine)netRelay({kind:"hex",q,r});else showHexInfo(q,r,event);return;}
+    const blocked=target.closest("#board [data-info-q]");
+    if(blocked){stop();showHexInfo(Number(blocked.dataset.infoQ),Number(blocked.dataset.infoR),event);return;}
+    for(const root of ["#command-menu","#game-modal","#dice-roll-overlay"]){
+      const box=target.closest(root);if(!box)continue;
+      stop();if(!mine)return;
+      const button=target.closest("button,[data-menu-action]")||target;
+      const path=netPath(button,box);if(path)netRelay({kind:"path",root,path});
+      return;
+    }
+  },true);
+
+  // ---------------------------------------------------------------------------
   // Partie d'entraînement : une vraie partie contre l'IA, préparée pour que le Gundam du joueur joue en premier
   // à quelques cases d'un Zaku, avec un panneau qui guide chaque action et avance tout seul quand elle est faite.
   // ---------------------------------------------------------------------------
@@ -6144,7 +6299,7 @@
   // ---------------------------------------------------------------------------
   const SAVE_KEY="ga.save.v1";
   function saveGameSnapshot(first=false){
-    if(!state||state.status!=="playing"||tutorial)return false;
+    if(!state||state.status!=="playing"||tutorial||matchMode==="online")return false;
     const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
     try{
       localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,savedAt:Date.now(),first:!!first,matchMode,matchAiMode,matchFactions,scenario:selectedScenarioId,custom,state},
@@ -6279,7 +6434,11 @@
     renderAll();
   }
 
-  $("#restart-btn").addEventListener("click",()=>{if(confirm("Recommencer la partie et effacer l’état actuel ?"))resetGame();});
+  $("#restart-btn").addEventListener("click",()=>{
+    // L'invité ne fait pas tourner la partie : « Nouvelle partie » le fait quitter le salon.
+    if(net.role==="guest"){if(confirm("Quitter la partie en ligne ?")){netLeave();location.reload();}return;}
+    if(confirm(net.role==="host"?"Recommencer la partie pour les deux joueurs ?":"Recommencer la partie et effacer l’état actuel ?"))resetGame();
+  });
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
   // « ?debug » : accès à l'état pour les scripts de test (placer des Unités, forcer un rendu). Sans effet sinon.
   if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),E,D};

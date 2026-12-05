@@ -15,10 +15,13 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 | `engine.js` | Moteur de règles (setup, déplacement, combat, dégâts…) |
 | `ai.js` | IA adverse |
 | `data.js` | Données : unités, cartes Tactic, scénarios |
+| `server.js` | Serveur Node sans dépendance : sert le jeu et relaie les parties en ligne (WebSocket `/ws`) |
+| `sw.js`, `manifest.webmanifest` | Application installable (PWA) et cache hors ligne |
 | `card-download.js` | Bouton « DOWNLOAD ASSETS » : génère un ZIP des cartes côté navigateur |
 | `styles.css` | Styles |
 | `assets/` | Images (cartes, tokens, icônes, scénarios), sons, notes de version (`assets/README.txt`) |
-| `tests/` | Tests de non-régression (Node.js) |
+| `tests/` | Tests de non-régression, parties automatiques, rapport d'équilibrage (Node.js) |
+| `.github/workflows/ci.yml` | CI : syntaxe, tests et quelques parties IA contre IA à chaque push |
 
 ## Scénarios
 
@@ -51,9 +54,21 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 
 Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case selon son niveau ; les terrains infranchissables deviennent des piliers. On le fait tourner à tout moment en le **faisant glisser** horizontalement (souris ou doigt) ; un double-clic sur le fond remet l'orientation d'origine. L'angle est mémorisé (`ga.isoAngle`). C'est un post-traitement du plateau 2D (`applyIsoView` dans `game.js`) : les clics, surbrillances et effets restent ceux du rendu normal. Le choix est mémorisé dans le navigateur (`ga.isoView`). Les Unités officielles y sont représentées par leur **figurine** (`assets/figures/<carte>.webp`, champ `figure` des Unités, détourée depuis la liste officielle) ; les Unités sans figurine (Secret, GQX, deux Zaku II de la démo) gardent le pion rond.
 
+## Multijoueur en ligne
+
+« 2 PLAYER » propose de jouer sur le même écran, de **créer une partie en ligne** ou d'en **rejoindre** une avec un code de 4 lettres. Le joueur 1 (hôte) choisit les équipes et le terrain ; son navigateur fait tourner la partie et envoie l'état au joueur 2, dont les clics sont renvoyés à l'hôte. Chaque écran se bloque quand c'est à l'autre de décider (son tour ou une Réaction de son camp), et chacun ne voit que sa main. `server.js` ne fait que relayer les messages d'un salon ; il ne connaît pas les règles. Les parties en ligne ne sont pas sauvegardées : si l'hôte recharge sa page, la partie est perdue (l'invité, lui, peut revenir avec le même code).
+
+## Application, accessibilité, aide
+
+- **Application installable (PWA)** : « Ajouter à l'écran d'accueil » ouvre le jeu en plein écran. Le cache hors ligne (`sw.js`) n'est actif qu'en HTTPS ou sur `localhost` (exigence des navigateurs).
+- **Mode daltonien** (bouton ◐, ou dans le pense-bête) : le second camp passe en orange, et chaque camp reçoit une forme (contour plein / en tirets, ● / ◆) ; les cases attaquables sont hachurées.
+- **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet.
+- **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action.
+
 ## Sauvegarde et tests automatiques
 
 - **Sauvegarde** : l'état de la partie est enregistré dans le navigateur (`localStorage`, clé `ga.save.v1`) au début de chaque Activation ; « Reprendre la partie » sur l'écran titre le recharge. La sauvegarde est effacée quand la partie se termine.
+- **Rapport d'équilibrage** : avec `RESULTS=fichier.jsonl`, `tests/autoplay.js` enregistre le bilan de chaque partie (équipes, paquets, cartes jouées, destructions) ; `node tests/balance-report.js fichier.jsonl` en tire les taux de victoire par camp, scénario, Unité et carte, et signale ce qui ressemble à un bug (carte jamais jouée…).
 - **Parties automatiques** : avec `?autoplay` dans l'adresse, l'IA joue les deux camps d'une partie 1 joueur. `tests/autoplay.js` s'en sert pour enchaîner des parties complètes en temps accéléré (équipes libres et scénarios tirés au hasard) et signaler plantages et blocages ; la commande est en tête du fichier.
 
 ## Deluxe Set 01 et Paint Pack 01
@@ -93,13 +108,11 @@ Après une modification du code, relancer `docker compose up -d --build` (les fi
 
 ## Lancer sans Docker
 
-N'importe quel serveur statique fait l'affaire, par exemple :
-
 ```bash
-python3 -m http.server 8080
+PORT=8080 node server.js
 ```
 
-Ouvrir directement `index.html` en `file://` fonctionne pour jouer, mais le bouton « DOWNLOAD ASSETS » nécessite un vrai serveur HTTP (il utilise `fetch`).
+N'importe quel serveur statique (`python3 -m http.server 8080`…) suffit pour jouer seul ou à deux sur le même écran ; seul le jeu en ligne a besoin de `server.js`. Ouvrir directement `index.html` en `file://` fonctionne aussi, mais le bouton « DOWNLOAD ASSETS » nécessite un vrai serveur HTTP (il utilise `fetch`).
 
 ## Traduction française
 
