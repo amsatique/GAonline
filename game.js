@@ -3092,8 +3092,9 @@
     }
     if(staying&&!mode.allowStay)return;
     const trackPath=(unit.originalId||unit.id)==="delta-plus"||label==="Critical Rescue";
-    const chosenPath=trackPath&&moved?(mode.selectedPath||uniChooseRoute(unit,mode,q,r)):null;
-    if(trackPath&&moved&&!chosenPath){addLog("Aucun chemin valide");renderAll();return;}
+    // Si aucun itinéraire n'est reconstitué (cas imprévu), on ne bloque plus le jeu : le déplacement reste légal
+    // (vérifié ci-dessus) et les effets « le long du trajet » ne prennent en compte que l'arrivée.
+    const chosenPath=trackPath&&moved?(mode.selectedPath||uniChooseRoute(unit,mode,q,r)||[{q:unit.q,r:unit.r},{q,r}]):null;
     unit.lastMovePath=chosenPath;
     if(adjustableMovement){
       if(movementDraft)movementDraft.path=chosenPath;

@@ -1013,3 +1013,14 @@ found('Mass Produced copies and mirrored official units get instance ids and kee
  assert(E.mirrorSafeUnit('dx-gundam')&&E.mirrorSafeUnit('aerial')&&!E.mirrorSafeUnit('hero-gundam'));
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });
+found('Hover route tracking crosses impassable terrain like reachable() does (Delta Plus on Lockdown)',()=>{
+ const a=['delta-plus','gm','ball'],b=['zaku-i','rick-dom','oggo'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const prev=D.map;D.map=D.maps['operation-lockdown'];try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];const dp=s.units.find(x=>(x.originalId||x.id)==='delta-plus');dp.zone='board';dp.q=7;dp.r=4;dp.upgrades.speed=1;
+  assert(E.hasHover(dp));const reach=E.reachable(s,dp,2);assert(reach.has(E.key(7,2)),'Hover reaches across the pillar');
+  const path=E.shortestMovementPath(s,dp,2,{},{q:7,r:2});assert(path,'a tracked route exists');assert(path.some(h=>E.impassableAt(h.q,h.r)),'route crosses the pillar');assert(!E.impassableAt(path.at(-1).q,path.at(-1).r));
+  const best=E.bestMovementPath(s,dp,2,{},{q:7,r:2},E.allEnemies(s,dp));assert(best,'scored route exists too');
+ }finally{D.map=prev;}
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});

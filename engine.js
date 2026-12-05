@@ -265,8 +265,12 @@
     let cost=0;
     const step=(a,b)=>1+((options.ignoreElevation||hasHover(unit))?0:Math.max(0,elevationAt(state,b.q,b.r)-Math.max(elevationAt(state,a.q,a.r),startElevation>0?startElevation:0)));
     for(let i=1;i<path.length;i++)cost+=step(path[i-1],path[i]);
-    return neighbors(at.q,at.r).flatMap(([q,r])=>{
+    // Comme reachable() : une Unité avec Hover peut traverser un terrain infranchissable sans s'y arrêter.
+    const hover=hasHover(unit);
+    const around=hover?rawNeighbors(at.q,at.r).filter(([q,r])=>inBounds(q,r)||impassableAt(q,r)):neighbors(at.q,at.r);
+    return around.flatMap(([q,r])=>{
       const k=key(q,r);if(options.forbidden?.has(k))return [];
+      if(impassableAt(q,r)){const next=cost+1;return next>budget?[]:[{q,r,cost:next,canEnd:false}];}
       const occupant=unitAt(state,q,r),garrison=garrisonAt(state,q,r),base=baseAt(q,r);
       const jump=startElevation>0&&elevationAt(state,q,r)<startElevation;
       if(base&&base.team!==unit.team||!jump&&((occupant&&occupant.team!==unit.team)||(garrison&&garrison.team!==unit.team)))return [];
