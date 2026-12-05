@@ -1199,7 +1199,7 @@
     group.classList.add("attack-targeting-fx");
     group.classList.add(team==="zeon"?"team-zeon":"team-fed");
     if(garrison)group.classList.add("garrison-target");
-    group.innerHTML=`<line class="targeting-guide" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"></line><g class="targeting-reticle" transform="translate(${a.x} ${a.y})"><circle class="targeting-ring outer" r="19"></circle><circle class="targeting-ring inner" r="9"></circle><path class="targeting-cross" d="M-25 0H-12 M12 0H25 M0-25V-12 M0 12V25"></path><path class="targeting-corners" d="M-20-12V-20H-12 M12-20H20V-12 M20 12V20H12 M-12 20H-20V12"></path></g><g class="target-lock-mark" transform="translate(${b.x} ${b.y})"><circle r="22"></circle><path d="M-28 0H-18 M18 0H28 M0-28V-18 M0 18V28"></path></g>`;
+    group.innerHTML=`<line class="targeting-guide" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"></line><g class="targeting-reticle" transform="translate(${a.x} ${a.y})"><circle class="targeting-ring outer" r="19"></circle><circle class="targeting-ring inner" r="9"></circle><path class="targeting-cross" d="M-25 0H-12 M12 0H25 M0-25V-12 M0 12V25"></path><path class="targeting-corners" d="M-20-12V-20H-12 M12-20H20V-12 M20 12V20H12 M-12 20H-20V12"></path></g><g transform="translate(${b.x} ${b.y})"><g class="target-lock-mark"><circle r="22"></circle><path d="M-28 0H-18 M18 0H28 M0-28V-18 M0 18V28"></path></g></g>`;
     const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const travelTime=reduced?70:470;
     const lockTime=reduced?70:190;
@@ -2021,7 +2021,7 @@
     if(!losInspection.enabled||!source||source.zone==="reserve")return "";
     const inspectionWeapons=inspectionWeaponsFor(source);
     const maximumRange=Math.max(0,...inspectionWeapons.map(weaponRange));
-    const point=hex=>`${x0+hex.q*dx},${y0+(hex.r+(hex.q&1)*.5)*dy}`;
+    const point=hex=>{const p=boardPoint(hex.q,hex.r);return `${p.x},${p.y}`;};
     const targets=[
       ...E.livingEnemies(state,source),
       ...state.garrisons.filter(garrison=>garrison.team!==source.team),
@@ -2038,7 +2038,7 @@
         // Green now means the target is actually legal under both LOS and Engagement.
         // Orange means geometry/LOS is clear but Engagement forces the attack elsewhere.
         const route=details.paths.find(candidate=>candidate.clear)||details.paths[0];
-        const targetX=x0+target.q*dx,targetY=y0+(target.r+(target.q&1)*.5)*dy;
+        const {x:targetX,y:targetY}=boardPoint(target.q,target.r);
         const aria=engagementBlocked?"Ligne de vue dégagée. Ciblage impossible en étant engagé.":canAttack?"Cible d’attaque légale":"Ligne de vue bloquée";
         const title=engagementBlocked?"LDV DÉGAGÉE · Ciblage impossible — ENGAGÉ":specialAoeClear&&!details.clear?"La ligne de zone spéciale atteint cette cible même si la ligne de vue normale est bloquée":ignoresLos?"Cible légale avec une Arme qui ignore la ligne de vue":canAttack?"Cible légale avec au moins une Arme":"Aucune Arme à portée ne peut légalement cibler cet ennemi";
         return `<g aria-label="${aria}"><title>${title}</title><polyline class="los-path ${status}" points="${route.path.map(point).join(" ")}"></polyline><circle class="los-endpoint ${status}" cx="${targetX}" cy="${targetY}" r="25"></circle><g class="los-range-badge ${status}" transform="translate(${targetX+20} ${targetY-21})"><circle r="8"></circle><text y=".5">${distance}</text></g></g>`;
@@ -2198,8 +2198,8 @@
     const afterUnits=board.querySelector(":scope > g.los-overlay-layer");
     for(const node of unitsNodes)board.insertBefore(node,afterUnits);
     // Calques de surcouche (lignes de vue, Engagement, avertissements) : même rotation, projetés au niveau du sol.
-    for(const layer of board.querySelectorAll(":scope > g.los-overlay-layer, :scope > g.engaged-overlay-layer, :scope > g.attack-warning-layer"))
-      layer.setAttribute("transform",`translate(0 ${(mid.y-mid.y*tilt).toFixed(1)}) scale(1 ${tilt}) rotate(${isoAngle.toFixed(1)} ${mid.x.toFixed(1)} ${mid.y.toFixed(1)})`);
+    // (Les calques de lignes de vue, d'Engagement et d'avertissement sont déjà dessinés avec boardPoint(), qui
+    // tient compte de la vue en relief : aucune transformation supplémentaire ici.)
     // Cadre fixe, indépendant de l'angle : le cercle qui contient tout le plateau quelle que soit sa rotation.
     // Le zoom ne varie donc pas quand on fait tourner le terrain.
     let reach=0;
@@ -2313,10 +2313,10 @@
     }
     let engagedLayer="";
     if(active&&hasEngagement){
-      const activeCx=x0+active.q*dx,activeCy=y0+(active.r+(active.q&1)*.5)*dy;
+      const {x:activeCx,y:activeCy}=boardPoint(active.q,active.r);
       engagedLayer+=engagedMarker(activeCx,activeCy,"DÉPL. -1","penalty");
       engagedTargets.forEach(target=>{
-        const targetCx=x0+target.q*dx,targetCy=y0+(target.r+(target.q&1)*.5)*dy;
+        const {x:targetCx,y:targetCy}=boardPoint(target.q,target.r);
         engagedLayer+=engagedMarker(targetCx,targetCy,"ENGAGÉ","target");
       });
     }
@@ -2324,7 +2324,7 @@
     let attackWarningLayer="";
     if(humanAttack&&mode.losWarningKey&&mode.losBlockedTargets?.has(mode.losWarningKey)){
       const [q,r]=E.fromKey(mode.losWarningKey);
-      attackWarningLayer=attackLosWarningMarker(x0+q*dx,y0+(r+(q&1)*.5)*dy);
+      const warning=boardPoint(q,r);attackWarningLayer=attackLosWarningMarker(warning.x,warning.y);
     }
     $("#board").innerHTML=`<defs>${defs}</defs>${cells}${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g><g class="attack-warning-layer">${attackWarningLayer}</g>`;
     $("#board").classList.toggle("iso",isoView);
@@ -2534,7 +2534,7 @@
     requestAnimationFrame(()=>{
       const svg=$("#board"), menu=$("#command-menu"); if(!svg||!menu.innerHTML)return;
       const size=27,x0=72,y0=32,dx=size*1.5,dy=Math.sqrt(3)*size;
-      const p=svg.createSVGPoint();p.x=x0+unit.q*dx;p.y=y0+(unit.r+(unit.q&1)*.5)*dy;
+      const p=svg.createSVGPoint();const at=boardPoint(unit.q,unit.r);p.x=at.x;p.y=at.y;
       const screen=p.matrixTransform(svg.getScreenCTM());
       const menuWidth=menu.offsetWidth||190;
       const preferred=menuPlacement==="right"?screen.x+30:screen.x-menuWidth-30;
@@ -6106,6 +6106,8 @@
 
   $("#restart-btn").addEventListener("click",()=>{if(confirm("Recommencer la partie et effacer l’état actuel ?"))resetGame();});
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
+  // « ?debug » : accès à l'état pour les scripts de test (placer des Unités, forcer un rendu). Sans effet sinon.
+  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),E,D};
   if(autoplayMode()){
     window.__gaTrace=[];
     window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,
