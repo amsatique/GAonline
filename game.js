@@ -138,7 +138,13 @@
   function teamName(team) { return teamMeta(team).name; }
   const SIDE_COLORS = Object.freeze({ blue:"#36b7ff", red:"#ff405a" });
   function sidePalette(team) { return E.matchSidePalette(state?.factions||matchFactions,team); }
-  function sideColor(team) { return SIDE_COLORS[sidePalette(team)]; }
+  // Mode daltonien : Zeon passe en orange (bien distinct du bleu) et chaque camp reçoit une forme propre (CSS body.cb).
+  const CB_KEY="ga.colorblind";
+  let colorblindMode=(()=>{try{return localStorage.getItem(CB_KEY)==="1";}catch{return false;}})();
+  const CB_SIDE_COLORS=Object.freeze({ blue:"#3c9dff", red:"#ff9a1f" });
+  function sideColor(team) { return (colorblindMode?CB_SIDE_COLORS:SIDE_COLORS)[sidePalette(team)]; }
+  function applyColorblindMode(){document.body.classList.toggle("cb",colorblindMode);const b=$("#cb-btn");if(b){b.setAttribute("aria-pressed",String(colorblindMode));b.title=colorblindMode?"Mode daltonien activé — cliquer pour le désactiver":"Activer le mode daltonien (formes en plus des couleurs)";}}
+  function setColorblindMode(on){colorblindMode=!!on;try{localStorage.setItem(CB_KEY,colorblindMode?"1":"0");}catch{}applyColorblindMode();if(state)renderAll();}
   function addLog(message) { state.log.unshift(message); state.log = state.log.slice(0, 14); if (typeof window !== "undefined" && window.__gaTrace) { const used=/capacité de Commandement (.+)$/.exec(message); if (used) { const tally=(window.__gaAbilities ||= {}); tally[used[1]]=(tally[used[1]]||0)+1; } window.__gaTrace.push(message); if (window.__gaTrace.length > 400) window.__gaTrace.shift(); } }
   function totalUpgrades(unit) { return Object.values(unit.upgrades).reduce((a,b) => a+b, 0); }
   function getTactic(id,ownerTeam=null) {
@@ -1871,7 +1877,7 @@
   }
 
   function renderTimeline() {
-    const timelineIcon = unit => `<button type="button" class="timeline-icon ${unit.id===state.activeUnitId?"active":""} ${state.resolvedThisTick.has(unit.id)?"acted":""} ${unit.zone==="reserve"?"reserve":""}" style="--team:${sideColor(unit.team)}" data-timeline-unit-id="${unit.id}" title="Voir la carte et l’état · ${unit.name}${unit.weaponBadge?` ${unit.weaponBadge}`:""}" aria-label="Voir la carte et l’état ${unit.name}${unit.weaponBadge?` ${unit.weaponBadge}`:""}"><img src="${unit.icon}" alt=""></button>`;
+    const timelineIcon = unit => `<button type="button" class="timeline-icon side-${sidePalette(unit.team)} ${unit.id===state.activeUnitId?"active":""} ${state.resolvedThisTick.has(unit.id)?"acted":""} ${unit.zone==="reserve"?"reserve":""}" style="--team:${sideColor(unit.team)}" data-timeline-unit-id="${unit.id}" title="Voir la carte et l’état · ${unit.name}${unit.weaponBadge?` ${unit.weaponBadge}`:""}" aria-label="Voir la carte et l’état ${unit.name}${unit.weaponBadge?` ${unit.weaponBadge}`:""}"><img src="${unit.icon}" alt=""></button>`;
     const timeline=$("#timeline");
     timeline.innerHTML = Array.from({length:10},(_,index)=>{
       const slot=index+1;
@@ -2322,6 +2328,7 @@
         ${rwsStatusBadge(unit,cx,cy)}
         <rect class="unit-hp-bg" x="${cx-20}" y="${cy+20}" width="40" height="5" rx="2"></rect>
         <rect class="unit-hp" x="${cx-19}" y="${cy+21}" width="${38*unit.hp/unit.maxHp}" height="3" rx="1"></rect>
+        <g class="team-glyph side-${sidePalette(unit.team)}" aria-hidden="true">${sidePalette(unit.team)==="red"?`<path d="M ${cx-20} ${cy+9} l6 6 -6 6 -6 -6 Z"></path>`:`<circle cx="${cx-20}" cy="${cy+15}" r="5.5"></circle>`}</g>
         <text class="unit-name" x="${cx}" y="${cy+34}">${unit.name === "Zaku II" ? unit.role : unit.name}</text>
       </g>`;
     }
@@ -6020,7 +6027,8 @@
       ]],
     ];
     const body=sections.map(([title,rows])=>`<h3>${title}</h3><div class="cheat-grid">${rows.map(([svg,name,text])=>`<div class="cheat-row">${svg}<div><b>${name}</b><p>${text}</p></div></div>`).join("")}</div>`).join("");
-    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">AIDE // PENSE-BÊTE</span><h2>Les symboles du jeu</h2><p class="squad-hint">Astuce : en partie, cliquez sur une case pour voir ce qu’elle contient.</p><div class="cheat-scroll">${body}</div><div class="extras-actions"><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Pense-bête");
+    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">AIDE // PENSE-BÊTE</span><h2>Les symboles du jeu</h2><p class="squad-hint">Astuce : en partie, cliquez sur une case pour voir ce qu’elle contient.</p><div class="cheat-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-cb-toggle aria-pressed="${colorblindMode}">${colorblindMode?"Mode daltonien : activé":"Mode daltonien : désactivé"}</button><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Pense-bête");
+    overlay.querySelector("[data-cb-toggle]")?.addEventListener("click",()=>{const scroll=overlay.querySelector(".cheat-scroll")?.scrollTop||0;setColorblindMode(!colorblindMode);showCheatSheet();const next=$("#extras-overlay .cheat-scroll");if(next)next.scrollTop=scroll;});
     overlay.querySelector(".extras-card").classList.add("cheat-card");
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
   }
@@ -6240,6 +6248,8 @@
   })();
   $("#guide-btn")?.addEventListener("click",()=>showGuide(0));
   $("#cheat-btn")?.addEventListener("click",()=>showCheatSheet());
+  $("#cb-btn")?.addEventListener("click",()=>setColorblindMode(!colorblindMode));
+  applyColorblindMode();
   $("#title-cheat")?.addEventListener("click",()=>{SFX.menuConfirm?.();showCheatSheet();});
   $("#iso-btn")?.addEventListener("click",()=>setIsoView(!isoView));
   setupIsoRotation();

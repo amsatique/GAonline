@@ -3107,3 +3107,22 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 #board.iso.attack-mode .unit-node.iso-figure:not(.is-target) .unit-figure { opacity:.32; }
 #board.iso.attack-mode .unit-node.iso-figure.is-target .unit-figure { filter:drop-shadow(0 0 5px #ff405a) drop-shadow(0 0 10px rgba(255,64,90,.8)); }
 .command-menu .menu-warning strong, #command-menu .menu-warning strong { color:#ffb4bf; }
+
+/* fr45 — Mode daltonien : Zeon en orange, et une forme par camp (plein ● pour le camp bleu, tirets ◆ pour le camp orange) */
+.team-glyph { display:none; pointer-events:none; }
+body.cb { --zeon:#ff9a1f; --danger:#ff9a1f; }
+body.cb .team-glyph { display:inline; stroke:#07111d; stroke-width:1.4; }
+body.cb .team-glyph.side-blue { fill:#3c9dff; } body.cb .team-glyph.side-red { fill:#ff9a1f; }
+body.cb .unit-base.zeon { stroke:#ff9a1f; stroke-dasharray:6 3; }
+body.cb .unit-base.fed { stroke:#3c9dff; }
+body.cb .token-counter-bg.zeon { stroke:#ff9a1f; stroke-dasharray:3 2; }
+body.cb .fusion-charge.zeon path { stroke:#ff9a1f; stroke-dasharray:4 2; } body.cb .fusion-charge.zeon circle { fill:#ff9a1f; }
+body.cb .objective-flag.zeon .objective-cloth { fill:#ff9a1f; stroke:#fff; stroke-width:1.2; stroke-dasharray:3 2; filter:none; }
+body.cb .score.zeon { border-right-color:#ff9a1f; }
+body.cb .timeline-icon.side-red { border-style:dashed; }
+body.cb #board image[href*="-red.png"] { filter:hue-rotate(40deg) saturate(1.5) brightness(1.1) drop-shadow(0 2px 2px rgba(0,0,0,.72)); }
+body.cb .garrison-record img[src*="-red.png"] { filter:hue-rotate(40deg) saturate(1.5) brightness(1.1); }
+/* Cases attaquables : contour blanc hachuré, pour ne pas dépendre du rouge */
+body.cb .hex.targetable > polygon:first-child, body.cb .hex.aoe-visible > polygon:first-child { stroke:#fff; stroke-dasharray:5 3; stroke-width:3; }
+body.cb #board.iso.attack-mode .unit-node.iso-figure.is-target .unit-figure { filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px rgba(255,154,31,.9)); }
+.icon-btn.cb-btn[aria-pressed="true"] { background:#1d4a6e; border-color:#9ad8ff; }
