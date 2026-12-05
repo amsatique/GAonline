@@ -629,6 +629,14 @@
         return allies.length>=2&&gain>4?52+Math.min(28,gain):-Infinity;
       })():-Infinity,
       "kira-kira": attacks.length ? 64 : -Infinity,
+      // Deluxe Set 01 / Paint Pack 01
+      "focus": [unit.command,unit.command2].some(c=>(c?.energy||0)>unit.energy) ? 60 : 30,
+      "patch-system": unit.hp<=unit.maxHp-2||Object.values(unit.statuses||{}).some(Boolean) ? 56+(Object.values(unit.statuses||{}).filter(Boolean).length*6) : -Infinity,
+      "shoulder-bash-tactic": 55,
+      "contest-ground": 62,
+      "breaker-sweep": 58,
+      "clean-shot": state.units.some(enemy=>enemy.team!==unit.team&&enemy.zone==="board"&&enemy.hp<=1&&engine.distance(unit,enemy)<=3) ? 80 : 52,
+      "pin-down": 60,
       "renewed-power": attacks.length ? 54 : -Infinity,
       "armor-upgrade": unit.hp<=unit.maxHp*0.55 ? 58 : visibleEnemyUnits.length ? 52 : 28,
       "heros-might": (state.rescuedGarrisons?.[unit.team]||0)>=3 && [unit.command,unit.command2].some(c=>(c?.energy||0)>0) ? (unit.energy===0?72:unit.energy===1?62:44) : -Infinity,
@@ -791,12 +799,12 @@
       return damage<Math.max(2,dice*0.55);
     }
     if(card.id==="breaking-blow")return (context.targets||1)>1||(context.targetUpgrades||0)>0||(context.breakingBlowValue||0)>=22;
-    if(card.id==="limiter-release"||card.id==="linked-strike")return context.attackBoostValue===undefined?true:context.attackBoostValue>=18;
+    if(card.id==="limiter-release"||card.id==="linked-strike"||["federation-fire","underdog-strike","systematic-elimination"].includes(card.id))return context.attackBoostValue===undefined?true:context.attackBoostValue>=18;
     if(card.id==="interception")return (context.challengeGain||0)>=3;
     if(card.id==="bit-shield")return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
     if(card.id==="strikethrough")return context.strikethroughValue===undefined?(context.damage||0)>0:context.strikethroughValue>=18;
     if(card.id==="target-reacquisition")return (context.misses||0)>=2;
-    if(card.id==="grunts-guard")return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
+    if(card.id==="grunts-guard"||card.id==="formation-defense"||card.id==="federation-shield-dx")return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
     if(card.id==="quick-block"){
       const damage=Math.max(0,context.damage||0), hp=Number.isFinite(context.hp)?context.hp:Infinity;
       return context.blockValue===undefined?(damage>=2||damage>=hp):context.blockValue>=18;

@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 89 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,89);assert.equal(new Set(cards.map(c=>c.card)).size,89);
+found('All 101 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,101);assert.equal(new Set(cards.map(c=>c.card)).size,101);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -825,4 +825,16 @@ found('DX01 mass-produced units: official stats, Hover, Basic Model timeline pen
  for(const x of [zi,g]){x.zone='board';x.q=3;x.r=3;x.nextAt=4;x.hp=0;}
  E.defeatUnit(s,zi,'zeon');E.defeatUnit(s,g,'zeon');assert.equal(g.nextAt-zi.nextAt,1);assert.equal(s.vp.zeon,zi.vp+g.vp);
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('DX01/PA01 tactics batch 1: requirements, traits and data integrity',()=>{
+ const card=id=>D.tactics.find(c=>c.id===id);
+ for(const id of ['patch-system','focus','shoulder-bash-tactic','contest-ground','breaker-sweep','underdog-strike','systematic-elimination'])assert.equal(E.tacticRequirement(card(id)).type,'none',id);
+ assert.deepEqual(E.tacticRequirement(card('clean-shot')),{type:'trait',team:'trait-zeon'});assert.deepEqual(E.tacticRequirement(card('federation-fire')),{type:'trait',team:'trait-ef'});
+ // Official traits: Earth Federation / Zeon units unlock their trait cards; others do not.
+ assert(E.tacticAllowedForSquad(card('clean-shot'),['zaku-i','aerial','pharact']));assert(E.tacticAllowedForSquad(card('clean-shot'),['red-comet-zaku','aerial','pharact']));assert(!E.tacticAllowedForSquad(card('clean-shot'),['ball','aerial','pharact']));
+ assert(E.tacticAllowedForSquad(card('pin-down'),['hero-gundam','aerial','pharact']));assert(E.tacticAllowedForSquad(card('formation-defense'),['torohachi','aerial','pharact']));assert(!E.tacticAllowedForSquad(card('federation-shield-dx'),['zaku-i','rick-dom','aerial']));
+ assert(E.hasTrait({id:'ball'},'trait-ef'));assert(E.hasTrait({id:'unicorn-gundam-fed',originalId:'unicorn-gundam'},'trait-ef'));assert(!E.hasTrait({id:'aerial'},'trait-ef'));
+ for(const c of D.tactics.filter(c=>['dx01-common','trait-ef','trait-zeon'].includes(c.team))){assert(fs.existsSync(base+c.card),c.card);assert(['COMMAND','RESPONSE','ATTACK'].includes(c.timing));assert(!/[฀-๿]/.test(c.text));}
+ // A Zeon-only squad now gets a full legal deck without any demo card.
+ const deck=E.buildCustomDeck(['zaku-i','rick-dom','red-comet-zaku'],()=>.4);assert.equal(deck.length,9);assert(deck.every(id=>!['fed','zeon'].includes(card(id).team)||id==='crimson-execution'),deck.join());
 });

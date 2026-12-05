@@ -105,7 +105,7 @@
       ongoing: { name: "Fight to the End", text: "Avec 6 Dégâts ou plus, gagne Force +1 ; avec 12 Dégâts ou plus, gagne encore Force +1" }
     },
     {
-      id: "hero-gundam", team: "white-devil", name: "Gundam [Hero of Side 7]", model: "RX-78-2", role: "Legendary Hero",
+      id: "hero-gundam", traits: ["trait-ef"], team: "white-devil", name: "Gundam [Hero of Side 7]", model: "RX-78-2", role: "Legendary Hero",
       hp: 15, vp: 8, tl: 2, card: "assets/cards/units/st01/unit-hero-gundam-en.webp", portrait: "right",
       icon: "assets/icons/icon-hero-gundam.png",
       weapons: [
@@ -116,7 +116,7 @@
       response: { name: "Escape from Side 7", text: "Après un Secours de Garnison réussi, gagnez 1 Énergie" }
     },
     {
-      id: "red-comet-zaku", team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "The Red Comet",
+      id: "red-comet-zaku", traits: ["trait-zeon"], team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "The Red Comet",
       hp: 12, vp: 7, tl: 2, card: "assets/cards/units/st01/unit-red-comet-zaku-en.webp", portrait: "right", weaponBadge: "AXE",
       icon: "assets/icons/icon-red-comet-zaku.png",
       weapons: [
@@ -213,7 +213,7 @@
     // --- Deluxe Set 01 : Mobile Suits de série (cartes officielles DX01-U05/U07/U08) ---
     // Jouables via « Équipe libre ».
     {
-      id: "zaku-i", team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
+      id: "zaku-i", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
       hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
       weapons: [
         { id: "zaku-i-knuckle-shield", name: "Knuckle Shield", timeline: 2, range: 1, strength: 3, critical: "push2" },
@@ -223,7 +223,7 @@
       response: { id: "basic-model", name: "Basic Model", text: "Quand cette Unité est détruite, sa pénalité de Chronologie est réduite de 1", textEn: "Quand cette Unité est détruite : elle subit 1 de pénalité de Chronologie en moins." }
     },
     {
-      id: "ball", team: "dx01-fed", name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true,
+      id: "ball", traits: ["trait-ef"], team: "dx01-fed", name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true,
       hp: 10, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u05-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u05.png",
       weapons: [
         { id: "ball-180mm-cannon", name: "180mm Cannon", timeline: 2, range: 3, strength: 3, critical: "gainEnergy1" }
@@ -233,7 +233,7 @@
       ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
     },
     {
-      id: "rick-dom", team: "dx01-zeon", name: "Rick Dom", model: "MS-09R", role: "Charging Bulwark", massProduced: true, hover: true,
+      id: "rick-dom", traits: ["trait-zeon"], team: "dx01-zeon", name: "Rick Dom", model: "MS-09R", role: "Charging Bulwark", massProduced: true, hover: true,
       hp: 12, vp: 6, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u08-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u08.png",
       weapons: [
         { id: "rick-dom-heat-saber", name: "Heat Saber", timeline: 2, range: 1, strength: 4, critical: "slow" },
@@ -290,7 +290,21 @@
     { id: "jet-scrander", team: "secret", name: "Jet Scrander", timing: "COMMAND", unitOnly: "mazinger-z", card: "assets/cards/tactics/secret/tactic-jet-scrander.jpg", text: "Mazinger Z se déplace de 5 cases max vers une Unité ennemie, en ignorant les effets du terrain" },
     { id: "gundam-go", team: "gqx", name: "GUNDAM GO!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-gundam-go.jpg", text: "Toutes les Unités alliées peuvent se déplacer d’1 case max" },
     { id: "kira-kira", team: "gqx", name: "KIRA KIRA!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-kira-kira.jpg", text: "À jouer avant de déclarer l’attaque ; pour cette attaque, Dégâts +1 par Critique obtenu, sans limite" },
-    { id: "another-timeline", team: "gqx", name: "Another Timeline", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/gqx/tactic-another-timeline.jpg", text: "Après le lancer des dés d’attaque mais avant la résolution, vous pouvez relancer une fois tous les dés d’attaque et devez conserver tous les nouveaux résultats" }
+    { id: "another-timeline", team: "gqx", name: "Another Timeline", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/gqx/tactic-another-timeline.jpg", text: "Après le lancer des dés d’attaque mais avant la résolution, vous pouvez relancer une fois tous les dés d’attaque et devez conserver tous les nouveaux résultats" },
+    // --- Deluxe Set 01 / Paint Pack 01 : cartes Tactique officielles (premier lot) ---
+    // team "dx01-common" = sans condition ; "trait-ef" / "trait-zeon" = au moins une Unité portant ce trait.
+    { id: "patch-system", team: "dx01-common", name: "Patch System", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t14-en.webp", text: "L’Unité active répare 2 Dégâts et retire tous ses effets de statut" },
+    { id: "focus", team: "dx01-common", name: "Focus", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t28-en.webp", text: "L’Unité active gagne 1 Énergie" },
+    { id: "shoulder-bash-tactic", team: "dx01-common", name: "Shoulder Bash", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t29-en.webp", text: "L’Unité active pousse de 2 cases une Unité ennemie adjacente" },
+    { id: "contest-ground", team: "dx01-common", name: "Contest Ground", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t13-en.webp", text: "L’Unité active conteste un Objectif sur sa case ou sur une case adjacente" },
+    { id: "breaker-sweep", team: "dx01-common", name: "Breaker Sweep", timing: "COMMAND", card: "assets/cards/tactics/pa01/pa01-t06-en.webp", text: "L’Unité active détruit jusqu’à 2 Améliorations sur une Unité ennemie à Portée 2" },
+    { id: "clean-shot", team: "trait-zeon", name: "Clean Shot", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t21-en.webp", text: "L’Unité active inflige 1 Dégât à une Unité ennemie à Portée 3. Si cela la détruit, piochez 1 carte" },
+    { id: "pin-down", team: "trait-ef", name: "Pin Down", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t07-en.webp", text: "L’Unité active inflige Ralenti à une Unité ennemie à Portée 2. Puis l’Unité active et chaque autre Unité alliée à Portée 2 de cette ennemie gagnent 1 Énergie" },
+    { id: "federation-fire", team: "trait-ef", name: "Federation Fire", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t10-en.webp", text: "L’Unité Earth Federation qui attaque gagne Force +4 pour cette attaque" },
+    { id: "underdog-strike", team: "dx01-common", name: "Underdog Strike", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t30-en.webp", text: "L’attaquant gagne Force +4 pour cette attaque s’il vaut moins de PV que l’un des défenseurs" },
+    { id: "systematic-elimination", team: "dx01-common", name: "Systematic Elimination", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/pa01/pa01-t07-en.webp", text: "Si vous avez détruit au moins 3 Garnisons, l’attaquant gagne Force +4 pour cette attaque" },
+    { id: "formation-defense", team: "trait-ef", name: "Formation Defense", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t12-en.webp", text: "Chaque défenseur reçoit Dégâts -3 lors de cette attaque" },
+    { id: "federation-shield-dx", team: "trait-ef", name: "Federation Shield", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t11-en.webp", text: "Un défenseur Earth Federation allié reçoit Dégâts -2 lors de cette attaque et gagne 1 Amélioration Bouclier" }
   ];
 
   // English reading aids only; these fields do not participate in game rules.
@@ -653,6 +667,7 @@
   units.push(...[
   {
     "id": "unicorn-gundam",
+    "traits": ["trait-ef"],
     "team": "unicorn",
     "name": "Unicorn Gundam (Destroy Mode)",
     "model": "RX-0",
@@ -700,6 +715,7 @@
   },
   {
     "id": "delta-plus",
+    "traits": ["trait-ef"],
     "team": "unicorn",
     "name": "Delta Plus",
     "model": "MSN-001A1",
@@ -747,6 +763,7 @@
   },
   {
     "id": "torohachi",
+    "traits": ["trait-ef"],
     "team": "unicorn",
     "name": "Torohachi",
     "model": "TOLRO-800",
@@ -1052,6 +1069,8 @@
       // Équipes « réservoir » : Unités jouables uniquement via l'équipe libre (pas de trio prédéfini).
       "dx01-fed": { name: "Deluxe Set 01 · Fédération", short: "DX01 FED", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
       "dx01-zeon": { name: "Deluxe Set 01 · Zeon", short: "DX01 ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, builderOnly: true },
+      "trait-ef": { name: "Earth Federation", short: "E.F.", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
+      "trait-zeon": { name: "Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, builderOnly: true },
       "custom-fed": { name: "Équipe libre 1", short: "LIBRE 1", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
       "custom-zeon": { name: "Équipe libre 2", short: "LIBRE 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
     },

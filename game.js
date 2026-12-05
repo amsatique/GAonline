@@ -484,8 +484,14 @@
     if(!targets.some(t=>!t.weapons||t.zone==="board")){finishWindow();return;}
     if(E.responsesBlocked(attacker,targets,attacker.team)){afterAttacker();return;}
     const afterSynchrony=()=>{
-    const attackerCards=["breaking-blow","limiter-release","linked-strike"]
-      .filter(id=>responseCardReady(attacker.team,id)).map(id=>getTactic(id,attacker.team));
+    // DX01 / PA01 : Force +4 sous condition (Federation Fire, Underdog Strike, Systematic Elimination).
+    const dxBoostOk={
+      "federation-fire":()=>E.hasTrait(attacker,"trait-ef"),
+      "underdog-strike":()=>targets.some(t=>(t.weapons?t.vp:t.vp??D.rules.rescue.vp)>attacker.vp),
+      "systematic-elimination":()=>(state.destroyedGarrisons?.[attacker.team]||0)>=3
+    };
+    const attackerCards=["breaking-blow","limiter-release","linked-strike",...Object.keys(dxBoostOk)]
+      .filter(id=>responseCardReady(attacker.team,id)&&(!dxBoostOk[id]||dxBoostOk[id]())).map(id=>getTactic(id,attacker.team));
     if(!attackerCards.length){afterAttacker();return;}
     openResponse(attackerCards,card=>{
       useResponse(card);closeModal();
@@ -493,6 +499,10 @@
         const nearby=E.deployedRws(state,attacker.team).filter(r=>targets.some(t=>E.distance(r,t)===1)).length;
         weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+3+nearby;
         addLog(`Linked Strike : Force +${3+nearby}`);renderAll();afterAttacker();return;
+      }
+      if(dxBoostOk[card.id]){
+        weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+4;
+        addLog(`${card.name} : ${attacker.name} gagne Force +4 pour cette attaque`);renderAll();afterAttacker();return;
       }
       if(card.id==="limiter-release"){
         weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+3;
@@ -548,22 +558,26 @@
     let candidates=entries.filter(entry=>entry.target&&(entry.result?.damage||0)>0);
     const defendingTeam=candidates[0]?.target?.team;
     if(!defendingTeam||E.responsesBlocked(attacker,entries.map(e=>e.target),defendingTeam)){onComplete();return;}
-    const cardId=responseCardReady(defendingTeam,"quick-block")?"quick-block":responseCardReady(defendingTeam,"bit-shield")?"bit-shield":responseCardReady(defendingTeam,"grunts-guard")?"grunts-guard":null;
-    candidates=candidates.filter(e=>cardId==="grunts-guard"?E.gruntEligible(attacker,e.target):e.target.weapons&&e.target.zone==="board");
+    const cardId=responseCardReady(defendingTeam,"quick-block")?"quick-block":responseCardReady(defendingTeam,"bit-shield")?"bit-shield":responseCardReady(defendingTeam,"grunts-guard")?"grunts-guard":responseCardReady(defendingTeam,"formation-defense")?"formation-defense":responseCardReady(defendingTeam,"federation-shield-dx")?"federation-shield-dx":null;
+    candidates=candidates.filter(e=>cardId==="grunts-guard"?E.gruntEligible(attacker,e.target):e.target.weapons&&e.target.zone==="board"&&(cardId!=="federation-shield-dx"||E.hasTrait(e.target,"trait-ef")));
+    const dxBase=cardId==="grunts-guard"?4:cardId==="federation-shield-dx"?2:3;
     if(!cardId||!candidates.length){onComplete();return;}const card=getTactic(cardId,defendingTeam);
     const blockBenefit=entry=>{
       const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
-      const reduction=(card.id==="grunts-guard"?4:3)+extra;
+      const reduction=dxBase+extra;
       return A.damageCardValue?A.damageCardValue(entry.target,Math.max(0,entry.result.damage-(reductions[entry.target.id]||0)),-reduction,E,state):entry.result.damage;
     };
     openResponse([card],()=>{
       const apply=entry=>{
         useResponse(card);closeModal();const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
-        const reduction=(card.id==="grunts-guard"?4:3)+extra;
-        reductions[entry.target.id]=(reductions[entry.target.id]||0)+reduction;
-        addLog(`${card.name} : ${entry.target.name||"Garnison"} reçoit Dégâts -${reduction} de cette attaque`);renderAll();onComplete();
+        const reduction=dxBase+extra;
+        // Formation Defense protège tous les défenseurs ; Federation Shield (DX01) donne aussi 1 Bouclier.
+        const protectedEntries=card.id==="formation-defense"?candidates:[entry];
+        for(const item of protectedEntries)reductions[item.target.id]=(reductions[item.target.id]||0)+reduction;
+        if(card.id==="federation-shield-dx")grantUpgrade(entry.target,"shield",1);
+        addLog(`${card.name} : ${protectedEntries.map(item=>item.target.name||"Garnison").join(", ")} — Dégâts -${reduction} de cette attaque${card.id==="federation-shield-dx"?" et 1 Amélioration Bouclier":""}`);renderAll();onComplete();
       };
-      if(candidates.length===1||isAiTeam(defendingTeam)){
+      if(candidates.length===1||isAiTeam(defendingTeam)||card.id==="formation-defense"){
         const entry=isAiTeam(defendingTeam)?candidates.slice().sort((a,b)=>blockBenefit(b)-blockBenefit(a))[0]:candidates[0];
         apply(entry);return;
       }
@@ -4402,6 +4416,7 @@
     if(card.unitOnly&&exUnitId(unit)!==card.unitOnly)return `Utilisable uniquement par ${D.units.find(candidate=>candidate.id===card.unitOnly)?.name||"l’Unité désignée"}`;
     if(card.team==="witch"&&card.timing==="COMMAND")return exCommandIssue(card,unit);
     if(card.team==="unicorn"&&card.timing==="COMMAND")return uniCommandIssue(card,unit);
+    if(["dx01-common","trait-ef","trait-zeon"].includes(card.team))return dxCommandIssue(card,unit);
     if(card.id==="entrenched-position"&&unit.id!=="guntank")return "Utilisable uniquement quand Guntank est actif";
     if(card.id==="forward-artillery"&&unit.id!=="guncannon")return "Utilisable uniquement quand Guncannon est actif";
     if(card.id==="last-shot-counts"&&unit.id!=="gundam")return "Utilisable uniquement quand Gundam est actif";
@@ -4492,10 +4507,66 @@
     chooseNext();
   }
 
+  // --- Deluxe Set 01 / Paint Pack 01 : cartes COMMAND ---
+  // (les tests chargent les fonctions une à une : pas de constante partagée ici, on se fie au `team` de la carte)
+  function dxInRange(unit,target,range){return E.distance(unit,target)<=range&&(E.distance(unit,target)<=1||E.hasLineOfSight(state,unit,target));}
+  function dxCommandIssue(card,unit){
+    if(!unit||unit.zone!=="board")return "L’Unité active doit être sur le plateau";
+    const foes=E.livingEnemies(state,unit);
+    if(card.id==="patch-system"&&unit.hp>=unit.maxHp&&!Object.values(unit.statuses||{}).some(Boolean))return "Aucun Dégât ni effet de statut à retirer";
+    if(card.id==="shoulder-bash-tactic"&&!foes.some(t=>E.distance(unit,t)===1))return "Aucune Unité ennemie adjacente";
+    if(card.id==="contest-ground"&&(E.supplyScenario(state)||!state.objectives.some(o=>E.distance(unit,o)<=1)))return "Aucun Objectif à contester sur cette case ou à côté";
+    if(card.id==="breaker-sweep"&&!foes.some(t=>dxInRange(unit,t,2)&&totalUpgrades(t)>0))return "Aucune Unité ennemie améliorée à Portée 2";
+    if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
+    if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
+    return "";
+  }
+  function dxUseTactic(card,unit){
+    const done=()=>{menuOpen=true;renderAll();};
+    if(card.id==="patch-system"){
+      markCommand(card);const repair=Math.min(2,unit.maxHp-unit.hp);unit.hp+=repair;unit.statuses={slow:false,fracture:false,disarm:false};
+      addLog(`Patch System : ${unit.name} répare ${repair} Dégât(s) et retire ses effets de statut`);done();return;
+    }
+    if(card.id==="focus"){markCommand(card);unit.energy+=1;addLog(`Focus : ${unit.name} gagne 1 Énergie`);done();return;}
+    if(card.id==="contest-ground"){
+      markCommand(card);
+      const labels={captured:"Objectif pris",neutralized:"Objectif neutralisé",held:"Objectif conservé",blocked:"contestation perdue"};
+      for(const result of E.contestObjectives(state,unit))addLog(`Contest Ground : Objectif ${result.objective.number} — ${labels[result.action]||result.action} (${result.friendly}-${result.enemy})`);
+      done();return;
+    }
+    if(card.id==="shoulder-bash-tactic"){
+      selectEnemy(unit,1,"Shoulder Bash : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>{markCommand(card);beginPushDirection(unit,target,2,()=>renderAll(),"Shoulder Bash");},()=>true,{ignoreLos:true});return;
+    }
+    if(card.id==="breaker-sweep"){
+      selectEnemy(unit,2,"Breaker Sweep : choisissez une Unité ennemie améliorée à Portée 2",target=>{
+        markCommand(card);addLog(`Breaker Sweep : jusqu’à 2 Améliorations détruites sur ${target.name}`);
+        destroyBreakingBlowUpgrades(unit.team,[target],()=>destroyBreakingBlowUpgrades(unit.team,[target],()=>renderAll()));
+      },target=>totalUpgrades(target)>0);return;
+    }
+    if(card.id==="clean-shot"){
+      selectEnemy(unit,3,"Clean Shot : choisissez une Unité ennemie à Portée 3",target=>{
+        markCommand(card);
+        damageUnitResolved(unit,target,1,"Clean Shot","direct",({defeated}={})=>{
+          if(defeated&&state.tacticDecks[unit.team].length){state.hands[unit.team].push(state.tacticDecks[unit.team].shift());addLog("Clean Shot : Unité détruite — Pioche 1");}
+          renderAll();
+        });
+      });return;
+    }
+    if(card.id==="pin-down"){
+      selectEnemy(unit,2,"Pin Down : choisissez une Unité ennemie à Portée 2",target=>{
+        markCommand(card);applyDebuff(target,"slow");
+        const gainers=state.units.filter(ally=>ally.team===unit.team&&ally.zone==="board"&&(ally===unit||dxInRange(ally,target,2)));
+        gainers.forEach(ally=>ally.energy+=1);
+        addLog(`Pin Down : ${target.name} subit Ralenti — Énergie +1 pour ${gainers.map(ally=>ally.name).join(", ")}`);renderAll();
+      });return;
+    }
+  }
+
   function useCommandTactic(card) {
     const unit=activeUnit();
     if(card.team==="witch"){exUseTactic(card,unit);return;}
     if(card.team==="unicorn"){uniUseTactic(card,unit);return;}
+    if(["dx01-common","trait-ef","trait-zeon"].includes(card.team)){dxUseTactic(card,unit);return;}
     if(card.id==="gundam-go"){resolveGundamGo(card);return;}
     if(card.id==="kira-kira"){markCommand(card);unit.nextAttackCriticalOverdrive=true;addLog(`KIRA KIRA! : ${unit.name} prépare son attaque — Dégâts +1 par Critique`);}
     else if (card.id==="built-to-last") { markCommand(card);const repair=totalUpgrades(unit);unit.hp=Math.min(unit.maxHp,unit.hp+repair);addLog(`${unit.name} répare ${repair} HP`); }
