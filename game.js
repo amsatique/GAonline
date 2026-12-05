@@ -3770,7 +3770,7 @@
                 if(criticalEffectsActive(result)&&weapon.critical==="disarm")applyDebuff(target,"disarm");
                 const amount=reducedAttackDamage(attacker,target,Math.max(0,result.damage-(reduction||0)),entry.bitReduction||0);
                 const impact={q:target.q,r:target.r};
-                const applied=E.applyDamage(target,amount,{sourceType:"attack"});
+                const applied=E.applyDamage(target,amount,{sourceType:"attack"});noteAttackDamage(attacker,target,applied);
                 addLog(`${weapon.name} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
                 resolveUnitDefeatWithTactics(target,attacker.team,defeated=>{
                   if(!defeated&&target.zone==="board")survivingDefenders.push(target);
@@ -3910,6 +3910,8 @@
   }
 
 
+  // Unités ayant subi des Dégâts de l'attaque en cours (Sayla's Encouragement, Crowd Control…).
+  function noteAttackDamage(attacker,target,applied){if(applied?.taken>0&&Array.isArray(attacker?.attackDamagedIds)&&target&&!attacker.attackDamagedIds.includes(target.id))attacker.attackDamagedIds.push(target.id);}
   function applyUnitDamagePending(source,target,amount,label,sourceType="direct") {
     if(sourceType==="collision"&&amount>0&&source?.veteranSwing){amount+=1;addLog("Veteran Swing : Dégâts de collision +1");}
     if(sourceType!=="attack"&&amount>0&&E.judgementOfZeonBonus(state,source,target)){amount+=1;addLog(`Judgement of Zeon : ${label} inflige 1 Dégât de plus`);}
@@ -4210,7 +4212,7 @@
       if(defender.zone==="board"){
         const splashPlan=weapon.effect==="splash"?planSplashDamage(attacker,defender,weapon,result,reductions):null;
         const damage=Math.max(0,result.damage-(reductions[defender.id]||0));
-        applied=E.applyDamage(defender,reducedAttackDamage(attacker,defender,damage),{sourceType:"attack"});
+        applied=E.applyDamage(defender,reducedAttackDamage(attacker,defender,damage),{sourceType:"attack"});noteAttackDamage(attacker,defender,applied);
         if (applied.blocked) addLog(`Le Bouclier bloque ${applied.blocked} Dégâts`);
         addLog(`${defender.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
         resolveSplashDamage(attacker,defender,weapon,result,reductions,afterSplash,splashPlan);
@@ -4689,7 +4691,7 @@
                 if(returnTarget.zone==="board"){
                   const splashPlan=weapon.effect==="splash"?planSplashDamage(returningUnit,returnTarget,weapon,result,reductions):null;
                   const damage=Math.max(0,result.damage-(reductions[returnTarget.id]||0));
-                  applied=E.applyDamage(returnTarget,reducedAttackDamage(returningUnit,returnTarget,damage),{sourceType:"attack"});
+                  applied=E.applyDamage(returnTarget,reducedAttackDamage(returningUnit,returnTarget,damage),{sourceType:"attack"});noteAttackDamage(returningUnit,returnTarget,applied);
                   if(applied.blocked)addLog(`Return Fire : le Bouclier bloque ${applied.blocked} Dégâts`);
                   resolveSplashDamage(returningUnit,returnTarget,weapon,result,reductions,afterSplash,splashPlan);
                 }else afterSplash();
