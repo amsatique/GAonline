@@ -4,8 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#06111d">
-  <title>Gundam Assemble — En ligne</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr44">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
+  <title>Gundam Assemble Online</title>
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr45">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -116,7 +123,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.jpg?v=beta15-4-fr44" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.jpg?v=beta15-4-fr45" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -200,10 +207,17 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr44"></script>
-  <script src="engine.js?v=beta15-4-fr44"></script>
-  <script src="ai.js?v=beta15-4-fr44"></script>
-  <script src="card-download.js?v=beta15-4-fr44"></script>
-  <script src="game.js?v=beta15-4-fr44"></script>
+  <script src="data.js?v=beta15-4-fr45"></script>
+  <script src="engine.js?v=beta15-4-fr45"></script>
+  <script src="ai.js?v=beta15-4-fr45"></script>
+  <script src="card-download.js?v=beta15-4-fr45"></script>
+  <script src="game.js?v=beta15-4-fr45"></script>
+  <script>
+    // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      const build = (document.querySelector('script[src*="game.js"]')?.getAttribute("src") || "").match(/[?&]v=([^&]+)/)?.[1] || "dev";
+      addEventListener("load", () => navigator.serviceWorker.register(`sw.js?v=${build}`).catch(() => {}));
+    }
+  </script>
 </body>
 </html>
