@@ -374,7 +374,10 @@
       {x:1,y:0,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},
       {x:2,y:0,z:-2},{x:2,y:1,z:-3},{x:3,y:0,z:-3}
     ];
-    const base=weapon?.aoe==="bopMissile"
+    const base=weapon?.aoe==="cannonFan"
+      // PA01 Guncannon : éventail de 4 cases devant l'Unité (schéma de la carte).
+      ?[{x:0,y:1,z:-1},{x:0,y:2,z:-2},{x:1,y:1,z:-2},{x:-1,y:2,z:-1}]
+      :weapon?.aoe==="bopMissile"
       // DX01 Guntank : fleur de 7 cases dont le centre est à 2 cases de l'Unité (schéma de la carte).
       ?[{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},{x:0,y:3,z:-3},{x:-1,y:3,z:-2},{x:-1,y:2,z:-1}]
       :["warEdge","breastFire"].includes(weapon?.aoe)
@@ -641,6 +644,9 @@
       "clean-shot": state.units.some(enemy=>enemy.team!==unit.team&&enemy.zone==="board"&&enemy.hp<=1&&engine.distance(unit,enemy)<=3) ? 80 : 52,
       "pin-down": 60,
       "dominion-of-zeong": 66,
+      "all-in": 70,
+      "bulwark-siege": 60,
+      "dig-in": 74,
       "zeonic-devotion": 64,
       "through-the-debris": attacks.length ? 56 : 48,
       "renewed-power": attacks.length ? 54 : -Infinity,

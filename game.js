@@ -397,6 +397,23 @@
     exChoose(side,native,"Challenge",pair=>usePair(pair,done),tactic,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);
   }
   // DX01 Gundam — Newtype Reflexes (RESPONSE, Énergie 1) : après son jet d'attaque, place 2 dés sur Critique.
+  // PA01 Gundam — Inspiring Presence (RESPONSE) : après le jet d'attaque d'une autre Unité alliée à Portée 2, relance jusqu'à 3 Ratés.
+  function dxInspiringPresence(attacker,defender,weapon,result,done){
+    if(!result||result.inspiringOffered||result.sharedThreshold||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
+    const leader=state.units.find(u=>u.id==="pa-gundam"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"&&E.distance(u,attacker)<=2&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
+    const misses=(result.results||[]).map((r,i)=>r==="miss"?i:-1).filter(i=>i>=0).slice(0,3);
+    if(!leader||!misses.length){done();return;}
+    result.inspiringOffered=true;
+    const apply=()=>{
+      const dice=[...result.dice];misses.forEach(i=>dice[i]=Math.floor(Math.random()*10)+1);
+      const fresh=E.attackResultFromDice(state,attacker,defender,weapon,dice,{criticalEffectsDisabled:result.criticalEffectsDisabled});
+      Object.assign(result,{dice:fresh.dice,results:fresh.results,hits:fresh.hits,criticals:fresh.criticals,damage:fresh.damage,criticalBonusDamage:fresh.criticalBonusDamage});
+      lastDice=result;addLog(`Inspiring Presence : ${leader.name} fait relancer ${misses.length} Raté(s)`);renderAll();
+      showDiceRoll(result,"INSPIRING PRESENCE",done,{manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});
+    };
+    if(isAiTeam(attacker.team)){apply();return;}
+    exChoose(attacker.team,[{name:`Relancer ${misses.length} Raté(s)`}],"RÉACTION D’UNITÉ // INSPIRING PRESENCE",apply,done);
+  }
   function dxNewtypeReflexes(attacker,defender,weapon,result,done){
     if(!result||result.dxReflexesOffered||attacker?.id!=="dx-gundam"||attacker.energy<1||E.responsesBlocked(attacker,result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender],attacker.team)){done();return;}
     result.dxReflexesOffered=true;
@@ -535,6 +552,13 @@
     },afterAttacker,{targets:targets.length,targetUpgrades:targets.filter(t=>t?.weapons&&t.zone==="board").reduce((sum,t)=>sum+totalUpgrades(t),0),attackBoostValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,3):undefined,breakingBlowValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,2):undefined});
     };
     const afterEnergyBoost=()=>{if(state.units.some(u=>(u.originalId||u.id)==="unicorn-gundam"&&u.team===attacker.team&&u.zone==="board"))uniOfferSynchrony(attacker,targets,weapon,afterSynchrony);else afterSynchrony();};
+    // PA01 Guntank — Coordinated Payload (RESPONSE, Énergie 1) : Force +2 par autre Unité alliée à Portée 3.
+    const payloadAllies=attacker.id==="pa-guntank"&&attacker.energy>=1&&!weapon.payloadOffered?state.units.filter(ally=>ally.team===attacker.team&&ally!==attacker&&ally.zone==="board"&&E.distance(attacker,ally)<=3&&(E.distance(attacker,ally)<=1||E.hasLineOfSight(state,attacker,ally))).length:0;
+    if(payloadAllies>0){
+      weapon.payloadOffered=true;
+      exChoose(attacker.team,[{name:`Force +${payloadAllies*2} pour cette attaque · Énergie 1`}],"RÉACTION D’UNITÉ // COORDINATED PAYLOAD",()=>{attacker.energy-=1;weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+payloadAllies*2;addLog(`Coordinated Payload : ${attacker.name} gagne Force +${payloadAllies*2}`);renderAll();afterEnergyBoost();},afterEnergyBoost);
+      return;
+    }
     // DX01 Zeong — Arm Mega Particle Cannon : [Before Attack Roll] dépenser 1 Énergie pour Force +2.
     if(weapon.effect==="energyStrength2"&&attacker.energy>=1&&!weapon.energyBoostOffered){
       weapon.energyBoostOffered=true;
@@ -668,7 +692,7 @@
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
   function weaponRange(weapon) { return Number.isFinite(weapon?.range)?weapon.range:weapon?.aoe?3:0; }
   function dashBonus(unit) { return Math.max(0, Number(unit?.dashBonus)||(["chars-zaku","red-comet-zaku"].includes(unit?.id)?1:0)); }
-  function usesSpecialAoeLine(weapon){return ["twinBuster","warEdge","godDrill","breastFire","bopMissile"].includes(weapon?.aoe);}
+  function usesSpecialAoeLine(weapon){return ["twinBuster","warEdge","godDrill","breastFire","bopMissile","cannonFan"].includes(weapon?.aoe);}
   function inspectionWeaponsFor(unit){
     const tacticWeapons=(state?.hands?.[unit?.team]||[]).map(id=>getTactic(id,unit.team)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===unit.id)).map(card=>card.weapon);
     return [...(unit?.weapons||[]),...tacticWeapons];
@@ -1601,6 +1625,7 @@
     unit.progressiveRepeatUsed = false;
     unit.attackedWithTailBlade = false;
     unit.attackedWithMachineGun = false;unit.machineGunTargetId = null;
+    unit.movedThisActivation = false;
     unit.handgunRepeatUsed = false;
     mode = null;
     movementDraft = null;
@@ -3115,6 +3140,7 @@
   }
 
   function afterUnitMove(unit, movementType, afterEffects=null, movementOccurred=true, options={}) {
+    if(movementOccurred&&unit&&unit.id===state.activeUnitId&&!["push","pull","swap"].includes(movementType))unit.movedThisActivation=true;
     if(movementOccurred&&unit.zone==="board"&&!unit.entityType){E.syncObjective(state,unit);if(["reposition","swap"].includes(movementType)){E.pickupObjective(state,unit);playPickupFeedback(unit,E.pickupAt(state,unit));}}
     if(movementOccurred&&unit.zone==="board"&&["push","pull"].includes(movementType)){
       playPickupFeedback(unit,E.pickupAt(state,unit));
@@ -3208,7 +3234,10 @@
     // Each SP attack preserves the footprint printed on its card. Breast Fire is
     // the compact five-hex pattern, like War Edge; Twin
     // Buster and God Drill use the complete triangular nine-hex diagram.
-    const base=weapon?.aoe==="bopMissile"
+    const base=weapon?.aoe==="cannonFan"
+      // PA01 Guncannon : éventail de 4 cases devant l'Unité (schéma de la carte).
+      ?[{x:0,y:1,z:-1},{x:0,y:2,z:-2},{x:1,y:1,z:-2},{x:-1,y:2,z:-1}]
+      :weapon?.aoe==="bopMissile"
       // DX01 Guntank : fleur de 7 cases dont le centre est à 2 cases de l'Unité (schéma de la carte).
       ?[{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},{x:0,y:3,z:-3},{x:-1,y:3,z:-2},{x:-1,y:2,z:-1}]
       :["warEdge","breastFire"].includes(weapon?.aoe)
@@ -3391,7 +3420,7 @@
       if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));}
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
-      attacker.lastWeaponTimeline=weapon.timeline;
+      attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     const garrisonPresent=()=>garrison.entityType==="rws"?garrison.zone==="board":state.garrisons.some(item=>item.id===garrison.id);
@@ -3464,6 +3493,7 @@
   }
 
   function damageGarrison(source,garrison,amount,label) {
+    if(amount>0&&Array.isArray(source?.attackDamagedIds)&&!source.attackDamagedIds.includes(garrison.id))source.attackDamagedIds.push(garrison.id);
     const q=garrison.q,r=garrison.r;
     if(garrison.entityType==="rws"){
       if(garrison.zone!=="board")return {damage:0,destroyed:false,q,r};
@@ -3505,6 +3535,7 @@
     if(sourceType!=="attack"&&amount>0&&E.judgementOfZeonBonus(state,source,target)){amount+=1;addLog(`Judgement of Zeon : ${label} inflige 1 Dégât de plus`);}
     const to={q:target.q,r:target.r};
     const applied=E.applyDamage(target,amount,{sourceType});
+    if(sourceType==="attack"&&applied.taken>0&&Array.isArray(source?.attackDamagedIds)&&!source.attackDamagedIds.includes(target.id))source.attackDamagedIds.push(target.id);
     if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
     addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
     const scoringTeam=source?.team&&source.team!==target.team?source.team:(target.team==="fed"?"zeon":"fed");
@@ -3553,7 +3584,7 @@
   }
 
   function offerWeaponAfterRollEffect(attacker,defender,weapon,onComplete=()=>{}) {
-    dxNewtypeReflexes(attacker,defender,weapon,lastDice,()=>exPermet(attacker,defender,weapon,lastDice,()=>{if(state.hands?.[attacker.team]?.includes("target-reacquisition"))uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);}));
+    dxNewtypeReflexes(attacker,defender,weapon,lastDice,()=>dxInspiringPresence(attacker,defender,weapon,lastDice,()=>exPermet(attacker,defender,weapon,lastDice,()=>{if(state.hands?.[attacker.team]?.includes("target-reacquisition"))uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);})));
   }
   function offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete=()=>{}) {
     if(weapon.effect==="disableAllShields"&&attacker.rwsType==="corax"){
@@ -3573,6 +3604,13 @@
     if(weapon.effect==="shieldBreak"){
       if(defender.upgrades?.shield>0)destroyUpgradeToken(defender,"shield",weapon.name);
       onComplete();return;
+    }
+    // PA01 Gundam — Toss Away (RESPONSE, Énergie 1) : après son jet d'attaque, pousse la cible de 2 cases.
+    if(attacker?.id==="pa-gundam"&&attacker.energy>=1&&!weapon.tossAwayOffered&&defender&&(defender.zone==="board"||state.garrisons.some(g=>g.id===defender.id))&&!E.responsesBlocked(attacker,[defender],attacker.team)){
+      weapon.tossAwayOffered=true;
+      const again=()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);
+      exChoose(attacker.team,[{name:`Pousser ${defender.name||"la Garnison"} de 2 cases · Énergie 1`}],"RÉACTION D’UNITÉ // TOSS AWAY",()=>{attacker.energy-=1;addLog(`Toss Away : ${attacker.name} pousse ${defender.name||"la Garnison"} de 2 cases`);beginPushDirection(attacker,defender,2,again,"Toss Away");},again,x=>x.name,()=>0);
+      return;
     }
     // DX01 Guncannon Beam Rifle : [After Attack Roll] Push 2 the target.
     if(weapon.effect==="pushAfterRoll2"){
@@ -3680,7 +3718,7 @@
       }
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
-      attacker.lastWeaponTimeline=weapon.timeline;
+      attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
@@ -3915,7 +3953,7 @@
     const {entries,adjacentUnits,adjacentGarrisons,adjacentRemote,amount}=plan||planSplashDamage(attacker,target,weapon,result,reductions);
     const queue=[...entries];
     const finish=()=>{
-      if(entries.length)addLog(`Cracker Grenade : ${amount} Dégâts répartis sur ${entries.length} ennemi(s) autour de la cible`);
+      if(entries.length)addLog(`${weapon.name} : ${amount} Dégâts répartis sur ${entries.length} ennemi(s) autour de la cible`);
       onComplete({units:adjacentUnits,garrisons:adjacentGarrisons,rws:adjacentRemote});
     };
     const next=()=>{
@@ -4085,6 +4123,18 @@
     };
     next();
   }
+  // PA01 — Guntank « Crowd Control » (pioche 1 si 2 ennemis ou plus ont subi des Dégâts) et
+  // Guncannon « Stunning Shot » (Énergie 1 : chaque cible recule de 1 sur la Chronologie).
+  function dxPaintPackPostCombat(attacker,defender,onComplete=()=>{}) {
+    const targets=(attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender]).filter(Boolean);
+    if(!attacker||attacker.zone!=="board"||E.responsesBlocked(attacker,targets,attacker.team)){onComplete();return;}
+    if(attacker.id==="pa-guntank"&&(attacker.attackDamagedIds||[]).length>=2&&state.tacticDecks[attacker.team].length){
+      state.hands[attacker.team].push(state.tacticDecks[attacker.team].shift());addLog("Crowd Control : 2 ennemis ou plus touchés — Pioche 1");attacker.attackDamagedIds=[];renderAll();
+    }
+    const stunned=targets.filter(t=>t.weapons&&!t.entityType&&t.zone==="board");
+    if(attacker.id!=="pa-guncannon"||attacker.energy<1||!stunned.length){onComplete();return;}
+    exChoose(attacker.team,[{name:`${stunned.map(t=>t.name).join(", ")} : Chronologie +1 · Énergie 1`}],"RÉACTION D’UNITÉ // STUNNING SHOT",()=>{attacker.energy-=1;stunned.forEach(t=>E.advanceUnitTimeline(state,t,1));addLog(`Stunning Shot : ${stunned.map(t=>t.name).join(", ")} recule(nt) de 1 sur la Chronologie`);renderAll();onComplete();},onComplete);
+  }
   function dxCowardlyShot(attacker,defender,onComplete=()=>{}) {
     if(attacker?.id!=="dx-guncannon"||attacker.zone!=="board"||attacker.energy<1||!defender?.weapons||defender.entityType||defender.zone!=="board"||defender.statuses?.slow||E.responsesBlocked(attacker,[defender],attacker.team)){onComplete();return;}
     exChoose(attacker.team,[{name:`${defender.name} subit Ralenti · Énergie 1`}],"RÉACTION D’UNITÉ // COWARDLY SHOT",()=>{attacker.energy-=1;applyDebuff(defender,"slow");addLog(`Cowardly Shot : ${defender.name} subit Ralenti`);renderAll();onComplete();},onComplete);
@@ -4115,7 +4165,7 @@
 
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){dxZeonFortification(attacker,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete))));return;}
+    if(next<0){dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)))));return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4662,6 +4712,16 @@
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
     if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
+    if(card.id==="all-in"){
+      if(unit.id!=="pa-guncannon")return "Utilisable uniquement quand Guncannon « In Position » est actif";
+      const cannon=unit.weapons.find(w=>w.id==="pa-guncannon-240mm");
+      if(!cannon||!E.legalWeaponTargets(state,unit,cannon).length)return "Aucune cible pour 240mm Low-Recoil Cannon";
+    }
+    if(card.id==="bulwark-siege"&&unit.id!=="pa-guntank")return "Utilisable uniquement quand Guntank « Battlefield Bombarder » est actif";
+    if(card.id==="dig-in"){
+      if(unit.id!=="dx-guntank")return "Utilisable uniquement quand Guntank « Long-Range Support » est actif";
+      if(E.supplyScenario(state)||!state.objectives.some(o=>E.distance(unit,o)<=1&&o.owner!==unit.team))return "Aucun Objectif à capturer sur cette case ou à côté";
+    }
     if(card.id==="dominion-of-zeong"&&!E.allEnemies(state,unit).some(t=>dxInRange(unit,t,3)))return "Aucun ennemi à Portée 3";
     if(card.id==="through-the-debris"&&!E.hasTrait(unit,"trait-zeon"))return "Utilisable uniquement quand une Unité Zeon est active";
     if(card.id==="zeonic-devotion"&&!state.units.some(z=>z.team===unit.team&&z.zone==="board"&&E.hasTrait(z,"trait-zeon")&&E.allEnemies(state,z).some(t=>dxInRange(z,t,2))))return "Aucune Unité Zeon alliée n’a d’ennemi à Portée 2";
@@ -4697,6 +4757,32 @@
           renderAll();
         });
       });return;
+    }
+    if(card.id==="all-in"){
+      markCommand(card);addLog("All In : attaque supplémentaire de 240mm Low-Recoil Cannon · Chronologie 0");
+      if(!beginAttack(unit.weapons.find(w=>w.id==="pa-guncannon-240mm"),{free:true,required:true}))renderAll();
+      return;
+    }
+    if(card.id==="bulwark-siege"){
+      const fracture=()=>{
+        if(unit.zone!=="board"){renderAll();return;}
+        const victims=E.livingEnemies(state,unit).filter(t=>dxInRange(unit,t,2));victims.forEach(t=>applyDebuff(t,"fracture"));
+        addLog(`Bulwark Siege : Fracture pour ${victims.length?victims.map(t=>t.name).join(", "):"aucune Unité ennemie à Portée 2"}`);menuOpen=true;renderAll();
+      };
+      const started=startMoveFor(unit,2,0,"Bulwark Siege",moved=>{markCommand(card);afterUnitMove(unit,"tactic",fracture,moved);},{allowStay:true});
+      if(!started){markCommand(card);fracture();}
+      return;
+    }
+    if(card.id==="dig-in"){
+      markCommand(card);
+      const objective=state.objectives.filter(o=>E.distance(unit,o)<=1&&o.owner!==unit.team).sort((a,b)=>E.objectiveVp(b)-E.objectiveVp(a))[0];
+      if(objective&&E.captureObjective(state,unit,objective))addLog(`Dig In : ${unit.name} capture l’Objectif ${objective.number}`);
+      const missile=unit.weapons.find(w=>w.id==="dx-guntank-bop-missile");
+      if(missile&&E.legalWeaponTargets(state,unit,missile).length){
+        payTimeline(unit,1);addLog("Dig In : attaque supplémentaire de Quadruple Bop Missile · Chronologie 1");
+        if(!beginAttack(missile,{free:true,required:true}))renderAll();
+      }else{addLog("Dig In : aucune cible pour Quadruple Bop Missile");done();}
+      return;
     }
     if(card.id==="dominion-of-zeong"){
       markCommand(card);

@@ -290,6 +290,38 @@
       command: { id: "mine-cluster", name: "Mine Cluster", energy: 1, text: "Déployez jusqu’à 2 Space Mines sur des cases vides à Portée 3. Une mine explose quand un ennemi termine un déplacement dessus ou à côté : 2 Dégâts à chaque ennemi sur la mine ou adjacent, puis elle retourne dans la réserve de l’Unité (6 mines)", textEn: "Déployez jusqu’à 2 Space Mines sur des cases vides à Portée 3." },
       command2: { id: "mine-pack-thrusters", name: "Mine Pack Thrusters", energy: 0, text: "Déplacez-vous de 1 case vers ou à l’opposé d’une Space Mine alliée à Portée 3, puis reprenez les mines alliées sur votre case ou adjacentes", textEn: "Déplacez-vous de 1 case vers ou à l’opposé d’une Space Mine alliée à Portée 3. Ajoutez à sa réserve autant de Space Mines alliées que vous voulez parmi celles sur sa case ou adjacentes." }
     },
+    // --- Paint Pack 01 : variantes de Gundam / Guncannon / Guntank (cartes officielles PA01-U01 à U03) ---
+    {
+      id: "pa-gundam", traits: ["trait-ef"], team: "pa01-fed", name: "Gundam [Elite Mobile Suit]", model: "RX-78-2", role: "Elite Mobile Suit", challenge: true,
+      hp: 17, vp: 10, tl: 1, card: "assets/cards/units/pa01/unit-pa01-u01-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u01.png",
+      weapons: [
+        { id: "pa-gundam-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 3, critical: "fracture", criticalTiming: "afterCombatDamage" },
+        { id: "pa-gundam-beam-rifle", name: "Beam Rifle", timeline: 3, range: 3, strength: 5, critical: "disarm" }
+      ],
+      response: { id: "toss-away", name: "Toss Away", energy: 1, text: "Après le jet d’attaque, si cette Unité attaque, elle pousse la cible de 2 cases", textEn: "Après le jet d’attaque : si cette Unité attaque, elle pousse la cible de 2 cases." },
+      response2: { id: "challenge", name: "Challenge", energy: 0, text: "Avant le jet d’attaque, si cette Unité n’est pas en défense, échangez sa position avec un allié en défense à Portée 2 ; elle devient le défenseur à sa place", textEn: "Avant le jet d’attaque : si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur." },
+      ongoing: { id: "inspiring-presence", name: "Inspiring Presence", text: "Réaction : après le jet d’attaque d’une autre Unité alliée à Portée 2, relancez jusqu’à 3 Ratés", textEn: "Après le jet d’attaque : si une autre Unité alliée à Portée 2 attaque, relancez jusqu’à 3 Ratés." }
+    },
+    {
+      id: "pa-guncannon", traits: ["trait-ef"], team: "pa01-fed", name: "Guncannon [In Position]", model: "RX-77-2", role: "In Position",
+      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u02.png",
+      weapons: [
+        { id: "pa-guncannon-240mm", name: "240mm Low-Recoil Cannon", timeline: 2, range: "SP", strength: 3, aoe: "cannonFan", critical: "fracture", criticalTiming: "afterCombatDamage" },
+        { id: "pa-guncannon-beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 7, effect: "splash", critical: "damage1" }
+      ],
+      response: { id: "stunning-shot", name: "Stunning Shot", energy: 1, text: "Après les Dégâts de combat, si cette Unité a attaqué, chaque cible recule de 1 sur la Chronologie", textEn: "Après les Dégâts de combat : si cette Unité a attaqué, chaque cible avance de 1 sur la Chronologie." },
+      ongoing: { id: "firing-line", name: "Firing Line", text: "Si cette Unité ne s’est pas déplacée pendant cette Activation, ses attaques gagnent Précision +1 et Force +1", textEn: "Si cette Unité ne s’est pas déplacée pendant cette Activation, ses attaques gagnent Précision +1 et Force +1." }
+    },
+    {
+      id: "pa-guntank", traits: ["trait-ef"], team: "pa01-fed", name: "Guntank [Battlefield Bombarder]", model: "RX-75", role: "Battlefield Bombarder",
+      hp: 13, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u03-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u03.png",
+      weapons: [
+        { id: "pa-guntank-120mm", name: "120mm Low-Recoil Cannons", timeline: 2, range: 4, strength: 2, ignoreLos: true, critical: "disarm" },
+        { id: "pa-guntank-bop-missile", name: "Quadruple Bop Missile", timeline: 3, range: "SP", strength: 5, aoe: "bopMissile", critical: "damage1" }
+      ],
+      response: { id: "coordinated-payload", name: "Coordinated Payload", energy: 1, text: "Avant le jet d’attaque, si cette Unité attaque, elle gagne Force +2 pour cette attaque par autre Unité alliée à Portée 3", textEn: "Avant le jet d’attaque : si cette Unité attaque, elle gagne Force +2 pour cette attaque pour chaque autre Unité alliée à Portée 3." },
+      response2: { id: "crowd-control", name: "Crowd Control", energy: 0, text: "Après les Dégâts de combat, si cette Unité a infligé des Dégâts à 2 ennemis ou plus lors de cette attaque, piochez 1 carte", textEn: "Après les Dégâts de combat : si cette Unité a infligé des Dégâts à 2 ennemis ou plus lors de cette attaque, piochez 1 carte." }
+    },
     {
       id: "zaku-i", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
       hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
@@ -390,7 +422,11 @@
     { id: "formative-strength", team: "trait-ef", name: "Formative Strength", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/pa01/pa01-t04-en.webp", text: "L’attaquant gagne Précision +2 et Force +2 pour cette attaque s’il est à Portée 3 d’une autre Unité alliée" },
     { id: "defensive-matrix", team: "dx01-common", name: "Defensive Matrix", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t15-en.webp", text: "Si cette attaque coûte 3 de Chronologie ou moins, elle inflige Dégâts -4" },
     { id: "zeon-fortification", team: "trait-zeon", name: "Zeon Fortification", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t27-en.webp", text: "Un défenseur reçoit Dégâts -2 lors de cette attaque. Puis, s’il survit à l’attaque, il inflige 2 Dégâts à l’attaquant" },
-    { id: "counter-attack", team: "dx01-common", name: "Counter Attack", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/pa01/pa01-t08-en.webp", text: "Si le défenseur allié survit, il attaque l’Unité ennemie attaquante à Chronologie -1" }
+    { id: "counter-attack", team: "dx01-common", name: "Counter Attack", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/pa01/pa01-t08-en.webp", text: "Si le défenseur allié survit, il attaque l’Unité ennemie attaquante à Chronologie -1" },
+    // --- Signatures : Paint Pack 01 et Deluxe Set 01 ---
+    { id: "all-in", team: "dx01-common", name: "All In", timing: "COMMAND", card: "assets/cards/tactics/pa01/pa01-t02-en.webp", text: "Guncannon effectue une attaque supplémentaire de 240mm Low-Recoil Cannon à Chronologie 0" },
+    { id: "bulwark-siege", team: "dx01-common", name: "Bulwark Siege", timing: "COMMAND", card: "assets/cards/tactics/pa01/pa01-t03-en.webp", text: "Guntank se déplace de 2 cases, puis inflige Fracture à chaque Unité ennemie à Portée 2" },
+    { id: "dig-in", team: "dx01-common", name: "Dig In", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t03-en.webp", text: "Guntank capture un Objectif sur sa case ou adjacent, puis effectue une attaque supplémentaire de Quadruple Bop Missile à Chronologie 1" }
   ];
 
   // English reading aids only; these fields do not participate in game rules.
@@ -1154,6 +1190,7 @@
       // Équipes libres (livret p.39) : une par camp, composées avant la partie (voir customSquads).
       // Équipes « réservoir » : Unités jouables uniquement via l'équipe libre (pas de trio prédéfini).
       "dx01-fed": { name: "Deluxe Set 01 · Fédération", short: "DX01 FED", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
+      "pa01-fed": { name: "Paint Pack 01 · Fédération", short: "PA01 FED", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
       "dx01-zeon": { name: "Deluxe Set 01 · Zeon", short: "DX01 ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, builderOnly: true },
       "trait-ef": { name: "Earth Federation", short: "E.F.", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
       "trait-zeon": { name: "Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, builderOnly: true },
@@ -1170,6 +1207,7 @@
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
       "crimson-execution": ["chars-zaku", "red-comet-zaku"],
       "dominion-of-zeong": "zeong",
+      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank",
       "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
       "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"
     },
@@ -1177,7 +1215,7 @@
     factionOrder: ["fed", "zeon", "white-devil", "rival", "secret", "gqx", "witch", "unicorn"],
     // Ordre d'affichage dans l'écran de composition d'équipe libre.
     // Les équipes du set de démonstration (fed / zeon) n'y figurent pas : elles ne se mélangent pas au jeu officiel.
-    builderOrder: ["dx01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn", "secret", "gqx"],
+    builderOrder: ["dx01-fed", "pa01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn", "secret", "gqx"],
     // Each ST-01 side samples independently from this pool, then shuffles with its three base cards.
     st01CommonPool: ["armor-shatter","field-engineers","heros-might","thrust-boosters","breaking-blow","quick-block","armor-upgrade","ghost-step","renewed-power","limiter-release","neutralize","strikethrough"],
     st01CommonDraw: 6,

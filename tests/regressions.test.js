@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxNewtypeReflexes","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 115 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,115);assert.equal(new Set(cards.map(c=>c.card)).size,115);
+found('All 121 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,121);assert.equal(new Set(cards.map(c=>c.card)).size,121);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -913,4 +913,34 @@ found('DX01/PA01 tactics batch 2: requirements and data integrity',()=>{
  for(const c of D.tactics.filter(c=>['dx01-common','trait-ef','trait-zeon'].includes(c.team))){assert(fs.existsSync(base+c.card),c.card);assert(!/[\u0E00-\u0E7F]/.test(c.text));}
  // A full Zeon squad with Zeong always carries its Signature card.
  assert(E.buildCustomDeck(['zeong','zaku-minelayer','oggo'],()=>.2).includes('dominion-of-zeong'));
+});
+found('PA01 Gundam, Guncannon and Guntank: official stats, Firing Line, cannon fan pattern, Challenge',()=>{
+ const u=id=>D.units.find(x=>x.id===id),g=u('pa-gundam'),gc=u('pa-guncannon'),gt=u('pa-guntank');
+ assert.deepEqual([g.hp,g.vp,g.tl],[17,10,1]);assert.deepEqual([gc.hp,gc.vp,gc.tl],[12,7,2]);assert.deepEqual([gt.hp,gt.vp,gt.tl],[13,7,2]);
+ assert.deepEqual(g.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,1,3,'fracture'],[3,3,5,'disarm']]);
+ assert.deepEqual(gc.weapons.map(w=>[w.timeline,w.range,w.strength,w.aoe||w.effect,w.critical]),[[2,'SP',3,'cannonFan','fracture'],[4,4,7,'splash','damage1']]);
+ assert.deepEqual(gt.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical,!!w.ignoreLos,w.aoe||'']),[[2,4,2,'disarm',true,''],[3,'SP',5,'damage1',false,'bopMissile']]);
+ for(const x of [g,gc,gt])assert(fs.existsSync(base+x.card)&&fs.existsSync(base+x.icon));
+ const a=['pa-gundam','pa-guncannon','pa-guntank'],b=['zaku-i','rick-dom','oggo'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const prev=D.map;D.map=D.maps['sleeping-leviathan'];try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];const unit=id=>s.units.find(x=>x.id===id),cannon=unit('pa-guncannon'),gundam=unit('pa-gundam'),tank=unit('pa-guntank'),zk=unit('zaku-i');
+  const put=(x,q,r)=>{x.zone='board';x.q=q;x.r=r;};put(cannon,1,1);put(gundam,1,2);put(tank,2,2);put(zk,1,0);
+  // Firing Line: Accuracy +1 and Strength +1 until the unit moves this activation.
+  const rifle=cannon.weapons[1],acc=E.attackAccuracy(s,cannon,zk),str=E.attackStrengthBonus(s,cannon,zk,rifle);cannon.movedThisActivation=true;
+  assert.equal(acc-E.attackAccuracy(s,cannon,zk),1);assert.equal(str-E.attackStrengthBonus(s,cannon,zk,rifle),1);
+  // Challenge is native for the Paint Pack Gundam.
+  assert.deepEqual(E.challengePairs(s,[tank],'fed',true).map(p=>p.unit.id),['pa-gundam']);
+  // 240mm cannon fan: 4 distinct hexes, one adjacent to the unit and its three forward neighbours.
+  const c=harness({fed:f.fed,zeon:f.zeon});c.load('twinBusterRawPattern');const t2=c.state.units.find(x=>x.id==='pa-guncannon');t2.zone='board';t2.q=7;t2.r=6;
+  for(let rot=0;rot<6;rot++){const p=c.twinBusterRawPattern(t2,rot,t2.weapons[0]);assert.equal(p.length,4);assert.equal(new Set(p.map(h=>E.key(h.q,h.r))).size,4);assert.equal(E.distance(t2,p[0]),1);assert(p.slice(1).every(h=>E.distance(p[0],h)===1&&E.distance(t2,h)===2));}
+ }finally{D.map=prev;}
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('PA01/DX01 Signature tactics are tied to their unit',()=>{
+ const card=id=>D.tactics.find(c=>c.id===id);
+ for(const [id,unit] of [['all-in','pa-guncannon'],['bulwark-siege','pa-guntank'],['dig-in','dx-guntank'],['dominion-of-zeong','zeong']]){
+  assert.deepEqual(E.tacticRequirement(card(id)),{type:'signature',unit});assert(fs.existsSync(base+card(id).card));
+  const squad=[unit,'gm','ball'];assert(E.buildCustomDeck(squad,()=>.5).includes(id),id);assert(!E.tacticAllowedForSquad(card(id),['gm','ball','zaku-i']));
+ }
 });
