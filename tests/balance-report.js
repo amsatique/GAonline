@@ -17,7 +17,7 @@ const lines = files.flatMap(f => fs.readFileSync(f, 'utf8').split('\n').filter(B
 const names = { unit: {}, card: {} };
 try {
   const D = require(path.join(__dirname, '..', 'data.js'));
-  for (const u of D.units || []) names.unit[u.id] = u.role ? `${u.name} [${u.role}]` : u.name;
+  for (const u of D.units || []) names.unit[u.id] = u.role && !u.name.includes(u.role) ? `${u.name} [${u.role}]` : u.name;
   for (const c of D.tactics || []) names.card[c.id] = c.name;
 } catch { /* noms indisponibles : on garde les ids */ }
 
@@ -63,12 +63,14 @@ for (const l of finished) {
     const ids = [...new Set(mine.map(u => u.id))];
     const won = l.summary.winner === team;
     for (const id of ids) {
-      const s = (unitStats[id] ||= { games: 0, wins: 0, copies: 0, destroyed: 0, neverDeployed: 0, hpLeft: 0 });
+      const s = (unitStats[id] ||= { games: 0, wins: 0, copies: 0, destroyed: 0, neverDeployed: 0, hpLeft: 0, tracked: true });
       const copies = mine.filter(u => u.id === id);
       s.games++; if (won) s.wins++;
       s.copies += copies.length;
-      s.destroyed += copies.filter(u => u.hp <= 0).length;
-      s.neverDeployed += copies.filter(u => u.zone === 'reserve' && u.hp > 0).length;
+      // Une Unité détruite retourne en réserve avec tous ses HP : seul le compteur `defeated` (récent) le dit.
+      if (copies.some(u => u.defeated === undefined)) s.tracked = false;
+      s.destroyed += copies.reduce((x, u) => x + (u.defeated || 0), 0);
+      s.neverDeployed += copies.filter(u => u.zone === 'reserve' && !u.defeated).length;
       s.hpLeft += copies.reduce((x, u) => x + Math.max(0, u.hp) / (u.maxHp || 1), 0);
     }
   }
@@ -85,8 +87,8 @@ const table = (title, stats, label, extraHead, extra) => {
   }
   p('');
 };
-table('Par Unité', unitStats, 'Unité', ['Détruite', 'PV restants moy.', 'Jamais déployée'],
-  s => [pct(s.destroyed / s.copies), pct(s.hpLeft / s.copies), pct(s.neverDeployed / s.copies)]);
+table('Par Unité', unitStats, 'Unité', ['Destructions / partie', 'HP restants moy.', 'En réserve à la fin'],
+  s => [s.tracked ? (s.destroyed / s.copies).toFixed(2) : 'n.c.', pct(s.hpLeft / s.copies), s.tracked ? pct(s.neverDeployed / s.copies) : 'n.c.']);
 
 // Par carte : présence dans le paquet, et parties où elle a été jouée.
 const cardStats = {};
@@ -117,7 +119,7 @@ const alerts = [];
 for (const [id, s] of Object.entries(unitStats)) {
   const [l, h] = wilson(s.wins, s.games);
   if (s.games >= 15 && (l > .5 || h < .5)) alerts.push(`Unité **${id}** : ${pct(s.wins / s.games)} de victoires sur ${s.games} parties — écart significatif (IC ${pct(l)}–${pct(h)}).`);
-  if (s.copies >= 8 && s.neverDeployed / s.copies > .3) alerts.push(`Unité **${id}** : jamais déployée dans ${pct(s.neverDeployed / s.copies)} des cas — l'IA ne sait peut-être pas la faire entrer.`);
+  if (s.tracked && s.copies >= 8 && s.neverDeployed / s.copies > .3) alerts.push(`Unité **${id}** : jamais déployée dans ${pct(s.neverDeployed / s.copies)} des cas — l'IA ne sait peut-être pas la faire entrer.`);
 }
 for (const [id, s] of Object.entries(cardStats)) {
   const [l, h] = wilson(s.wins, s.games);

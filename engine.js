@@ -1004,6 +1004,7 @@
     if(unit.zeongHead){zeongTransform(unit,false);unit.hp=0;state.log.unshift("Vengeful Echo : Zeong Head est détruit — Zeong retourne en réserve");}
     if(unit.entityType==="rws")return defeatRws(state,unit);
     const remote=ownRws(state,unit);if(remote&&remote.zone==="board"&&remote.hp>0)returnRws(remote);
+    unit.timesDefeated=(unit.timesDefeated||0)+1;
     state.vp[byTeam] += unit.vp;
     const faction=state.factions?.[byTeam]||byTeam;
     state.log.unshift(`${unit.name} est détruit — ${DATA.teams[faction].short} +${unit.vp} PV`);

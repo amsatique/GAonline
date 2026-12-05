@@ -4090,10 +4090,13 @@
         const result=E.rollAttack(state,attacker,defender,weapon);
         lastDice=result;
         pendingAttack={attacker,defender,weapon,result,reductions:{...(weapon.neutralizeReductionByTarget||{})},continuation:options.onComplete||null};
+        const attackRecord=pendingAttack;
         addLog(`${attacker.name} utilise ${weapon.name} : ${result.hits} Touche(s) · ${result.criticals} Critique(s)`);
         renderAll();
         showAttackDiceRoll(result,weapon,weapon.name,()=>offerAnotherTimeline(attacker,defender,weapon,result,()=>offerNewtypeReroll(attacker,defender,weapon,result,()=>offerWeaponAfterRollEffect(attacker,defender,weapon,()=>resolveDisarmReroll(attacker,defender,weapon,result,()=>{
-          offerAfterAttackRollTactics(attacker,defender,weapon,result,pendingAttack.reductions,()=>offerFederationShield(attacker,defender,weapon,result,pendingAttack.reductions,finishAttack));
+          // Le garde-fou de l'IA peut abandonner une attaque bloquée (pendingAttack remis à zéro) : sa suite ne doit pas s'exécuter.
+          if(pendingAttack!==attackRecord)return;
+          offerAfterAttackRollTactics(attacker,defender,weapon,result,attackRecord.reductions,()=>offerFederationShield(attacker,defender,weapon,result,attackRecord.reductions,finishAttack));
         })))));
       });
     }});
@@ -6224,7 +6227,7 @@
       modal:document.querySelector("#game-modal.show")?.textContent?.slice(0,160)||null,units:(state?.units||[]).map(u=>`${u.id}@${u.zone}:${u.hp}`).join(" "),logSize:window.__gaTrace.length}),
       // Bilan d'une partie terminée pour le rapport d'équilibrage (tests/balance-report.js).
       summary:()=>state?({scenario:state.scenarioId,winner:state.winner,vp:state.vp,phase:state.phase,
-        units:state.units.map(u=>({id:u.originalId||u.id,team:u.team,hp:u.hp,maxHp:u.maxHp,zone:u.zone})),
+        units:state.units.map(u=>({id:u.originalId||u.id,team:u.team,hp:u.hp,maxHp:u.maxHp,zone:u.zone,defeated:u.timesDefeated||0})),
         decks:Object.fromEntries(["fed","zeon"].map(t=>[t,[...new Set([...(state.tacticDecks?.[t]||[]),...(state.hands?.[t]||[]),...(state.retiredTactics?.[t]||[])])]])),
         abilities:{...(window.__gaAbilities||{})},played:Object.fromEntries(["fed","zeon"].map(t=>[t,[...(state.retiredTactics?.[t]||[])]]))}):null};
   }
