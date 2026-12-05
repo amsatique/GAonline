@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 86 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,86);assert.equal(new Set(cards.map(c=>c.card)).size,86);
+found('All 89 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,89);assert.equal(new Set(cards.map(c=>c.card)).size,89);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -573,7 +573,7 @@ found('All 86 unit, tactic and RWS card paths and their unit/RWS icons resolve a
 found('Every supported ordered team matchup initializes on both maps with valid decks, unique unit ids and side-owned RWS',()=>{
  const original=D.map;let count=0;
  try{for(const map of Object.values(D.maps)){D.map=map;for(const fed of Object.keys(D.teams))for(const zeon of Object.keys(D.teams)){
-  if(fed===zeon&&!['witch','unicorn'].includes(fed))continue;if(D.teams[fed].custom||D.teams[zeon].custom)continue;
+  if(fed===zeon&&!['witch','unicorn'].includes(fed))continue;if(D.teams[fed].custom||D.teams[zeon].custom||D.teams[fed].builderOnly||D.teams[zeon].builderOnly)continue;
   const s=E.setupGame(st01Rng(++count),{fed,zeon});assert.equal(s.units.length,6);assert.equal(new Set(s.units.map(u=>u.id)).size,6);
   for(const side of ['fed','zeon']){const faction=s.factions[side],deck=st01FullDeck(s,side);assert.equal(deck.length,E.tacticDeckSize(faction));assert.equal(new Set(deck).size,deck.length);assert(deck.every(id=>E.tacticCardIds(faction).includes(id)));assert.equal(s.hands[side].length,3);assert.equal(s.units.filter(u=>u.team===side).length,3);}
   for(const rws of s.rws)assert(s.units.some(u=>u.id===rws.ownerId&&u.team===rws.team));
@@ -806,5 +806,22 @@ found('Free squads: official squad/deck building rules, legal 9-card decks, mixe
  // Mirror: the same EX unit on both sides gets side-suffixed ids.
  const f={fed:E.registerCustomSquad('fed',['aerial','gundam','gundam-epyon'],E.buildCustomDeck(['aerial','gundam','gundam-epyon'],rng)),zeon:E.registerCustomSquad('zeon',['aerial','guncannon','gundam-vidar'],E.buildCustomDeck(['aerial','guncannon','gundam-vidar'],rng))};
  const m=E.setupGame(rng,f);assert(m.units.some(u=>u.id==='aerial-fed'&&u.originalId==='aerial'));assert(m.units.some(u=>u.id==='aerial-zeon'));assert.equal(m.rws.length,2);
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('DX01 mass-produced units: official stats, Hover, Basic Model timeline penalty, trait access to faction tactics',()=>{
+ const u=id=>D.units.find(x=>x.id===id),z=u('zaku-i'),b=u('ball'),r=u('rick-dom');
+ assert.deepEqual([z.hp,z.vp,z.tl],[9,5,1]);assert.deepEqual([b.hp,b.vp,b.tl],[10,5,2]);assert.deepEqual([r.hp,r.vp,r.tl],[12,6,3]);
+ assert.deepEqual(z.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,1,3,'push2'],[3,3,5,'damage1']]);
+ assert.deepEqual(b.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,3,3,'gainEnergy1']]);
+ assert.deepEqual(r.weapons.map(w=>[w.timeline,w.range,w.strength,w.effect||'',w.critical]),[[2,1,4,'','slow'],[4,4,7,'destroyUpgrade','damage1']]);
+ for(const x of [z,b,r])assert(fs.existsSync(base+x.card)&&fs.existsSync(base+x.icon));
+ assert(E.hasHover(b)&&E.hasHover(r)&&!E.hasHover(z));
+ const card=id=>D.tactics.find(c=>c.id===id);assert(E.tacticAllowedForSquad(card('iron-grip'),['zaku-i','ball','aerial']));assert(E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','ball','aerial']));assert(!E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','rick-dom','aerial']));
+ const squadA=['zaku-i','rick-dom','gundam'],squadB=['ball','guncannon','aerial'];
+ const f={fed:E.registerCustomSquad('fed',squadA,E.buildCustomDeck(squadA,()=>.3)),zeon:E.registerCustomSquad('zeon',squadB,E.buildCustomDeck(squadB,()=>.7))};
+ const s=E.setupGame(()=>.5,f),zi=s.units.find(x=>x.id==='zaku-i'),g=s.units.find(x=>x.id==='gundam');
+ // Basic Model: defeated Zaku I advances 1 on the Timeline instead of 2.
+ for(const x of [zi,g]){x.zone='board';x.q=3;x.r=3;x.nextAt=4;x.hp=0;}
+ E.defeatUnit(s,zi,'zeon');E.defeatUnit(s,g,'zeon');assert.equal(g.nextAt-zi.nextAt,1);assert.equal(s.vp.zeon,zi.vp+g.vp);
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

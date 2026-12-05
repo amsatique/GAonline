@@ -209,6 +209,39 @@
       ongoing: { name: "Three Times Faster", text: "Lors d’un Sprint, peut se déplacer d’1 case supplémentaire" },
       response: { name: "Shuji Kick", text: "Après un Sprint, choisissez 1 Unité ennemie adjacente (pas une Garnison), puis poussez-la d’1 case max" }
     }
+    ,
+    // --- Deluxe Set 01 : Mobile Suits de série (cartes officielles DX01-U05/U07/U08) ---
+    // Jouables via « Équipe libre ». `traits` donne accès aux cartes Tactique à trait de l'équipe Classic correspondante.
+    {
+      id: "zaku-i", team: "dx01-zeon", traits: ["zeon"], name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
+      hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
+      weapons: [
+        { id: "zaku-i-knuckle-shield", name: "Knuckle Shield", timeline: 2, range: 1, strength: 3, critical: "push2" },
+        { id: "zaku-i-bazooka", name: "Zaku Bazooka", timeline: 3, range: 3, strength: 5, critical: "damage1" }
+      ],
+      command: { id: "push-through", name: "Push Through", energy: 1, text: "Déplacez-vous de 1 case, puis poussez de 2 cases une Unité ennemie adjacente", textEn: "Déplacez-vous de 1 case. Poussez de 2 cases une Unité ennemie adjacente." },
+      response: { id: "basic-model", name: "Basic Model", text: "Quand cette Unité est détruite, sa pénalité de Chronologie est réduite de 1", textEn: "Quand cette Unité est détruite : elle subit 1 de pénalité de Chronologie en moins." }
+    },
+    {
+      id: "ball", team: "dx01-fed", traits: ["fed"], name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true,
+      hp: 10, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u05-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u05.png",
+      weapons: [
+        { id: "ball-180mm-cannon", name: "180mm Cannon", timeline: 2, range: 3, strength: 3, critical: "gainEnergy1" }
+      ],
+      command: { id: "emergency-repairs", name: "Emergency Repairs", energy: 1, text: "Une autre Unité alliée à Portée 3 répare 1 Dégât par Garnison secourue par votre camp", textEn: "Une autre Unité alliée à Portée 3 répare 1 Dégât pour chaque Garnison que vous avez secourue." },
+      response: { id: "attitude-control-vernier", name: "Attitude Control Vernier", text: "Après avoir secouru une Garnison, cette Unité peut se déplacer de 2 cases", textEn: "Après que cette Unité a secouru une Garnison : déplacez-vous de 2 cases." },
+      ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
+    },
+    {
+      id: "rick-dom", team: "dx01-zeon", traits: ["zeon"], name: "Rick Dom", model: "MS-09R", role: "Charging Bulwark", massProduced: true, hover: true,
+      hp: 12, vp: 6, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u08-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u08.png",
+      weapons: [
+        { id: "rick-dom-heat-saber", name: "Heat Saber", timeline: 2, range: 1, strength: 4, critical: "slow" },
+        { id: "rick-dom-giant-bazooka", name: "Giant Bazooka", timeline: 4, range: 4, strength: 7, effect: "destroyUpgrade", critical: "damage1" }
+      ],
+      response: { id: "tri-star-assault", name: "Tri-Star Assault", energy: 1, text: "Après les Dégâts de combat, si un ennemi à Portée 4 a attaqué un autre allié, infligez-lui 3 Dégâts", textEn: "Après les Dégâts de combat : si un ennemi à Portée 4 a attaqué un autre allié, infligez 3 Dégâts à cet ennemi." },
+      ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
+    }
   ];
 
   const tactics = [
@@ -283,7 +316,7 @@
   };
   for (const unit of units) {
     const abilities = [unit.command, unit.command2, unit.ongoing, unit.ongoing2, unit.response].filter(Boolean);
-    abilities.forEach((ability, index) => { ability.textEn = abilityEnglish[unit.id][index]; });
+    abilities.forEach((ability, index) => { ability.textEn = abilityEnglish[unit.id]?.[index] ?? ability.textEn; });
   }
   const tacticEnglish = {
     "built-to-last": "Réparez 1 Dégât sur l’Unité active pour chaque jeton Amélioration qu’elle possède.",
@@ -1015,6 +1048,9 @@
       witch: { name: "The Witch from Mercury", short: "WITCH", color: "#82dfcf", phaseTwoTacticDraw: 3 },
       unicorn: { name: "Unicorn Gundam", short: "UNICORN", color: "#e8bd75", phaseTwoTacticDraw: 3 },
       // Équipes libres (livret p.39) : une par camp, composées avant la partie (voir customSquads).
+      // Équipes « réservoir » : Unités jouables uniquement via l'équipe libre (pas de trio prédéfini).
+      "dx01-fed": { name: "Deluxe Set 01 · Fédération", short: "DX01 FED", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
+      "dx01-zeon": { name: "Deluxe Set 01 · Zeon", short: "DX01 ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, builderOnly: true },
       "custom-fed": { name: "Équipe libre 1", short: "LIBRE 1", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
       "custom-zeon": { name: "Équipe libre 2", short: "LIBRE 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
     },
@@ -1032,6 +1068,8 @@
     },
     tacticNoRequirement: ["grunts-guard", "interception"],
     factionOrder: ["fed", "zeon", "white-devil", "rival", "secret", "gqx", "witch", "unicorn"],
+    // Ordre d'affichage dans l'écran de composition d'équipe libre.
+    builderOrder: ["fed", "zeon", "dx01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn", "secret", "gqx"],
     // Each ST-01 side samples independently from this pool, then shuffles with its three base cards.
     st01CommonPool: ["armor-shatter","field-engineers","heros-might","thrust-boosters","breaking-blow","quick-block","armor-upgrade","ghost-step","renewed-power","limiter-release","neutralize","strikethrough"],
     st01CommonDraw: 6,

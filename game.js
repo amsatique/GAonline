@@ -3768,6 +3768,7 @@
       const queue=E.allEnemies(state,remote).filter(t=>E.distance(remote,t)===1).sort((a,b)=>Number(b.entityType==="rws")-Number(a.entityType==="rws"));
       const next=()=>{const t=queue.shift();if(!t){onComplete();return;}exDeal(attacker,t,2,"Critique Beam Saber",next);};next();return;
     }
+    if(weapon.critical==="gainEnergy1"){attacker.energy+=1;addLog(`Critique ${weapon.name} : Énergie +1`);}
     if(weapon.critical==="gainSpeed"){grantUpgrade(attacker,"speed",1);addLog("Critique Beam Rifle : Amélioration Vitesse +1");}
     if (weapon.critical==="slow") applyDebuff(defender,"slow");
     if (weapon.critical==="fracture") applyDebuff(defender,"fracture");
@@ -3968,9 +3969,24 @@
       .filter(card=>inHand(unit.team,card.id)&&!isUsed(card.id,unit.team));
   }
 
+  // DX01 Rick Dom — Tri-Star Assault (RESPONSE, Énergie 1) : après les Dégâts de combat, si un ennemi
+  // à Portée 4 a attaqué un autre allié, Rick Dom lui inflige 3 Dégâts.
+  function offerTriStarAssault(attacker,defender,onComplete=()=>{}) {
+    const targets=attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender];
+    const team=defender?.team;
+    if(!attacker||!team||attacker.team===team||attacker.zone!=="board"||!attacker.weapons||E.responsesBlocked(attacker,targets,team)){onComplete();return;}
+    const doms=state.units.filter(u=>u.id==="rick-dom"&&u.team===team&&u.zone==="board"&&u.energy>=1&&!state.activation.triStarUsed?.[u.id]&&targets.some(t=>t&&t!==u)&&E.distance(u,attacker)<=4&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
+    if(!doms.length){onComplete();return;}
+    exChoose(team,doms,"RÉACTION D’UNITÉ // TRI-STAR ASSAULT",dom=>{
+      dom.energy-=1;(state.activation.triStarUsed??={})[dom.id]=true;
+      addLog(`Tri-Star Assault : ${dom.name} inflige 3 Dégâts à ${attacker.name}`);
+      damageUnitResolved(dom,attacker,3,"Tri-Star Assault","ability",()=>{renderAll();onComplete();});
+    },onComplete,dom=>`${dom.name} : 3 Dégâts à ${attacker.name} · Énergie 1`,()=>1);
+  }
+
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){onComplete();return;}
+    if(next<0){offerTriStarAssault(attacker,defender,onComplete);return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4108,6 +4124,22 @@
       return;
     }
     const spend=()=>{clearAdvanceUndo(unit);unit.energy-=energyCost;markCommandAbilityUsed(ability);};
+    if(ability.id==="push-through"){
+      startMoveFor(unit,1,0,"Push Through",moved=>{spend();afterUnitMove(unit,"ability",()=>{
+        if(unit.zone!=="board"){renderAll();return;}
+        const adjacent=E.livingEnemies(state,unit).filter(enemy=>E.distance(unit,enemy)===1);
+        if(!adjacent.length){addLog("Push Through : aucune Unité ennemie adjacente à pousser");menuOpen=true;renderAll();return;}
+        selectEnemy(unit,1,"Push Through : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>beginPushDirection(unit,target,2,()=>renderAll(),"Push Through"),enemy=>adjacent.includes(enemy),{required:true});
+      },moved);},{allowStay:true});
+      return;
+    }
+    if(ability.id==="emergency-repairs"){
+      const amount=state.rescuedGarrisons?.[unit.team]||0;
+      const allies=state.units.filter(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&x.hp<x.maxHp&&E.distance(unit,x)<=3&&(E.distance(unit,x)<=1||E.hasLineOfSight(state,unit,x)));
+      if(!amount||!allies.length){addLog(amount?"Emergency Repairs : aucun allié endommagé à Portée 3":"Emergency Repairs : aucune Garnison secourue, rien à réparer");menuOpen=true;renderAll();return;}
+      exChoose(unit.team,allies,"EMERGENCY REPAIRS",ally=>{spend();const repair=Math.min(amount,ally.maxHp-ally.hp);ally.hp+=repair;addLog(`Emergency Repairs : ${ally.name} répare ${repair} Dégât(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();},ally=>`${ally.name} · répare ${Math.min(amount,ally.maxHp-ally.hp)}`,ally=>Math.min(amount,ally.maxHp-ally.hp));
+      return;
+    }
     if(ability.id==="rescue-maneuver"){rescueGarrison(unit,3,false,spend,()=>renderAll(),{requireLos:true});return;}
     if(ability.id==="material-transfer"){exChoose(unit.team,uniTargets(unit).filter(t=>t.team===unit.team),ability.name,t=>uniTransfer(unit,t,spend),()=>renderAll(),t=>t.name,t=>t.upgrades.strength);return;}
     if(unit.rwsType){
@@ -4323,7 +4355,7 @@
       if(unit.id==="mechazawa")queueHackingSystem(unit.team);
       if(onSuccess)onSuccess();
       addLog(`${unit.name} secourt une Garnison — +${D.rules.rescue.vp} PV`);
-      const continueResponses=()=>{const next=()=>offerEscapeFromSide7(unit,()=>offerRescueMechanics(unit,()=>offerHackingSystem(unit,onComplete)));if((unit.originalId||unit.id)==="torohachi")uniSupply(unit,next);else next();};
+      const continueResponses=()=>{const next=()=>offerEscapeFromSide7(unit,()=>offerRescueMechanics(unit,()=>offerHackingSystem(unit,onComplete)));if((unit.originalId||unit.id)==="torohachi")uniSupply(unit,next);else if(unit.id==="ball"&&unit.zone==="board"&&!isAiTeam(unit.team)){addLog("Attitude Control Vernier : déplacement de 2 cases possible");startMoveFor(unit,2,0,"Attitude Control Vernier",moved=>afterUnitMove(unit,"ability",next,moved),{allowStay:true});}else next();};
       const rescueCards=["shield-recovery","logistics-relay"].filter(id=>factionHasTactic(unit.team,id)&&inHand(unit.team,id)&&!isUsed(id,unit.team)).map(id=>getTactic(id,unit.team));
       if(rescueCards.length&&!state.activation.tacticUsed[unit.team])openResponse(rescueCards,card=>{useResponse(card);if(card.id==="shield-recovery")grantUpgrade(unit,"shield",1);else grantUpgrade(unit,"speed",1);closeModal();renderAll();continueResponses();},continueResponses);
       else continueResponses();
@@ -5035,7 +5067,7 @@
   function squadUnitIds(faction){return D.customSquads?.[faction]||D.units.filter(unit=>unit.team===faction).map(unit=>unit.id);}
   function openSquadBuilder(side,taken,forAi,onDone,size=3){
     const picked=[];
-    const groups=D.factionOrder.map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
+    const groups=(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
     const who=forAi?"de l’IA":side==="fed"?"du Joueur 1":"du Joueur 2";
     const requirementLabel=card=>{const req=E.tacticRequirement(card);return req.type==="signature"?"Signature":req.type==="trait"?`Trait · ${factionLabel(req.team)}`:"Libre";};
     const showDeck=deck=>{

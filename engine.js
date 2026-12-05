@@ -559,7 +559,7 @@
     const req=tacticRequirement(card);
     if(req.type==="none")return true;
     if(req.type==="signature")return [].concat(req.unit).some(id=>unitIds.includes(id));
-    return unitIds.some(id=>DATA.units.find(u=>u.id===id)?.team===req.team);
+    return unitIds.some(id=>{const u=DATA.units.find(x=>x.id===id);return u&&(u.team===req.team||(u.traits||[]).includes(req.team));});
   }
   function validateSquad(unitIds,size=3){
     if(!Array.isArray(unitIds)||unitIds.length!==size)return `Choisissez ${size} Unités`;
@@ -949,7 +949,8 @@
       unit.inactiveShields=0;
       unit.berserkActive=false;
     }
-    advanceUnitTimeline(state,unit,2);
+    // DX01 « Basic Model » : 1 de pénalité de Chronologie en moins à la destruction.
+    advanceUnitTimeline(state,unit,unit.basicModel?1:2);
     return true;
   }
 

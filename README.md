@@ -35,6 +35,10 @@ Un scénario est une entrée de `maps` dans `data.js` (coordonnées des jetons, 
 
 Le choix d'équipe propose « Composer son équipe » : 3 Unités au choix parmi toutes les boîtes, selon les règles officielles (livret p. 39-40). Le paquet de 9 cartes est construit automatiquement : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité de l'équipe d'origine de la carte, les autres sont libres. Limite actuelle : les deux camps ne peuvent pas aligner la même Unité, sauf celles de l'EX-01 et de l'EX-02 (le code identifie les autres par leur `id`).
 
+## Unités du Deluxe Set 01
+
+Ajoutées d'après les cartes officielles, jouables via l'équipe libre : Zaku I, Ball et Rick Dom. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et leur champ `traits` leur ouvre les cartes Tactique à trait Fédération / Zeon. Restent à faire : GM, Oggo, Zeong, Zaku Minelayer, les variantes Deluxe et Paint Pack de Gundam / Guncannon / Guntank, les vaisseaux (White Base, Musai) et les 36 cartes Tactique du Deluxe Set.
+
 ## Lancer en local avec Docker
 
 ```bash
