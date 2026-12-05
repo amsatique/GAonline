@@ -303,7 +303,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 @keyframes turn-camera-focus { 0%,100% { filter: drop-shadow(0 0 9px white); transform: scale(1); } 45% { filter: drop-shadow(0 0 19px #ffd45a); transform: scale(1.22); } }
 .unit-node.char-kick-victim .unit-base { stroke: #ff203d; stroke-width: 4.5; animation: char-kick-unit-pulse .68s ease-in-out infinite alternate; }
 .unit-node.char-kick-victim .unit-portrait, .feature-token.char-kick-victim { animation: char-kick-victim-flash .68s ease-in-out infinite alternate; }
-.unit-portrait { pointer-events: none; clip-path: circle(50% at 50% 50%); background: #f5f7fa; filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
+/* Pas de clip-path/filter CSS ici : le portrait est déjà découpé par son <clipPath> SVG, et le cumul
+   filtre + double découpe le fait disparaître dans certains navigateurs quand le plateau est zoomé. */
+.unit-portrait { pointer-events: none; }
 .unit-hp-bg { fill: #06111d; stroke: rgba(255,255,255,.45); }.unit-hp { fill: #53db91; }
 .unit-name { fill: #fff; font-size: 8px; font-weight: 900; text-anchor: middle; paint-order: stroke; stroke: #04101a; stroke-width: 2px; pointer-events: none; }
 .weapon-badge { fill: #271722; stroke: #f2b34d; }.weapon-badge-text { fill: #ffd680; font-size: 6px; font-weight: 950; text-anchor: middle; pointer-events: none; }
