@@ -9,8 +9,11 @@
   const timelineSlot = value => ((value - 1) % 10) + 1;
   const inBounds = (q, r) => {
     if(q < 0 || q >= DATA.map.cols || r < 0 || r >= DATA.map.rows)return false;
-    return !(DATA.map.invalidCells||[]).some(([iq,ir])=>iq===q&&ir===r);
+    if((DATA.map.invalidCells||[]).some(([iq,ir])=>iq===q&&ir===r))return false;
+    // Terrain infranchissable : traité comme hors plateau (pas d'entrée, bloque la ligne de vue).
+    return !impassableAt(q,r);
   };
+  function impassableAt(q,r){return (DATA.map.impassable||[]).some(([iq,ir])=>iq===q&&ir===r);}
 
   function matchSidePalette(factions, team) {
     const faction=factions?.[team]||team;
@@ -393,6 +396,8 @@
     };
     const [q,r]=cubeToOddq(destinationCube);
     // The board edge stops forced movement; it is not a collision and causes no Damage.
+    // Être poussé contre un terrain infranchissable est une collision avec le terrain.
+    if(impassableAt(q,r))return {type:"collision",reason:"terrain",q,r};
     if(!inBounds(q,r))return {type:"blocked",reason:"edge",q:target.q,r:target.r};
     const currentElevation=elevationAt(state,target.q,target.r);
     const destinationElevation=elevationAt(state,q,r);
@@ -868,7 +873,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
+  const api = { impassableAt, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

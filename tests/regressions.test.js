@@ -578,7 +578,7 @@ found('Every supported ordered team matchup initializes on both maps with valid 
   for(const side of ['fed','zeon']){const faction=s.factions[side],deck=st01FullDeck(s,side);assert.equal(deck.length,E.tacticDeckSize(faction));assert.equal(new Set(deck).size,deck.length);assert(deck.every(id=>E.tacticCardIds(faction).includes(id)));assert.equal(s.hands[side].length,3);assert.equal(s.units.filter(u=>u.team===side).length,3);}
   for(const rws of s.rws)assert(s.units.some(u=>u.id===rws.ownerId&&u.team===rws.team));
   assert(s.garrisons.every(g=>E.inBounds(g.q,g.r)));assert(s.objectives.every(o=>E.inBounds(o.q,o.r)));
- }}}finally{D.map=original;}assert.equal(count,116);
+ }}}finally{D.map=original;}assert.equal(count,58*Object.keys(D.maps).length);
 });
 
 // Beta15.3: scenario-specific objectives, action timing, and download archive.
@@ -736,4 +736,23 @@ found('Isvara Assault lands on and collects Energy or Upgrade tokens despite RWS
 });
 found('Breast Fire five-hex pattern matches the printed custom diagram in all six rotations and AI',()=>{
  const c=harness({fed:'secret',zeon:'fed'}),u=c.unit('mazinger-z',5,5);c.load('twinBusterRawPattern');const w=u.weapons[1];for(let rotation=0;rotation<6;rotation++){const pattern=c.twinBusterRawPattern(u,rotation,w);assert.equal(pattern.length,5);assert.equal(new Set(pattern.map(h=>E.key(h.q,h.r))).size,5);assert.equal(pattern.filter(h=>E.distance(u,h)===1).length,2);}assert(/\["warEdge","breastFire"\]\.includes\(weapon\?\.aoe\)/.test(fs.readFileSync(base+'ai.js','utf8')));
+});
+found('Operation Lockdown: official token counts, objective values, impassable terrain blocks movement, LOS and causes push collisions',()=>{
+ const previous=D.map;D.map=D.maps['operation-lockdown'];try{
+  const s=E.setupGame(()=>.5),f=D.map.featureCoordinates;
+  assert.equal(f.garrisons.fed.length,7);assert.equal(f.garrisons.zeon.length,7);assert.equal(f.upgrades.length,9);assert.equal(f.energy.length,2);assert.equal(D.map.impassable.length,9);
+  assert.deepEqual(s.objectives.map(o=>E.objectiveVp(o)),[8,5,5,5]);
+  // Every token sits on a distinct, valid, passable hex.
+  const tokens=[...f.bases.map(b=>[b.q,b.r]),...f.garrisons.fed,...f.garrisons.zeon,...f.objectives,...f.energy,...f.upgrades];
+  assert.equal(new Set(tokens.map(([q,r])=>E.key(q,r))).size,tokens.length);for(const [q,r] of tokens)assert(E.inBounds(q,r),`token off board at ${q},${r}`);
+  for(const [q,r] of D.map.impassable){assert(E.impassableAt(q,r));assert(!E.inBounds(q,r));assert(!s.board[E.key(q,r)]);assert(!E.unitLandingHex(s,q,r));}
+  // Board stays fully connected around the pillars (flood fill from the fed Base).
+  const seen=new Set([E.key(7,12)]),queue=[[7,12]];while(queue.length){const [q,r]=queue.pop();for(const [nq,nr] of E.neighbors(q,r)){const k=E.key(nq,nr);if(!seen.has(k)){seen.add(k);queue.push([nq,nr]);}}}
+  assert.equal(seen.size,Object.keys(s.board).length);
+  // Movement never enters a pillar; LOS through (7,3) is blocked; pushing into it is a terrain collision.
+  s.garrisons=[];const u=s.units.find(x=>x.team==='fed');u.zone='board';u.q=7;u.r=4;
+  const reach=E.reachable(s,u,6);for(const [q,r] of D.map.impassable)assert(!reach.has(E.key(q,r)));
+  assert.equal(E.hasLineOfSight(s,{q:7,r:4},{q:7,r:2}),false);assert.equal(E.hasLineOfSight(s,{q:6,r:4},{q:6,r:2}),true);
+  const cube=E.oddqToCube?.(7,4),north=E.oddqToCube?.(7,3);if(cube&&north){const step=E.forcedPushStep(s,u,{x:north.x-cube.x,y:north.y-cube.y,z:north.z-cube.z});assert.equal(step.type,'collision');assert.equal(step.reason,'terrain');}
+ }finally{D.map=previous;}
 });

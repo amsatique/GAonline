@@ -2917,3 +2917,16 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .stats-scroll { overflow-x: auto; }
 .stats-maps, .stats-empty { color: var(--muted); margin: 10px 0 0; }
 @media (max-width: 520px) { .extras-card { padding: 18px 14px 14px; } .stats-recent td:nth-child(4) { display: none; } }
+
+/* Operation Lockdown : ville (asphalte clair, immeubles sombres) + terrain infranchissable */
+.scenario-option.lockdown:hover,.scenario-option.lockdown:focus-visible { border-color:#c9d2dc; box-shadow:0 0 24px rgba(200,210,222,.24); }
+.scenario-option.lockdown .scenario-copy small { color:#c9d2dc; }
+.hex.map-operation-lockdown.elevation-0 polygon { fill:#59626c; stroke:rgba(214,224,234,.42); }
+.hex.map-operation-lockdown.elevation-1 polygon { fill:#333a43; stroke:#93a1b0; stroke-width:1.8; }
+.hex.map-operation-lockdown.elevation-2 polygon { fill:#14181d; stroke:#c3ccd6; stroke-width:2.2; }
+.hex.map-operation-lockdown.reachable polygon { fill:#175c71; stroke:#6ee6ff; stroke-width:2.4; filter:drop-shadow(0 0 7px #26ccff); }
+.hex.map-operation-lockdown.targetable polygon,.hex.map-operation-lockdown.aoe-visible polygon { fill:#8c2431; stroke:#ff9aa7; stroke-width:2.4; filter:drop-shadow(0 0 8px rgba(255,90,110,.6)); }
+.hex.map-operation-lockdown.aoe-blocked polygon { fill:#535860; stroke:#aeb6c1; stroke-width:2.2; }
+.hex.map-operation-lockdown.selected polygon { stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 7px #fff); }
+.hex-impassable polygon { fill:#07090c; stroke:#6b7480; stroke-width:1.6; stroke-dasharray:4 3; }
+.hex-impassable path { stroke:#8c96a3; stroke-width:3.2; stroke-linecap:round; fill:none; }

@@ -20,6 +20,16 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 | `assets/` | Images (cartes, tokens, icônes, scénarios), sons, notes de version (`assets/README.txt`) |
 | `tests/` | Tests de non-régression (Node.js) |
 
+## Scénarios
+
+| Scénario | Origine | Particularité |
+|---|---|---|
+| Sleeping Leviathan | Starter Set 01 | Contrôle d'Objectifs (5/5/8/8 PV) |
+| Azure Fang | Starter Set 01 | Drapeaux à ramasser, eau |
+| Operation Lockdown | Deluxe Set 01 | Contrôle d'Objectifs (8/5/5/5 PV), terrain infranchissable |
+
+Un scénario est une entrée de `maps` dans `data.js` (coordonnées des jetons, niveaux, eau, `impassable`), plus un bouton dans `index.html` et un aperçu dans `assets/scenarios/`. Les fiches officielles servant de référence se rangent dans `docs/` (ignoré par git).
+
 ## Lancer en local avec Docker
 
 ```bash

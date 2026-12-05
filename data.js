@@ -924,9 +924,47 @@
     featureCoordinates: azureFangFeatures, elevation1: azureFangElevation1, elevation2: [], water: azureFangWater
   };
 
+  // Operation Lockdown (Deluxe Set 01, scénario 03) — retranscrit depuis la fiche officielle.
+  // Même plateau 15 colonnes (14 cases en colonnes paires, 13 en impaires). Règles standard :
+  // Objectif 1 (centre-ville) = 8 PV, Objectifs 2–4 (périphérie) = 5 PV.
+  // Niveaux relevés par luminosité des cases : immeubles gris = niveau 1, tours noires = niveau 2.
+  // `impassable` : terrain infranchissable (hors plateau pour le moteur : ni entrée, ni ligne de vue).
+  const lockdownFeatures = {
+    bases: [{ q: 7, r: 0, team: "zeon" }, { q: 7, r: 12, team: "fed" }],
+    garrisons: {
+      zeon: [[2,2],[12,2],[3,5],[12,6],[0,9],[8,9],[11,9]],
+      fed: [[11,3],[0,4],[8,4],[3,7],[12,7],[2,11],[12,11]]
+    },
+    objectives: [[7,6],[1,2],[1,10],[11,6]],
+    energy: [[1,6],[13,6]],
+    upgrades: [[0,2],[11,2],[4,4],[9,5],[3,6],[9,7],[4,9],[11,10],[0,11]]
+  };
+  const lockdownImpassable = [[7,3],[5,4],[6,5],[5,6],[8,6],[8,7],[5,8],[6,8],[7,9]];
+  const lockdownElevation1 = [
+    [0,1],[1,1],[3,1],
+    [0,2],[1,2],[2,2],[11,2],[12,2],
+    [0,3],[1,3],[2,3],[11,3],[12,3],
+    [2,4],[3,4],
+    [9,5],
+    [1,6],[2,6],[11,6],[12,6],[13,6],
+    [2,7],[9,7],[12,7],
+    [3,8],
+    [1,9],[2,9],[11,9],
+    [0,10],[1,10],[2,10],[11,10],[12,10],
+    [0,11],[1,11],[2,11],[3,11],[12,11],
+    [0,12]
+  ];
+  const lockdownElevation2 = [[3,2],[3,3],[11,5],[11,7],[3,9],[3,10]];
+  const operationLockdown = {
+    id: "operation-lockdown", name: "Operation Lockdown", cols: 15, rows: 14, invalidCells: azureFangInvalidCells,
+    featureCoordinates: lockdownFeatures, objectiveValues: [8,5,5,5],
+    elevation1: lockdownElevation1, elevation2: lockdownElevation2, water: [], impassable: lockdownImpassable
+  };
+
   const maps = {
     "sleeping-leviathan": sleepingLeviathan,
-    "azure-fang": azureFang
+    "azure-fang": azureFang,
+    "operation-lockdown": operationLockdown
   };
 
   const data = {
