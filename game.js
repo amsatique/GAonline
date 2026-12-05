@@ -763,6 +763,9 @@
   // Mode de test « ?autoplay » : l'IA joue les deux camps d'une partie 1 joueur, pour enchaîner des parties
   // complètes dans un navigateur piloté (voir tests/autoplay.js). Sans ce paramètre, rien ne change.
   function autoplayMode() { return typeof location !== "undefined" && /[?&]autoplay\b/.test(location.search || ""); }
+  // Parties automatiques : niveau d'IA propre à chaque camp (?aiFed=hard&aiZeon=normal), pour comparer Difficile et Normale.
+  function autoplayTeamMode(team){if(!autoplayMode())return null;const m=(location.search.match(new RegExp(`[?&]ai${team==="fed"?"Fed":"Zeon"}=(hard|normal)`))||[])[1];return m||null;}
+  function applyTeamAiMode(team){const m=autoplayTeamMode(team);if(m&&state)state.aiMode=m;}
   function isAiTeam(team) { return matchMode === "ai" && (team === aiTeam || autoplayMode()); }
   function isAiTurn() { return !!state?.activeUnitId && isAiTeam(activeUnit()?.team); }
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
@@ -886,7 +889,9 @@
       soundMuted=!!muted;
       if(master)master.gain.value=soundMuted?0:0.28;
     }
-    return { unlock, setMuted, shot, hit, explosion, capture, upgrade, debuff, dash, objectiveScore, phaseShift, menuConfirm, menuDenied };
+    function suspend(){if(ctx&&ctx.state==="running")ctx.suspend().catch(()=>{});}
+    function resume(){if(ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});}
+    return { unlock, setMuted, suspend, resume, shot, hit, explosion, capture, upgrade, debuff, dash, objectiveScore, phaseShift, menuConfirm, menuDenied };
   })();
 
   const BGM = (() => {
@@ -945,7 +950,11 @@
       if(!muted)start();
     }
     function getSelection(){ return selection; }
-    return { start, stop, select, setMuted, getSelection };
+    // Arrière-plan (autre app, écran verrouillé) : pause, puis reprise de la même piste au retour.
+    let suspended=[];
+    function suspend(){suspended=[];tracks.forEach(track=>{if(!track.paused){suspended.push(track);track.pause();}});}
+    function resume(){const list=suspended;suspended=[];if(soundMuted)return;list.forEach(track=>{const promise=track.play();if(promise?.catch)promise.catch(()=>{});});}
+    return { start, stop, select, setMuted, getSelection, suspend, resume };
   })();
 
   const TitleBGM = (() => {
@@ -972,8 +981,20 @@
       audio.currentTime=0;
     }
     function setMuted(muted) { ensure().muted=!!muted; }
-    return { start, stop, setMuted };
+    let wasPlaying=false;
+    function suspend(){wasPlaying=!!audio&&!audio.paused;if(wasPlaying)audio.pause();}
+    function resume(){if(!wasPlaying||soundMuted)return;wasPlaying=false;const promise=audio.play();if(promise?.catch)promise.catch(()=>{});}
+    return { start, stop, setMuted, suspend, resume };
   })();
+
+  // Couper tout le son quand la page passe en arrière-plan (autre application, onglet caché, écran verrouillé).
+  {
+    const pauseAll=()=>{BGM.suspend();TitleBGM.suspend();SFX.suspend();};
+    const resumeAll=()=>{SFX.resume();BGM.resume();TitleBGM.resume();};
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseAll();else resumeAll();});
+    addEventListener("pagehide",pauseAll);
+    addEventListener("pageshow",event=>{if(!document.hidden&&event.persisted)resumeAll();});
+  }
 
   function buildTitleStars() {
     const field=$("#title-stars");
@@ -5601,6 +5622,7 @@
     scheduleAiCallback(()=>{
       const unit=modeUnit();
       if(!unit||!isAiTeam(unit.team)||!mode)return;
+      applyTeamAiMode(unit.team);
       const preferred=aiPreferredTargetKey&&mode.targets?.has(aiPreferredTargetKey)?aiPreferredTargetKey:null;
       let choice=null;
       if(preferred){const [q,r]=E.fromKey(preferred);choice={q,r};}
@@ -5908,6 +5930,7 @@
 
   function runAiTurn(unit) {
     if(aiBusy||!unit||unit.id!==state.activeUnitId||!isAiTeam(unit.team))return;
+    applyTeamAiMode(unit.team);
     aiBusy=true;
     menuOpen=false;mode=null;renderAll();
     const takePrimary=()=>aiWaitForSettled(unit,()=>aiTakePrimary(unit));

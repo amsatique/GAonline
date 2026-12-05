@@ -6,12 +6,13 @@
 //
 // Variables : GAMES (nombre de parties, défaut 10), URL (défaut http://host.docker.internal:8080/),
 // SEED (graine du tirage des équipes), SQUAD_A / SQUAD_B (ids d'Unités séparés par des virgules pour forcer une équipe),
+// AI_FED / AI_ZEON (hard|normal : niveau de l'IA de chaque camp, pour comparer Difficile et Normale),
 // RESULTS (fichier JSON Lines où écrire le bilan de chaque partie terminée, lu par tests/balance-report.js).
 const { chromium } = require('playwright');
 const fs = require('fs');
 
 const GAMES = Number(process.env.GAMES || 10);
-const URL = (process.env.URL || 'http://host.docker.internal:8080/') + '?autoplay=1';
+const URL = (process.env.URL || 'http://host.docker.internal:8080/') + '?autoplay=1' + (process.env.AI_FED ? `&aiFed=${process.env.AI_FED}` : '') + (process.env.AI_ZEON ? `&aiZeon=${process.env.AI_ZEON}` : '');
 const SCENARIOS = ['sleeping-leviathan', 'azure-fang', 'operation-lockdown', 'operation-gravedigger'];
 const STEP_MS = 400;          // temps virtuel avancé à chaque pas
 const STALL_MS = 240000;      // temps virtuel sans aucun changement avant de déclarer un blocage
@@ -90,7 +91,7 @@ async function playOne(browser, index) {
     catch (e) { result = { index: i, outcome: 'error', errors: ['harness: ' + e.message.split('\n')[0]], a: [], b: [], scenario: '?', trace: [], snapshot: null, minutes: 0 }; }
     summary[result.outcome]++;
     const head = `#${i} ${result.outcome.toUpperCase()} · ${result.scenario} · ${result.a.join(',')} vs ${result.b.join(',')} · ${result.minutes} min virtuelles`;
-    if (process.env.RESULTS) fs.appendFileSync(process.env.RESULTS, JSON.stringify({ index: i, outcome: result.outcome, scenario: result.scenario, a: result.a, b: result.b, errors: result.errors, minutes: result.minutes, summary: result.summary || null }) + '\n');
+    if (process.env.RESULTS) fs.appendFileSync(process.env.RESULTS, JSON.stringify({ index: i, aiFed: process.env.AI_FED || 'normal', aiZeon: process.env.AI_ZEON || 'normal', outcome: result.outcome, scenario: result.scenario, a: result.a, b: result.b, errors: result.errors, minutes: result.minutes, summary: result.summary || null }) + '\n');
     if (result.outcome === 'finished') console.log(`${head} · ${result.snapshot.vp.fed}-${result.snapshot.vp.zeon}`);
     else {
       console.log(head);

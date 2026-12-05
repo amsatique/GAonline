@@ -42,6 +42,21 @@ p(`- Joueur 1 (camp « fed ») gagne ${pct(fedWins / (finished.length || 1))} de
 p(`- Écart moyen de PV : ${(finished.reduce((s, l) => s + Math.abs(l.summary.vp.fed - l.summary.vp.zeon), 0) / (finished.length || 1)).toFixed(1)}`);
 p('');
 
+const mixed = finished.filter(l => l.aiFed && l.aiZeon && l.aiFed !== l.aiZeon);
+if (mixed.length) {
+  const hardWins = mixed.filter(l => (l.aiFed === 'hard' ? 'fed' : 'zeon') === l.summary.winner).length;
+  const [hl, hh] = wilson(hardWins, mixed.length);
+  const hardVp = mixed.reduce((x, l) => x + l.summary.vp[l.aiFed === 'hard' ? 'fed' : 'zeon'], 0) / mixed.length;
+  const normalVp = mixed.reduce((x, l) => x + l.summary.vp[l.aiFed === 'hard' ? 'zeon' : 'fed'], 0) / mixed.length;
+  p('## IA Difficile contre IA Normale');
+  p('');
+  p(`- ${mixed.length} parties : la Difficile gagne ${pct(hardWins / mixed.length)} (IC 95 % : ${pct(hl)}–${pct(hh)}) · PV moyens Difficile ${hardVp.toFixed(1)} / Normale ${normalVp.toFixed(1)}`);
+  for (const side of ['fed', 'zeon']) {
+    const list = mixed.filter(l => (l.aiFed === 'hard' ? 'fed' : 'zeon') === side);
+    if (list.length) p(`- Difficile en ${side === 'fed' ? 'joueur 1' : 'joueur 2'} : ${pct(list.filter(l => l.summary.winner === side).length / list.length)} sur ${list.length} parties`);
+  }
+  p('');
+}
 p('## Par scénario');
 p('');
 p('| Scénario | Parties | Victoires J1 | PV moyens J1 / J2 | Durée virtuelle moy. |');
