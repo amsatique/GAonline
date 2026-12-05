@@ -481,10 +481,6 @@
     "gundam": "dx01-u01", "guncannon": "dx01-u02", "guntank": "dx01-u03", "chars-zaku": "st01-u04"
   };
   for (const unit of units) {
-    if (figureCards[unit.id]) unit.figure = `assets/figures/${figureCards[unit.id]}.webp`;
-    if (unit.headForm) unit.headForm.figure = "assets/figures/dx01-u09a.webp";
-  }
-  for (const unit of units) {
     const abilities = [unit.command, unit.command2, unit.ongoing, unit.ongoing2, unit.response].filter(Boolean);
     abilities.forEach((ability, index) => { ability.textEn = abilityEnglish[unit.id]?.[index] ?? ability.textEn; });
   }
@@ -1077,6 +1073,12 @@
     [2,9],[11,9],[13,9],
     [3,10],[4,10],[8,10],[10,10],[13,10]
   ];
+
+  // Figurines : appliqué ici, une fois toutes les Unités ajoutées (EX-01 et EX-02 sont ajoutées plus haut par units.push).
+  for (const unit of units) {
+    if (figureCards[unit.id]) unit.figure = `assets/figures/${figureCards[unit.id]}.webp`;
+    if (unit.headForm) unit.headForm.figure = "assets/figures/dx01-u09a.webp";
+  }
 
   // Scenario data is intentionally separated from the renderer so new maps can be
   // added without duplicating combat logic. Sleeping Leviathan remains the default.
