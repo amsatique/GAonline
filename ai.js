@@ -618,9 +618,11 @@
       "critical-rescue": card.id==="critical-rescue"?(()=>{const gs=state.garrisons.filter(g=>g.team===unit.team);const path=engine.bestMovementPath(state,unit,5,{},null,gs);return path&&engine.pathAdjacentTargets(path,gs).length?65+25*engine.pathAdjacentTargets(path,gs).length:-Infinity;})():-Infinity,
       "swift-appropriation": state.units.some(t=>t!==unit&&t.zone==="board"&&t.team!==unit.team&&engine.distance(unit,t)<=3&&engine.hasLineOfSight(state,unit,t)&&(t.energy||sumUpgrades(t)))?75:-Infinity,
       "full-system-burn": unit.londoBell&&!state.activation.advanced?48:-Infinity,
-      "on-site-integration": 48,
+      // Une Amélioration gratuite : vaut plus sur une Unité qui en a peu (les mêmes seuils que les autres cartes de Commandement, 50+).
+      "on-site-integration": sumUpgrades(unit)<2?56:sumUpgrades(unit)<4?50:40,
       "salvage-systems": damaged>=2?60:damaged===0&&unit.energy===0?38:damaged===1?40:-Infinity,
-      "special-ops": state.units.filter(t=>t.team===unit.team&&t.zone==="board"&&t.londoBell).length*38,
+      // 1 Amélioration (de types différents) par Unité Londo Bell en jeu, jusqu'à 3 : une seule vaut déjà On-Site Integration.
+      "special-ops": (n=>n?26+Math.min(3,n)*30:-Infinity)(state.units.filter(t=>t.team===unit.team&&t.zone==="board"&&t.londoBell).length),
       "bit-assault": unit.rwsType==="bit-stave"&&engine.deployedRws(state).length&&enemyUnits.length?46+rwsAllies.length*8:-Infinity,
       "cold-silence": unit.rwsType==="corax"&&remote?.zone==="board"&&enemyUnits.some(t=>engine.distance(remote,t)===1)?44+enemyUnits.filter(t=>engine.distance(remote,t)===1).length*8:-Infinity,
       "isvara-assault": unit.rwsType==="isvara"&&remote?.zone==="board"&&engine.neighbors(remote.q,remote.r).some(([q,r])=>engine.unitLandingHex(state,q,r))&&enemyUnits.some(t=>engine.distance(remote,t)<=2)?62:-Infinity,

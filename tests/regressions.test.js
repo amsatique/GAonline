@@ -1050,3 +1050,16 @@ found('AI sees Three-Pronged Assault for a mirrored Rick Dom and values the alli
   assert(helped.score>alone.score+20,'an ally in range raises the score');
  }finally{delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];}
 });
+found('AI plays Neutralize before the roll, and values On-Site Integration and Special OPs above the Command threshold',()=>{
+ assert(AI.shouldUseResponse({id:'neutralize'},{attackerAlive:true,neutralizeValue:20}));
+ assert(!AI.shouldUseResponse({id:'neutralize'},{attackerAlive:true,neutralizeValue:10}));
+ const a=['unicorn-gundam','gm','ball'],b=['zaku-i','rick-dom','oggo'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];const uni=s.units.find(x=>x.id==='unicorn-gundam');Object.assign(uni,{zone:'board',q:4,r:4});
+  const card=id=>D.tactics.find(c=>c.id===id);
+  assert(AI.commandTacticScore(s,uni,card('on-site-integration'),D,E)>=52,'On-Site Integration reaches the hard-mode threshold');
+  assert(uni.londoBell,'Unicorn is Londo Bell');
+  assert(AI.commandTacticScore(s,uni,card('special-ops'),D,E)>=52,'Special OPs with one Londo Bell unit on the board');
+ }finally{delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];}
+});

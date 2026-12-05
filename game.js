@@ -567,7 +567,7 @@
         modal.querySelectorAll("[data-neutralize-defender]").forEach(button=>button.addEventListener("click",()=>{
           const defender=defenders.find(unit=>unit.id===button.dataset.neutralizeDefender);closeModal();resolveWith(defender);
         }));
-      },next,{attackerHp:attacker.hp,attackerVp:attacker.vp||0,attackerUpgrades:totalUpgrades(attacker),neutralizeValue:isAiTeam(defendingTeam)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?Math.max(...defenders.map(t=>A.attackBoostValue(state,attacker,[t],weapon,E,0,true)))+totalUpgrades(attacker)*18:undefined});
+      },next,{attackerAlive:attacker.zone==="board",attackerHp:attacker.hp,attackerVp:attacker.vp||0,attackerUpgrades:totalUpgrades(attacker),neutralizeValue:isAiTeam(defendingTeam)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?Math.max(...defenders.map(t=>A.attackBoostValue(state,attacker,[t],weapon,E,0,true)))+totalUpgrades(attacker)*18:undefined});
     });};
     const attackingWindow=afterAttacker=>{
     if(attacker.zone!=="board"){onComplete(false);return;}
@@ -5461,7 +5461,7 @@
       const totalShields=Math.max(0,responseTarget?.upgrades?.shield||0);
       const inactiveShields=Math.min(totalShields,Math.max(0,responseTarget?.inactiveShields||0));
       const activeShields=Math.max(0,totalShields-inactiveShields);
-      const context={damage,effectiveDamage:Math.max(0,damage-activeShields),activeShields,hp:responseTarget?.hp,attackerAlive:decisionContext.attackerAlive??(pendingAttack?.attacker?.zone==="board"),canAttack:true,...decisionContext};
+      const context={damage,effectiveDamage:Math.max(0,damage-activeShields),activeShields,hp:responseTarget?.hp,attackerAlive:decisionContext.attackerAlive??(pendingAttack?pendingAttack.attacker?.zone==="board":true),canAttack:true,...decisionContext};
       // Evaluate every legal AI Response in this timing window. Previously only the
       // first card was checked, so declining Breaking Blow could incorrectly skip a
       // usable Limiter Release in the same Before Attack Roll window.
