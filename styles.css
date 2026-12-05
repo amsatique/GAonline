@@ -2980,3 +2980,15 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-select.edition-demo #secret-team-drawer,
 .faction-select.edition-standard .faction-group.classic-group { display:none; }
 .fusion-charge.space-mine path { fill:#241a0a; stroke-dasharray:3 2; }
+
+/* Fiche d'une case (clic sur le plateau) */
+.hex-info { position:fixed; z-index:28; display:none; width:min(320px,calc(100vw - 16px)); max-height:min(70dvh,460px); overflow-y:auto; padding:12px 14px 10px; background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--cyan); border-radius:5px; color:var(--ink); box-shadow:0 12px 36px rgba(0,0,0,.5); left:16px; top:16px; }
+.hex-info.show { display:block; }
+.hex-info .eyebrow { display:block; margin:0 30px 6px 0; }
+.hex-info-row { padding:6px 0; border-top:1px solid var(--line); }
+.hex-info-row:first-of-type { border-top:0; }
+.hex-info-row b { display:block; font-size:.9rem; color:var(--cyan); }
+.hex-info-row p { margin:2px 0 0; font-size:.82rem; line-height:1.4; color:var(--ink); }
+.hex-info-close { position:absolute; top:6px; right:6px; width:28px; height:28px; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--ink); font-size:1.1rem; cursor:pointer; }
+.hex-impassable { cursor:help; }
+@media (max-width:640px) { .hex-info { left:8px !important; right:8px; top:auto !important; bottom:8px; width:auto; max-height:45dvh; } }

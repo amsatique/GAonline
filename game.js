@@ -2075,7 +2075,7 @@
     for (let q=0;q<D.map.cols;q++) for (let r=0;r<D.map.rows;r++) {
       if(E.impassableAt(q,r)){
         const ix=x0+q*dx, iy=y0+(r+(q&1)*.5)*dy;
-        cells += `<g class="hex-impassable map-${D.map.id}" aria-label="Terrain infranchissable"><title>Terrain infranchissable — traversable uniquement avec Hover, arrêt interdit</title><polygon points="${hexPoints(ix,iy,size-1)}"></polygon><path d="M ${ix-9} ${iy-9} L ${ix+9} ${iy+9} M ${ix+9} ${iy-9} L ${ix-9} ${iy+9}"></path></g>`;
+        cells += `<g class="hex-impassable map-${D.map.id}" data-info-q="${q}" data-info-r="${r}" aria-label="Terrain infranchissable"><title>Terrain infranchissable — traversable uniquement avec Hover, arrêt interdit</title><polygon points="${hexPoints(ix,iy,size-1)}"></polygon><path d="M ${ix-9} ${iy-9} L ${ix+9} ${iy+9} M ${ix+9} ${iy-9} L ${ix-9} ${iy+9}"></path></g>`;
         continue;
       }
       if(!E.inBounds(q,r))continue;
@@ -2179,6 +2179,7 @@
     }
     $("#board").innerHTML=`<defs>${defs}</defs>${cells}${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g>${attackWarningLayer}`;
     $("#board").querySelectorAll("[data-q]").forEach(node => node.addEventListener("click", event => handleHexClick(Number(node.dataset.q),Number(node.dataset.r),event)));
+    $("#board").querySelectorAll("[data-info-q]").forEach(node => node.addEventListener("click", event => {if(!mode)showHexInfo(Number(node.dataset.infoQ),Number(node.dataset.infoR),event);}));
   }
 
   function unitHudHtml(unit,{showAi=false}={}) {
@@ -2906,7 +2907,54 @@
     menuOpen=true;renderAll();return true;
   }
 
+  // ---------------------------------------------------------------------------
+  // Fiche d'une case : cliquer sur une case (hors action en cours) affiche ce qu'elle contient et ses effets.
+  // ---------------------------------------------------------------------------
+  function hideHexInfo(){const panel=document.getElementById("hex-info");if(panel)panel.classList.remove("show");}
+  function hexInfoLines(q,r){
+    const lines=[],side=team=>teamMeta(team)?.short||team;
+    if(E.impassableAt(q,r)){lines.push(["Terrain infranchissable","Aucune Unité ne peut s’y arrêter. Seule une Unité avec Hover peut le traverser. Y être poussé ou attiré est une collision (2 Dégâts). Ne bloque pas la ligne de vue."]);return lines;}
+    const hex=state.board[E.key(q,r)];if(!hex)return lines;
+    lines.push([`Niveau ${hex.elevation}`,hex.elevation===0?"Sol. Aucun effet.":"Terrain surélevé : y monter coûte 1 déplacement de plus par niveau gagné. Tirer vers une cible plus basse donne Précision +1, vers une cible plus haute Précision -1. Un relief plus haut que le tireur et sa cible bloque la ligne de vue."]);
+    if(hex.terrain==="water")lines.push(["Eau","Un déplacement commencé dans l’eau perd 1 case. Précision -1 si l’attaquant est dans l’eau, et -1 si la cible y est."]);
+    if(hex.terrain==="minovsky")lines.push(["Minovsky Particles","Précision -2 pour toute attaque contre une cible non adjacente si l’attaquant ou la cible se trouve dans les particules (non cumulable)."]);
+    const base=D.map.featureCoordinates.bases.find(b=>b.q===q&&b.r===r);
+    if(base)lines.push([`Base · ${side(base.team)}`,"Les Unités de ce camp s’y déploient et doivent avancer pour en sortir. Personne ne peut s’y arrêter ; une Base ennemie bloque le passage."]);
+    for(const o of state.objectives.filter(o=>!o.carrierId&&o.q===q&&o.r===r))lines.push([`Objectif ${o.number} · ${E.objectiveVp(o)} PV`,E.supplyScenario(state)?"Caisse de ravitaillement : une Unité qui termine son action sur cette case peut la ramasser. 5 PV par caisse portée en fin de Phase.":`${o.owner?`Contrôlé par ${side(o.owner)}.`:"Sans propriétaire."} On le conteste en terminant une Activation dessus ou sur une case adjacente, avec plus d’Unités que l’adversaire autour. Rapporte ses PV à la fin de chaque Phase.`]);
+    const garrison=state.garrisons.find(g=>g.q===q&&g.r===r);
+    if(garrison)lines.push([`Garnison · ${side(garrison.team)} · ${garrison.hp} HP`,`La détruire rapporte ${D.rules.rescue.vp} PV à l’adversaire ; son propre camp peut la secourir (action Secourir, Portée 1) pour ${D.rules.rescue.vp} PV. Une Garnison ennemie bloque le passage.`]);
+    const upgrade=state.upgrades.find(u=>u.q===q&&u.r===r);
+    if(upgrade)lines.push([upgrade.revealed?`Amélioration ${({shield:"Bouclier",speed:"Vitesse",strength:"Force"})[upgrade.type]||upgrade.type}`:"Amélioration mystère","Récupérée par l’Unité qui passe ou s’arrête sur la case. Bouclier : bloque 1 Dégât puis se retourne. Force : +1 dé d’attaque. Vitesse : Avancée +1 case."]);
+    if(state.energy.some(e=>e.q===q&&e.r===r))lines.push(["Jeton Énergie","Récupéré par l’Unité qui passe ou s’arrête sur la case. L’Énergie paie les capacités de Commandement et certaines Réactions."]);
+    if((state.interactionPoints||[]).some(p=>p.q===q&&p.r===r))lines.push(["Point d’interaction","Une Unité qui termine un déplacement ici le retire et reçoit 2 Fusion Charges, à poser ensuite depuis son menu (Portée 3)."]);
+    for(const c of (state.fusionCharges||[]).filter(c=>c.q===q&&c.r===r))lines.push([`${c.kind==="mine"?"Space Mine":"Fusion Charge"} · ${side(c.team)}`,`Explose quand un ennemi de ce camp termine un déplacement sur cette case ou à côté : ${c.kind==="mine"?"2 Dégâts à chaque ennemi sur la case ou adjacent, puis la mine retourne en réserve.":"1 Dégât et Fracture à chaque ennemi sur la case ou adjacent, puis la charge est retirée du jeu."}`]);
+    const remote=E.rwsAt(state,q,r);if(remote)lines.push([`${remote.name} · ${side(remote.team)}`,"Système d’armes à distance : 1 HP, 2 PV. Voir sa carte pour ses effets."]);
+    const unit=state.units.find(u=>u.zone!=="reserve"&&u.q===q&&u.r===r);
+    if(unit){const status=Object.entries(unit.statuses||{}).filter(([,on])=>on).map(([k])=>({slow:"Ralenti",fracture:"Fracture",disarm:"Désarmement"})[k]||k);lines.push([`${unit.name} · ${side(unit.team)}`,`HP ${unit.hp}/${unit.maxHp} · ${unit.vp} PV · Énergie ${unit.energy}${status.length?` · ${status.join(", ")}`:""}`]);}
+    for(const rws of E.deployedRws(state).filter(x=>E.distance(x,{q,r})===1))lines.push([`Zone de ${rws.name} (${side(rws.team)})`,"Cette case est adjacente à un système d’armes à distance et subit son effet permanent."]);
+    return lines;
+  }
+  function showHexInfo(q,r,event=null){
+    const lines=hexInfoLines(q,r);if(!lines.length){hideHexInfo();return;}
+    let panel=document.getElementById("hex-info");
+    if(!panel){
+      panel=document.createElement("aside");panel.id="hex-info";panel.className="hex-info";panel.setAttribute("aria-live","polite");
+      panel.addEventListener("click",e=>{if(e.target.closest("[data-hex-info-close]"))hideHexInfo();});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")hideHexInfo();});
+      document.body.appendChild(panel);
+    }
+    panel.innerHTML=`<button type="button" class="hex-info-close" data-hex-info-close aria-label="Fermer">×</button><span class="eyebrow">CASE ${q},${r}</span>${lines.map(([title,text])=>`<div class="hex-info-row"><b>${esc(title)}</b><p>${esc(text)}</p></div>`).join("")}`;
+    panel.classList.add("show");
+    // Près du clic sur grand écran ; en bandeau bas sur mobile (géré en CSS).
+    const x=event?.clientX,y=event?.clientY;
+    if(Number.isFinite(x)&&Number.isFinite(y)&&window.innerWidth>640){
+      const w=panel.offsetWidth||300,h=panel.offsetHeight||160;
+      panel.style.left=`${Math.max(8,Math.min(window.innerWidth-w-8,x+18))}px`;panel.style.top=`${Math.max(8,Math.min(window.innerHeight-h-8,y+12))}px`;
+    }else{panel.style.left="";panel.style.top="";}
+  }
+
   function handleHexClick(q,r,event=null) {
+    if(typeof hideHexInfo==="function")hideHexInfo();
     if(event?.currentTarget?.classList?.contains("unit-node"))event.stopPropagation();
     if(attackTargetingBusy)return;
     const controllingUnit=modeUnit();
@@ -2929,7 +2977,10 @@
         showUnitCard(clicked);
       }
       else if(E.rwsAt(state,q,r)){menuOpen=false;renderActions();showRwsCard(E.rwsAt(state,q,r));}
-      else if(menuOpen){menuOpen=false;menuView="main";renderActions();}
+      else{
+        if(menuOpen){menuOpen=false;menuView="main";renderActions();}
+        if(typeof showHexInfo==="function"&&event&&!aiPerforming)showHexInfo(q,r,event);
+      }
       return;
     }
     const k=E.key(q,r);
@@ -5653,7 +5704,7 @@
     {eyebrow:"COMBAT",title:"Attaquer",body:`<p>Choisissez une arme : sa <b>Portée</b> indique jusqu’où elle tire, et sa <b>Force</b> le nombre de dés lancés. La cible doit être en <b>ligne de vue</b> (bouton dédié pour l’afficher).</p><ul><li>Chaque dé est un d10 : <b>4–8 = Touche</b>, <b>9–10 = Critique</b>, qui déclenche l’effet spécial de l’arme.</li><li>Tirer depuis une hauteur donne Précision +1 ; tirer vers une hauteur, Précision -1.</li><li>Chaque <b>Bouclier</b> actif de la cible bloque 1 Dégât.</li></ul>`},
     {eyebrow:"RESSOURCES",title:"Énergie et Améliorations",body:`<p>Des jetons sont posés sur le plateau. Une Unité qui passe dessus les récupère.</p><ul><li><b>Énergie</b> : sert à payer les capacités de <b>Commandement</b> des Unités.</li><li><b>Améliorations</b> : Bouclier (bloque des Dégâts), Force (plus de dés), Vitesse (Avancée plus longue). Une <b>Amélioration mystère</b> n’est révélée qu’une fois ramassée.</li></ul><p>Cliquez sur une Unité pour voir sa carte, ses capacités et son état actuel.</p>`},
     {eyebrow:"CARTES",title:"Les cartes Tactique",body:`<p>Chaque équipe a une main de cartes Tactique, affichée en bas de l’écran, et en pioche de nouvelles à chaque Phase.</p><ul><li><b>Commandement</b> : se joue pendant l’Activation de l’une de vos Unités.</li><li><b>Attaque</b> : accompagne une attaque, et consomme aussi l’Action principale.</li><li><b>Réaction</b> : se joue en réponse à un moment précis, parfois pendant le tour adverse. Le jeu vous propose la carte quand c’est possible.</li></ul><p>Au plus <b>1 Tactique par Activation</b>. Cliquez sur une carte pour la lire avant de la jouer.</p>`},
-    {eyebrow:"ASTUCES",title:"Pour bien démarrer",body:`<ul><li>Le <b>journal de combat</b> retrace tout ce qui s’est passé, jets de dés compris.</li><li>Commencez contre l’<b>IA en mode Normal</b> pour apprendre, puis passez en <b>Difficile</b>.</li><li>Le bouton <b>?</b> en haut de l’écran rouvre ce guide à tout moment.</li><li>Vos résultats sont enregistrés dans ce navigateur : consultez-les dans <b>Statistiques</b>.</li></ul>`}
+    {eyebrow:"ASTUCES",title:"Pour bien démarrer",body:`<ul><li>Le <b>journal de combat</b> retrace tout ce qui s’est passé, jets de dés compris.</li><li><b>Cliquez sur une case</b> pour voir ce qu’elle contient et ses effets : relief, jeton, Garnison, Objectif, mine…</li><li>Commencez contre l’<b>IA en mode Normal</b> pour apprendre, puis passez en <b>Difficile</b>.</li><li>Le bouton <b>?</b> en haut de l’écran rouvre ce guide à tout moment.</li><li>Vos résultats sont enregistrés dans ce navigateur : consultez-les dans <b>Statistiques</b>.</li></ul>`}
   ];
   function showGuide(index=0){
     storeSet(GUIDE_SEEN_KEY,true);
