@@ -413,11 +413,20 @@
     if(!unit||unit.zone!=="board"||!target||target.zone!=="board"||usesSpecialAoeLine(weapon)||!E.legalWeaponTargets(state,unit,weapon).some(t=>t.id===target.id)){done(false);return false;}
     if(cost>0)E.advanceUnitTimeline(state,unit,cost);
     addLog(`${label} : ${unit.name} attaque ${target.name} avec ${weapon.name}${cost>0?` · Chronologie ${cost}`:""}`);
-    const started=beginAttackFor(unit,{...weapon},{free:true,required:true,onComplete:()=>done(true)});
-    if(!started){done(false);return false;}
-    if(mode?.type==="attack"){mode.targets=new Set([E.key(target.q,target.r)]);mode.hint=`${label} : confirmez l’attaque de ${unit.name} contre ${target.name}`;}
+    // Hors de son tour, personne ne surveille les choix de l'IA (cible, Sprint, Char Kick, poussée…) : on le fait ici
+    // jusqu'à la fin de l'attaque.
+    let finished=false;
+    const watch=()=>{
+      if(finished)return;
+      const actor=mode?modeUnit():null;
+      if(actor&&isAiTeam(actor.team))scheduleAiResolveMode();
+      scheduleAiCallback(watch,AI_PACE.poll*2);
+    };
+    const started=beginAttackFor(unit,{...weapon},{free:true,required:true,onComplete:()=>{finished=true;done(true);}});
+    if(!started){finished=true;done(false);return false;}
+    if(mode?.type==="attack"){mode.targets=new Set([E.key(target.q,target.r)]);mode.hint=`${label} : confirmez l’attaque de ${unit.name} contre ${target.name}`;}
     renderAll();
-    if(isAiTeam(unit.team))scheduleAiResolveMode();
+    if(matchMode==="ai")watch();
     return true;
   }
   function dxAttackOptions(unit,target){
@@ -1400,6 +1409,8 @@
     if(!unit)return;
     if(unit.longRangeAssault){unit.weapons=unit.weapons.map(w=>w.lraBase||w);unit.longRangeAssault=false;}
     unit.veteranSwing=false;
+    if(unit.nextAttackIgnoreLos)unit.weapons=unit.weapons.map(w=>w.debris?w.lraBase:w);
+    unit.nextAttackStrength=0;unit.nextAttackIgnoreLos=false;unit.nextAttackSpent=false;
     unit.tempStrength=0;
     unit.tempDamage=0;
     unit.tempAccuracy=0;
@@ -1701,7 +1712,7 @@
     unit.progressiveRepeatUsed = false;
     unit.attackedWithTailBlade = false;
     unit.attackedWithMachineGun = false;unit.machineGunTargetId = null;
-    unit.movedThisActivation = false;
+    unit.movedThisActivation = false;unit.aiSaturatedTried = false;
     unit.handgunRepeatUsed = false;
     mode = null;
     movementDraft = null;
@@ -3590,6 +3601,7 @@
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
       attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
+      if(attacker.nextAttackStrength||attacker.nextAttackIgnoreLos)attacker.nextAttackSpent=true;
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=(typeof defender!=="undefined"?defender?.id:null)??null;}
     }
     const garrisonPresent=()=>garrison.entityType==="rws"?garrison.zone==="board":state.garrisons.some(item=>item.id===garrison.id);
@@ -3895,6 +3907,7 @@
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
       attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
+      if(attacker.nextAttackStrength||attacker.nextAttackIgnoreLos)attacker.nextAttackSpent=true;
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=(typeof defender!=="undefined"?defender?.id:null)??null;}
     }
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
@@ -4292,6 +4305,13 @@
   // DX01 Rick Dom — Tri-Star Assault (RESPONSE, Énergie 1) : après les Dégâts de combat, si un ennemi
   // à Portée 4 a attaqué un autre allié, Rick Dom lui inflige 3 Dégâts.
   // DX01 Guncannon — Cowardly Shot (RESPONSE, Énergie 1) : après les Dégâts de combat, si elle a attaqué, la cible subit Ralenti.
+  // Bonus « prochaine attaque » (Through the Debris, Federation Advance) : retirés une fois cette attaque résolue.
+  function dxExpireNextAttackBonus(unit){
+    if(!unit?.nextAttackSpent)return;
+    unit.tempStrength=Math.max(0,(unit.tempStrength||0)-(unit.nextAttackStrength||0));
+    if(unit.nextAttackIgnoreLos)unit.weapons=unit.weapons.map(w=>w.debris?w.lraBase:w);
+    unit.nextAttackStrength=0;unit.nextAttackIgnoreLos=false;unit.nextAttackSpent=false;
+  }
   // DX01 — Three-Pronged Assault (Signature de Rick Dom) : après les Dégâts de combat du Bazooka, chaque autre Unité alliée
   // à Portée 3 de Rick Dom se déplace de 2 cases vers la cible, puis peut l'attaquer.
   function dxThreeProngedAssault(attacker,defender,onComplete=()=>{}) {
@@ -4381,7 +4401,7 @@
 
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){dxThreeProngedAssault(attacker,defender,()=>dxSaylasEncouragement(attacker,defender,()=>dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)))))));return;}
+    if(next<0){dxExpireNextAttackBonus(attacker);dxThreeProngedAssault(attacker,defender,()=>dxSaylasEncouragement(attacker,defender,()=>dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)))))));return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4555,7 +4575,14 @@
       if(!unit.attackedWithMachineGun){addLog("Saturated Fire : attaquez d’abord avec 120mm Machine Gun, puis utilisez cette capacité pour viser une cible supplémentaire");menuOpen=true;renderAll();return;}
       if(!gun||!E.legalWeaponTargets(state,unit,gun).some(target=>target.id!==unit.machineGunTargetId)){addLog("Saturated Fire : aucune autre cible à Portée 3");menuOpen=true;renderAll();return;}
       spend();addLog("Saturated Fire : 120mm Machine Gun vise une cible supplémentaire · Chronologie 0 (choisissez une autre cible que la première)");
-      if(!beginAttack(gun,{free:true,required:true}))renderAll();
+      const firstTarget=unit.machineGunTargetId;
+      if(!beginAttack(gun,{free:true,required:true})){renderAll();return;}
+      // « Un ennemi supplémentaire » : la première cible n'est plus sélectionnable.
+      if(mode?.type==="attack"){
+        const first=[...E.allEnemies(state,unit)].find(target=>target.id===firstTarget);
+        if(first&&first.q!==null&&first.q!==undefined)mode.targets.delete(E.key(first.q,first.r));
+        renderAll();
+      }
       return;
     }
     if(ability.id==="federation-icon"){
@@ -5054,8 +5081,8 @@
       next();return;
     }
     if(card.id==="federation-advance"){
-      markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;
-      addLog(`Federation Advance : ${unit.name} gagne Force +2 pour son attaque de cette Activation`);
+      markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;unit.nextAttackStrength=(unit.nextAttackStrength||0)+2;
+      addLog(`Federation Advance : la prochaine attaque de ${unit.name} gagne Force +2`);
       const movers=isAiTeam(unit.team)?[]:state.units.filter(ally=>ally.team===unit.team&&ally.zone==="board"&&E.hasTrait(ally,"trait-ef"));
       const next=()=>{
         const ally=movers.shift();
@@ -5131,9 +5158,9 @@
       const next=()=>{const victim=victims.shift();if(!victim){renderAll();return;}exDeal(unit,victim,1,"Dominion of Zeong",next);};next();return;
     }
     if(card.id==="through-the-debris"){
-      markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;unit.longRangeAssault=true;
-      unit.weapons=unit.weapons.map(w=>w.lraBase||w.ignoreLos?w:{...w,ignoreLos:true,lraBase:w});
-      addLog(`Through the Debris : ${unit.name} gagne Force +2 et ignore la ligne de vue pour son attaque de cette Activation`);done();return;
+      markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;unit.nextAttackStrength=(unit.nextAttackStrength||0)+2;unit.nextAttackIgnoreLos=true;
+      unit.weapons=unit.weapons.map(w=>w.lraBase||w.ignoreLos?w:{...w,ignoreLos:true,lraBase:w,debris:true});
+      addLog(`Through the Debris : la prochaine attaque de ${unit.name} gagne Force +2 et ignore la ligne de vue`);done();return;
     }
     if(card.id==="zeonic-devotion"){
       markCommand(card);
@@ -5500,6 +5527,17 @@
       }
       if(unit.rwsType==="isvara"&&can1&&E.livingEnemies(state,unit).some(t=>E.distance(unit,t)===1&&!t.statuses.fracture))return {slot:1,score:45};return null;
     }
+    // Deluxe Set 01 / Paint Pack 01
+    const baseId=unit.originalId||unit.id;
+    if(baseId==="dx-gundam")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&E.hasTrait(x,"trait-ef")&&E.distance(unit,x)<=4&&E.reachable(state,x,2).size>0)?{slot:1,score:40}:null;
+    if(baseId==="zaku-i")return can1&&E.livingEnemies(state,unit).some(target=>E.distance(unit,target)<=2)?{slot:1,score:48}:null;
+    if(baseId==="ball")return can1&&(state.rescuedGarrisons?.[unit.team]||0)>0&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&x.hp<=x.maxHp-2&&E.distance(unit,x)<=3&&(E.distance(unit,x)<=1||E.hasLineOfSight(state,unit,x)))?{slot:1,score:50}:null;
+    if(baseId==="dx-guntank"){
+      const cannon=unit.weapons.find(w=>w.id==="dx-guntank-120mm");
+      const reachNow=cannon&&E.legalWeaponTargets(state,unit,cannon).length>0;
+      return can1&&!state.activation.actionUsed&&cannon&&!cannon.lraBase&&!reachNow&&E.livingEnemies(state,unit).some(target=>E.distance(unit,target)<=cannon.range+3)?{slot:1,score:55}:null;
+    }
+    if(["oggo","zaku-minelayer","gm","rick-dom","zeong","dx-guncannon","pa-gundam","pa-guncannon","pa-guntank"].includes(baseId))return null;
     const can2=canUseCommandAbility(unit,command2);
     if(unit.id==="gundam-vidar"){
       if(can2&&state.objectives.filter(objective=>objective.owner===unit.team).length>=2)return {slot:2,score:55};
@@ -5638,6 +5676,16 @@
 
   function aiFinishTurn(unit) {
     if(!unit||unit.id!==state.activeUnitId){aiBusy=false;return;}
+    // Oggo : après une attaque de Machine Gun, l'IA joue Saturated Fire sur une autre cible si elle le peut.
+    if((unit.originalId||unit.id)==="oggo"&&unit.zone==="board"&&unit.attackedWithMachineGun&&!unit.aiSaturatedTried&&canUseCommandAbility(unit,unit.command)){
+      const gun=unit.weapons.find(w=>w.id==="oggo-120mm-machine-gun");
+      const other=gun?E.legalWeaponTargets(state,unit,gun).filter(target=>target.id!==unit.machineGunTargetId):[];
+      if(other.length){
+        unit.aiSaturatedTried=true;aiPreferredTargetKey=E.key(other[0].q,other[0].r);
+        addLog("IA · utilise la capacité de Commandement Saturated Fire");useUnitAbility(unit,1);
+        aiWaitForSettled(unit,()=>aiFinishTurn(unit));return;
+      }
+    }
     if(!state.activation.actionUsed){handleAction("energize");}
     aiBusy=false;
     addLog(`IA · ${unit.name} termine son Activation`);renderAll();

@@ -261,7 +261,7 @@
       weapons: [
         { id: "oggo-120mm-machine-gun", name: "120mm Machine Gun", timeline: 2, range: 3, strength: 3, critical: "disarm" }
       ],
-      command: { id: "saturated-fire-dx", name: "Saturated Fire", energy: 1, text: "Pour cette Activation, 120mm Machine Gun cible un ennemi supplémentaire à Portée 3 : après une attaque de Machine Gun, attaquez une autre cible à Chronologie 0", textEn: "120mm Machine Gun cible un ennemi supplémentaire à Portée 3 pour cette Activation." },
+      command: { id: "saturated-fire-dx", name: "Saturated Fire", energy: 1, text: "Pour cette Activation, 120mm Machine Gun cible un ennemi supplémentaire à Portée 3 : après une attaque de Machine Gun, attaquez un autre ennemi à Chronologie 0", textEn: "120mm Machine Gun cible un ennemi supplémentaire à Portée 3 pour cette Activation." },
       response: { id: "artillery-support", name: "Artillery Support", text: "Après les Dégâts de combat, infligez 1 Dégât à chaque ennemi à Portée 3 qui a été attaqué par un autre allié", textEn: "Après les Dégâts de combat : infligez 1 Dégât à chaque ennemi à Portée 3 qui a été attaqué par un autre allié." },
       ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
     },

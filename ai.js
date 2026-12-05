@@ -539,6 +539,10 @@
     );
     score -= threats.length * (unit.hp <= unit.maxHp * 0.4 ? 9 : 3);
     if(strategy)score+=hardPositionAdjustment(simulatedState,unit,probe,engine,strategy);
+    // Gravedigger : un point d'interaction donne 2 Fusion Charges à l'Unité qui s'y arrête ;
+    // s'arrêter à côté d'une charge ou d'une mine ennemie la fait exploser.
+    if((state.interactionPoints||[]).some(point=>point.q===q&&point.r===r)&&!(unit.fusionCharges>0))score+=22;
+    for(const charge of state.fusionCharges||[])if(charge.team!==unit.team&&engine.distance(charge,probe)<=1)score-=charge.kind==="mine"?16:12;
     return score;
   }
 
