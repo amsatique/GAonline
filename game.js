@@ -6056,7 +6056,8 @@
     if(!net.role){$("#net-badge")?.remove();return;}
     let badge=$("#net-badge");if(!badge){badge=document.createElement("div");badge.id="net-badge";badge.className="net-badge";badge.setAttribute("aria-live","polite");document.body.appendChild(badge);}
     const status=text||(net.peer?"adversaire connecté":net.role==="host"?"en attente de l’adversaire":"hôte déconnecté");
-    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b><small>${esc(status)}</small>`;
+    const turn=net.peer&&state&&net.owner?(net.owner===humanTeam?"à vous de jouer":"tour de l’adversaire"):"";
+    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b>${turn?`<em>${turn}</em>`:""}<small>${esc(status)}</small>`;
     badge.classList.toggle("waiting",!net.peer);
   }
   // Qui doit décider en ce moment : dés (l'attaquant les ferme), fenêtre ouverte, sélection en cours, Unité active.
@@ -6070,7 +6071,7 @@
   function netMirror(selector){const el=$(selector);return el?{html:el.innerHTML,cls:el.className}:null;}
   function netHostTick(){
     if(net.role!=="host"||!state)return;
-    const owner=netUiOwner();net.owner=owner;
+    const owner=netUiOwner();if(owner!==net.owner){net.owner=owner;renderNetBadge();}
     document.body.classList.toggle("net-wait",owner!==humanTeam);
     if(!net.peer)return;
     const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
@@ -6102,7 +6103,7 @@
   }
   function netGuestApply(data){
     if(data?.kind!=="snap")return;
-    net.snapshot=data;net.owner=data.owner;
+    net.snapshot=data;if(data.owner!==net.owner){net.owner=data.owner;renderNetBadge();}
     for(const [faction,squad] of Object.entries(data.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
     matchFactions=data.factions;selectedScenarioId=data.scenario;if(D.maps?.[data.scenario])D.map=D.maps[data.scenario];
     const revive=value=>value==null?value:JSON.parse(JSON.stringify(value),netReviver);

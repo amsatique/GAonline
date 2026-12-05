@@ -3147,6 +3147,9 @@ body.cb #board.iso.attack-mode .unit-node.iso-figure.is-target .unit-figure { fi
 body.net-wait #command-menu, body.net-host.net-wait #board, body.net-wait #tactic-hand, body.net-wait #game-modal .modal-card, body.net-wait #dice-roll-overlay button { pointer-events:none; }
 body.net-wait #game-modal .modal-card { filter:blur(22px) brightness(.45); }
 body.net-wait #game-modal.show::after { content:"L’adversaire choisit…"; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); padding:12px 18px; border:1px solid #f0c95a; border-radius:4px; background:rgba(4,14,24,.95); color:#ffe9a6; font-weight:800; letter-spacing:.06em; z-index:5; }
-body.net-wait #command-menu { opacity:.55; }
+/* Le menu de commandement de l'adversaire n'est pas affiché : le badge indique à qui c'est le tour. */
+body.net-wait #command-menu { display:none !important; }
+.net-badge em { font-style:normal; font-weight:800; color:#7ce5bc; }
+body.net-wait .net-badge em { color:#ffe08a; }
 .net-code-input { display:block; width:100%; max-width:240px; margin:8px 0; padding:10px 12px; font:800 1.6rem/1 monospace; letter-spacing:.4em; text-transform:uppercase; text-align:center; background:#06111d; color:#fff; border:1px solid var(--line); border-radius:4px; }
 .net-error { min-height:1.2em; color:#ffb4bf; font-size:.85rem; margin:0 0 6px; }
