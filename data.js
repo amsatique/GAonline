@@ -229,28 +229,28 @@
     { id: "iron-grip", team: "zeon", name: "Iron Grip", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/classic/tactic-iron-grip.jpg", text: "Quand une Unité ennemie termine son déplacement adjacente à Zaku II : Enforcer, infligez 3 Dégâts à cet ennemi" },
     { id: "sudden-pressure", team: "zeon", name: "Sudden Pressure", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-sudden-pressure.jpg", text: "L’Unité active inflige 2 Dégâts à chaque Unité ennemie et à chaque Garnison ennemie à Portée 3" },
     { id: "breaking-line", team: "zeon", name: "Breaking the Line", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-breaking-line.jpg", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Fracture" },
-    { id: "crimson-execution", team: "zeon", sharedWith:["rival"], name: "Crimson Execution", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-crimson-execution-th.webp", text: "Char’s Zaku II effectue 1 Sprint supplémentaire à Chronologie 0, puis attaque 1 fois de plus avec Heat Hawk à Chronologie 0" },
+    { id: "crimson-execution", team: "zeon", sharedWith:["rival"], name: "Crimson Execution", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-crimson-execution-en.webp", text: "Char’s Zaku II effectue 1 Sprint supplémentaire à Chronologie 0, puis attaque 1 fois de plus avec Heat Hawk à Chronologie 0" },
 
     // White Devil base cards and ST-01 common tactics
-    { id: "iron-blooded-tenacity", team: "white-devil", name: "Iron-Blooded Tenacity", timing: "RESPONSE", trigger: "Lors de la destruction", unitOnly: "barbatos-lupus-rex", card: "assets/cards/tactics/st01/st01-tactic-iron-blooded-tenacity-th.webp", text: "Quand Gundam Barbatos Lupus Rex devrait être détruit, ses points de vie passent à 1 à la place, puis il se déplace de 2 cases et attaque avec Rex Claws à Chronologie 0" },
-    { id: "heros-might", team: "st01-common", sharedWith:["white-devil","rival"], name: "Hero’s Might", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-heros-might-th.webp", text: "Si votre camp a réussi au moins 3 Secours de Garnison, l’Unité active gagne 2 Énergie" },
-    { id: "breaking-blow", team: "st01-common", sharedWith:["white-devil","rival"], name: "Breaking Blow", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-breaking-blow-th.webp", text: "Avant le jet d’attaque, l’attaquant gagne Force +2 pour cette attaque et détruit 1 Amélioration sur chaque Unité ciblée" },
-    { id: "armor-upgrade", team: "st01-common", sharedWith:["white-devil","rival"], name: "Armor Upgrade", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-armor-upgrade-th.webp", text: "L’Unité active gagne 1 Amélioration Bouclier" },
-    { id: "renewed-power", team: "st01-common", sharedWith:["white-devil","rival"], name: "Renewed Power", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-renewed-power-th.webp", text: "L’Unité active gagne 1 Amélioration Force" },
-    { id: "limiter-release", team: "st01-common", sharedWith:["white-devil","rival"], name: "Limiter Release", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-limiter-release-th.webp", text: "Avant le jet d’attaque, l’attaquant gagne Force +3 pour cette attaque" },
-    { id: "strikethrough", team: "st01-common", sharedWith:["white-devil","rival"], name: "Strikethrough", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-strikethrough-th.webp", text: "Après le jet d’attaque, cette attaque inflige Dégâts +1 à chaque cible" },
-    { id: "epic-shot", team: "white-devil", name: "Epic Shot", timing: "ATTACK", unitOnly: "hero-gundam", card: "assets/cards/tactics/st01/st01-tactic-epic-shot-th.webp", text: "Gundam [Hero of Side 7] attaque avec Beam Rifle ; Force +2 par autre Unité alliée à Portée 3 et Critique : Dégâts +2", weapon:{id:"epic-shot-beam-rifle",name:"Epic Shot · Beam Rifle",timeline:3,range:5,strength:7,effect:"heroAlliesStrength",critical:"damage2",tacticAttack:true} },
-    { id: "sacrificial-overload", team: "white-devil", name: "Sacrificial Overload", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/st01/st01-tactic-sacrificial-overload-th.webp", text: "Après une attaque de Wing Gundam Zero, infligez 2 Dégâts à Wing Gundam Zero et à chaque cible" },
+    { id: "iron-blooded-tenacity", team: "white-devil", name: "Iron-Blooded Tenacity", timing: "RESPONSE", trigger: "Lors de la destruction", unitOnly: "barbatos-lupus-rex", card: "assets/cards/tactics/st01/st01-tactic-iron-blooded-tenacity-en.webp", text: "Quand Gundam Barbatos Lupus Rex devrait être détruit, ses points de vie passent à 1 à la place, puis il se déplace de 2 cases et attaque avec Rex Claws à Chronologie 0" },
+    { id: "heros-might", team: "st01-common", sharedWith:["white-devil","rival"], name: "Hero’s Might", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-heros-might-en.webp", text: "Si votre camp a réussi au moins 3 Secours de Garnison, l’Unité active gagne 2 Énergie" },
+    { id: "breaking-blow", team: "st01-common", sharedWith:["white-devil","rival"], name: "Breaking Blow", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-breaking-blow-en.webp", text: "Avant le jet d’attaque, l’attaquant gagne Force +2 pour cette attaque et détruit 1 Amélioration sur chaque Unité ciblée" },
+    { id: "armor-upgrade", team: "st01-common", sharedWith:["white-devil","rival"], name: "Armor Upgrade", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-armor-upgrade-en.webp", text: "L’Unité active gagne 1 Amélioration Bouclier" },
+    { id: "renewed-power", team: "st01-common", sharedWith:["white-devil","rival"], name: "Renewed Power", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-renewed-power-en.webp", text: "L’Unité active gagne 1 Amélioration Force" },
+    { id: "limiter-release", team: "st01-common", sharedWith:["white-devil","rival"], name: "Limiter Release", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-limiter-release-en.webp", text: "Avant le jet d’attaque, l’attaquant gagne Force +3 pour cette attaque" },
+    { id: "strikethrough", team: "st01-common", sharedWith:["white-devil","rival"], name: "Strikethrough", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-strikethrough-en.webp", text: "Après le jet d’attaque, cette attaque inflige Dégâts +1 à chaque cible" },
+    { id: "epic-shot", team: "white-devil", name: "Epic Shot", timing: "ATTACK", unitOnly: "hero-gundam", card: "assets/cards/tactics/st01/st01-tactic-epic-shot-en.webp", text: "Gundam [Hero of Side 7] attaque avec Beam Rifle ; Force +2 par autre Unité alliée à Portée 3 et Critique : Dégâts +2", weapon:{id:"epic-shot-beam-rifle",name:"Epic Shot · Beam Rifle",timeline:3,range:5,strength:7,effect:"heroAlliesStrength",critical:"damage2",tacticAttack:true} },
+    { id: "sacrificial-overload", team: "white-devil", name: "Sacrificial Overload", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/st01/st01-tactic-sacrificial-overload-en.webp", text: "Après une attaque de Wing Gundam Zero, infligez 2 Dégâts à Wing Gundam Zero et à chaque cible" },
 
     // The Rival base cards and remaining ST-01 common tactics
-    { id: "armor-shatter", team: "st01-common", sharedWith:["white-devil","rival"], name: "Armor Shatter", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-armor-shatter-th.webp", text: "L’Unité active inflige Fracture à 1 Unité ennemie adjacente" },
-    { id: "field-engineers", team: "st01-common", sharedWith:["white-devil","rival"], name: "Field Engineers", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-field-engineers-th.webp", text: "L’Unité active répare 4 Dégâts" },
-    { id: "thrust-boosters", team: "st01-common", sharedWith:["white-devil","rival"], name: "Thrust Boosters", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-thrust-boosters-th.webp", text: "L’Unité active gagne 1 Amélioration Vitesse" },
-    { id: "quick-block", team: "st01-common", sharedWith:["white-devil","rival"], name: "Quick Block", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-quick-block-th.webp", text: "Après le jet d’attaque, l’Unité en défense qui joue cette carte subit Dégâts -3 lors de cette attaque" },
-    { id: "claiming-vengeance", team: "rival", name: "Claiming Vengeance", timing: "ATTACK", unitOnly: "gundam-vidar", card: "assets/cards/tactics/st01/st01-tactic-claiming-vengeance-th.webp", text: "Attaquez avec 110mm Rifle ; après le jet d’attaque, choisissez 1 Objectif sur la case de la cible ou adjacent à celle-ci et capturez-le immédiatement pour votre camp ; Critique : la cible subit Désarmement", weapon:{id:"claiming-vengeance-rifle",name:"Claiming Vengeance · 110mm Rifle",timeline:2,range:3,strength:4,effect:"claimObjectiveAfterRoll",critical:"disarm",tacticAttack:true} },
-    { id: "ghost-step", team: "st01-common", sharedWith:["white-devil","rival"], name: "Ghost Step", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-ghost-step-th.webp", text: "L’Unité active se déplace de 2 cases" },
-    { id: "neutralize", team: "st01-common", sharedWith:["white-devil","rival"], name: "Neutralize", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-neutralize-th.webp", text: "Avant le jet d’attaque, l’Unité en défense subit Dégâts -2 lors de cette attaque et détruit 1 Amélioration sur l’attaquant" },
-    { id: "war-edge", team: "rival", name: "War Edge", timing: "ATTACK", unitOnly: "gundam-epyon", card: "assets/cards/tactics/st01/st01-tactic-war-edge-th.webp", text: "Gundam Epyon attaque avec Beam Sword en zone SP ; Critique : Dégâts +1", weapon:{id:"war-edge-beam-sword",name:"War Edge · Beam Sword",timeline:3,range:"SP",strength:8,aoe:"warEdge",critical:"damage1",tacticAttack:true} },
+    { id: "armor-shatter", team: "st01-common", sharedWith:["white-devil","rival"], name: "Armor Shatter", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-armor-shatter-en.webp", text: "L’Unité active inflige Fracture à 1 Unité ennemie adjacente" },
+    { id: "field-engineers", team: "st01-common", sharedWith:["white-devil","rival"], name: "Field Engineers", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-field-engineers-en.webp", text: "L’Unité active répare 4 Dégâts" },
+    { id: "thrust-boosters", team: "st01-common", sharedWith:["white-devil","rival"], name: "Thrust Boosters", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-thrust-boosters-en.webp", text: "L’Unité active gagne 1 Amélioration Vitesse" },
+    { id: "quick-block", team: "st01-common", sharedWith:["white-devil","rival"], name: "Quick Block", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-quick-block-en.webp", text: "Après le jet d’attaque, l’Unité en défense qui joue cette carte subit Dégâts -3 lors de cette attaque" },
+    { id: "claiming-vengeance", team: "rival", name: "Claiming Vengeance", timing: "ATTACK", unitOnly: "gundam-vidar", card: "assets/cards/tactics/st01/st01-tactic-claiming-vengeance-en.webp", text: "Attaquez avec 110mm Rifle ; après le jet d’attaque, choisissez 1 Objectif sur la case de la cible ou adjacent à celle-ci et capturez-le immédiatement pour votre camp ; Critique : la cible subit Désarmement", weapon:{id:"claiming-vengeance-rifle",name:"Claiming Vengeance · 110mm Rifle",timeline:2,range:3,strength:4,effect:"claimObjectiveAfterRoll",critical:"disarm",tacticAttack:true} },
+    { id: "ghost-step", team: "st01-common", sharedWith:["white-devil","rival"], name: "Ghost Step", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-ghost-step-en.webp", text: "L’Unité active se déplace de 2 cases" },
+    { id: "neutralize", team: "st01-common", sharedWith:["white-devil","rival"], name: "Neutralize", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-neutralize-en.webp", text: "Avant le jet d’attaque, l’Unité en défense subit Dégâts -2 lors de cette attaque et détruit 1 Amélioration sur l’attaquant" },
+    { id: "war-edge", team: "rival", name: "War Edge", timing: "ATTACK", unitOnly: "gundam-epyon", card: "assets/cards/tactics/st01/st01-tactic-war-edge-en.webp", text: "Gundam Epyon attaque avec Beam Sword en zone SP ; Critique : Dégâts +1", weapon:{id:"war-edge-beam-sword",name:"War Edge · Beam Sword",timeline:3,range:"SP",strength:8,aoe:"warEdge",critical:"damage1",tacticAttack:true} },
 
     { id: "berserk", team: "secret", name: "Berserk", timing: "COMMAND", unitOnly: "eva-01", card: "assets/cards/tactics/secret/tactic-berserk.jpg", text: "Si EVA-01 a plus de 1 point de vie, réduisez ses points de vie à 1, puis il gagne Vitesse +3, Force +3 et Bouclier +3 ; quand il est détruit, retirez toutes ses Améliorations" },
     { id: "god-drill", team: "secret", name: "God Drill", timing: "ATTACK", unitOnly: "mechazawa", card: "assets/cards/tactics/secret/tactic-god-drill.jpg", text: "Mechazawa attaque en zone SP ; Critique : Dégâts +1 par Critique, jusqu’à +4", weapon:{id:"god-drill-attack",name:"God Drill",timeline:4,range:"SP",strength:6,aoe:"godDrill",critical:"criticalDamageUpTo4",tacticAttack:true} },
@@ -341,7 +341,7 @@
     "range": 3,
     "text": "Blocking BIT : les alliés adjacents subissent Dégâts -1 contre les attaques ennemies",
     "textEn": "Blocking BIT : les alliés adjacents à ce RWS subissent Dégâts -1 contre les attaques ennemies.",
-    "card": "assets/cards/rws/rws-bit-stave-th.webp",
+    "card": "assets/cards/rws/rws-bit-stave-en.webp",
     "icon": "assets/icons/rws-bit-stave.png"
   },
   "corax": {
@@ -352,7 +352,7 @@
     "range": 4,
     "text": "Hold In Position : les alliés gagnent Précision +1 en attaquant un ennemi adjacent à Corax",
     "textEn": "Hold In Position : les alliés gagnent Précision +1 en attaquant des ennemis adjacents à ce RWS.",
-    "card": "assets/cards/rws/rws-corax-th.webp",
+    "card": "assets/cards/rws/rws-corax-en.webp",
     "icon": "assets/icons/rws-corax.png"
   },
   "isvara": {
@@ -363,7 +363,7 @@
     "range": 2,
     "text": "Beam Saber Drones : après un déploiement ou un repositionnement, inflige 1 Dégât à 1 Unité ennemie adjacente",
     "textEn": "Beam Saber Drones : après son déploiement ou son repositionnement, infligez 1 Dégât à une Unité ennemie adjacente.",
-    "card": "assets/cards/rws/rws-isvara-th.webp",
+    "card": "assets/cards/rws/rws-isvara-en.webp",
     "icon": "assets/icons/rws-isvara.png"
   }
 };
@@ -533,7 +533,7 @@
     "team": "witch",
     "name": "Bit Assault",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex02/tactic-bit-assault-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-bit-assault-en.webp",
     "text": "Aerial déplace les RWS alliés et ennemis sur n’importe quelles cases vides, puis chaque RWS inflige 1 Dégât à une Unité ennemie adjacente",
     "textEn": "Gundam Aerial repositionne tous les RWS alliés et ennemis sur n’importe quelles cases vides du champ de bataille. Chaque RWS inflige 1 Dégât à une Unité ennemie qui lui est adjacente.",
     "unitOnly": "aerial"
@@ -543,7 +543,7 @@
     "team": "witch",
     "name": "Cold Silence",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex02/tactic-cold-silence-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-cold-silence-en.webp",
     "text": "Chaque Unité ennemie adjacente au Corax de Pharact décale sa position sur la Chronologie de +1",
     "textEn": "Toutes les Unités ennemies adjacentes au Corax de Gundam Pharact avancent de 1 sur la Chronologie.",
     "unitOnly": "pharact"
@@ -553,7 +553,7 @@
     "team": "witch",
     "name": "Íśvara Assault",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex02/tactic-isvara-assault-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-isvara-assault-en.webp",
     "text": "Repositionnez Darilbalde au contact de son propre Íśvara B Type ; ses attaques infligent Dégâts +2 pour cette Activation",
     "textEn": "Repositionnez Darilbalde sur une case adjacente à son Íśvara B Type. Les attaques de Darilbalde infligent Dégâts +2 pour cette Activation.",
     "unitOnly": "darilbalde"
@@ -563,7 +563,7 @@
     "team": "witch",
     "name": "Dismantle",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex02/tactic-dismantle-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-dismantle-en.webp",
     "text": "Détruisez toutes les Améliorations d’1 Unité ennemie adjacente à un RWS allié",
     "textEn": "Votre Unité active détruit toutes les Améliorations d’une Unité ennemie adjacente à un RWS allié."
   },
@@ -572,7 +572,7 @@
     "team": "witch",
     "name": "Drone Assault",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex02/tactic-drone-assault-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-drone-assault-en.webp",
     "text": "Chaque RWS allié inflige 1 Dégât à un ennemi adjacent",
     "textEn": "Chaque RWS allié inflige 1 Dégât à un ennemi adjacent."
   },
@@ -581,7 +581,7 @@
     "team": "witch",
     "name": "Interference Pattern",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex02/tactic-interference-pattern-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-interference-pattern-en.webp",
     "text": "L’Unité Asticassia active inflige Désarmement à chaque Unité ennemie à Portée 3",
     "textEn": "Votre Unité Asticassia active inflige Désarmement à chaque Unité ennemie à Portée 3."
   },
@@ -590,7 +590,7 @@
     "team": "witch",
     "name": "BIT Shield",
     "timing": "RESPONSE",
-    "card": "assets/cards/tactics/ex02/tactic-bit-shield-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-bit-shield-en.webp",
     "text": "Le défenseur subit Dégâts -3, et -1 de plus par RWS allié à Portée 2",
     "textEn": "Après le jet d’attaque : un défenseur subit Dégâts -3 lors de cette attaque, et Dégâts -1 supplémentaire par RWS allié à Portée 2.",
     "trigger": "Après le jet d’attaque"
@@ -600,7 +600,7 @@
     "team": "witch",
     "name": "Linked Strike",
     "timing": "RESPONSE",
-    "card": "assets/cards/tactics/ex02/tactic-linked-strike-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-linked-strike-en.webp",
     "text": "L’attaquant gagne Force +3, et +1 de plus par RWS allié adjacent à la cible",
     "textEn": "Avant le jet d’attaque : l’attaquant gagne Force +3 pour cette attaque, et Force +1 supplémentaire par RWS allié adjacent à la cible.",
     "trigger": "Avant le jet d’attaque"
@@ -610,7 +610,7 @@
     "team": "witch",
     "name": "Interception",
     "timing": "RESPONSE",
-    "card": "assets/cards/tactics/ex02/tactic-interception-th.webp",
+    "card": "assets/cards/tactics/ex02/tactic-interception-en.webp",
     "text": "L’Unité alliée gagne Challenge pour cette attaque",
     "textEn": "Avant le jet d’attaque : une Unité alliée gagne Challenge pour cette attaque. (Si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur.)",
     "trigger": "Avant le jet d’attaque"
@@ -763,7 +763,7 @@
     "team": "unicorn",
     "name": "Psycho-Frame Overload",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-psycho-frame-overload-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-psycho-frame-overload-en.webp",
     "text": "Unicorn inflige à 1 ennemi à Portée 2 autant de Dégâts que son nombre d’Améliorations",
     "textEn": "Unicorn Gundam inflige à un ennemi à Portée 2 autant de Dégâts que le nombre d’Améliorations qu’il porte.",
     "unitOnly": "unicorn-gundam"
@@ -773,7 +773,7 @@
     "team": "unicorn",
     "name": "Critical Rescue",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-critical-rescue-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-critical-rescue-en.webp",
     "text": "Torohachi se déplace de 5 cases, puis secourt toutes les Garnisons alliées longées au contact pendant le déplacement",
     "textEn": "Torohachi se déplace de 5 cases. Quand il termine son déplacement, il secourt chaque Garnison alliée qu’il a longée au contact.",
     "unitOnly": "torohachi"
@@ -783,7 +783,7 @@
     "team": "unicorn",
     "name": "Swift Appropriation",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-swift-appropriation-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-swift-appropriation-en.webp",
     "text": "Delta Plus prend 1 Énergie et 1 Amélioration à une Unité à Portée 3",
     "textEn": "Delta Plus prend 1 Énergie et 1 Amélioration à une Unité à Portée 3.",
     "unitOnly": "delta-plus"
@@ -793,7 +793,7 @@
     "team": "unicorn",
     "name": "Full System Burn",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-full-system-burn-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-full-system-burn-en.webp",
     "text": "L’Unité Londo Bell active gagne Vitesse +3 et Hover pour cette Activation",
     "textEn": "Votre Unité Londo Bell active gagne Vitesse +3 et Hover pour cette Activation."
   },
@@ -802,7 +802,7 @@
     "team": "unicorn",
     "name": "On-Site Integration",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-on-site-integration-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-on-site-integration-en.webp",
     "text": "L’Unité active gagne 1 Amélioration au choix",
     "textEn": "Votre Unité active gagne 1 Amélioration de votre choix."
   },
@@ -811,7 +811,7 @@
     "team": "unicorn",
     "name": "Salvage Systems",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-salvage-systems-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-salvage-systems-en.webp",
     "text": "L’Unité active répare 3 Dégâts ; si ses points de vie sont au maximum, elle gagne 1 Énergie",
     "textEn": "Votre Unité active répare 3 Dégâts. Ensuite, si ses points de vie sont au maximum, elle gagne 1 Énergie."
   },
@@ -820,7 +820,7 @@
     "team": "unicorn",
     "name": "Special OPs",
     "timing": "COMMAND",
-    "card": "assets/cards/tactics/ex01/tactic-special-ops-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-special-ops-en.webp",
     "text": "Choisissez jusqu’à 3 Unités Londo Bell sur le terrain ; chacune gagne 1 Amélioration, de types différents",
     "textEn": "Jusqu’à trois de vos Unités Londo Bell sur le champ de bataille gagnent chacune 1 Amélioration différente de votre choix."
   },
@@ -829,7 +829,7 @@
     "team": "unicorn",
     "name": "Target Reacquisition",
     "timing": "RESPONSE",
-    "card": "assets/cards/tactics/ex01/tactic-target-reacquisition-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-target-reacquisition-en.webp",
     "text": "Relancez autant de Ratés que vous voulez ; si vous en relancez au moins 3, piochez 1 carte",
     "textEn": "Relancez autant de Ratés que vous le souhaitez. Si vous relancez au moins 3 Ratés, piochez 1 carte.",
     "trigger": "Après le jet d’attaque"
@@ -839,7 +839,7 @@
     "team": "unicorn",
     "name": "Grunt’s Guard",
     "timing": "RESPONSE",
-    "card": "assets/cards/tactics/ex01/tactic-grunts-guard-th.webp",
+    "card": "assets/cards/tactics/ex01/tactic-grunts-guard-en.webp",
     "text": "1 défenseur subit Dégâts -4 si votre camp a moins de PV que l’attaquant",
     "textEn": "Un défenseur subit Dégâts -4 lors de cette attaque s’il rapporte moins de PV que l’attaquant.",
     "trigger": "Après le jet d’attaque"
