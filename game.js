@@ -910,7 +910,18 @@
       selectDescription.textContent=nextMode==="ai"&&step===2?"L’IA joue l’équipe choisie en se fondant uniquement sur les informations publiques":nextMode==="ai"?"Vous choisirez ensuite l’équipe à affronter":"Chaque joueur choisit son équipe (EX-01 et EX-02 peuvent s’affronter en match miroir)";
       factionSelect.classList.add("show");
       factionSelect.setAttribute("aria-hidden","false");
-      factionButtons.find(button=>!button.disabled)?.focus();
+      factionButtons.find(button=>!button.disabled&&button.offsetParent)?.focus();
+    };
+    // Après le nombre de joueurs : jeu officiel (boîtes sorties) ou set de démonstration d'origine.
+    const chooseEdition=nextMode=>{
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button></div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
+      overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
+        SFX.menuConfirm();const demo=button.dataset.edition==="demo";
+        factionSelect.classList.toggle("edition-demo",demo);factionSelect.classList.toggle("edition-standard",!demo);
+        closeExtras();showFactionStep(nextMode,1);
+      }));
+      overlay.dataset.locked="1";overlay.querySelector("[data-edition]")?.focus();
     };
     const showScenarioStep=(nextMode,factions)=>{
       selectingMode=nextMode;
@@ -959,7 +970,7 @@
       two.inert=true;
       firstFaction=null;
       setAiMode("normal");
-      showFactionStep("ai",1);
+      chooseEdition("ai");
     });
     factionButtons.forEach(button=>button.addEventListener("click",()=>{
       SFX.menuConfirm();
@@ -996,7 +1007,7 @@
       factionSelect?.classList.remove("show","opponent-step","secret-revealed");factionSelect?.setAttribute("aria-hidden","true");one.inert=false;if(download)download.inert=false;two.inert=false;one?.focus();
     });
     two?.addEventListener("click",()=>{
-      SFX.unlock();SFX.menuConfirm();clearNotice();one.inert=true;if(download)download.inert=true;two.inert=true;firstFaction=null;showFactionStep("hotseat",1);
+      SFX.unlock();SFX.menuConfirm();clearNotice();one.inert=true;if(download)download.inert=true;two.inert=true;firstFaction=null;chooseEdition("hotseat");
     });
   }
 
@@ -5027,14 +5038,15 @@
     if(!overlay){
       overlay=document.createElement("div");overlay.id="extras-overlay";overlay.className="extras-overlay";
       overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
-      overlay.addEventListener("click",event=>{if(event.target===overlay)closeExtras();});
-      document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay.classList.contains("show"))closeExtras();});
+      // Une fenêtre « verrouillée » (choix obligatoire) ne se ferme ni au clic extérieur ni avec Échap.
+      overlay.addEventListener("click",event=>{if(event.target===overlay&&!overlay.dataset.locked)closeExtras();});
+      document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay.classList.contains("show")&&!overlay.dataset.locked)closeExtras();});
       document.body.appendChild(overlay);
     }
     return overlay;
   }
   function openExtras(html,label){
-    const overlay=extrasOverlay();overlay.innerHTML=`<div class="extras-card">${html}</div>`;overlay.setAttribute("aria-label",label);
+    const overlay=extrasOverlay();overlay.innerHTML=`<div class="extras-card">${html}</div>`;overlay.setAttribute("aria-label",label);delete overlay.dataset.locked;
     overlay.classList.add("show");overlay.querySelector("[data-extras-close]")?.addEventListener("click",closeExtras);
     overlay.querySelector(".extras-card button")?.focus();
     return overlay;
@@ -5089,7 +5101,7 @@
         const scroll=overlay.querySelector(".squad-scroll")?.scrollTop||0;showUnits();const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;
       }));
       overlay.querySelector("[data-squad-random]").addEventListener("click",()=>{
-        const pool=D.units.map(unit=>unit.id).filter(id=>!taken.includes(id));picked.length=0;
+        const pool=groups.flatMap(group=>group.units.map(unit=>unit.id)).filter(id=>!taken.includes(id));picked.length=0;
         while(picked.length<size&&pool.length)picked.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
         showUnits();
       });

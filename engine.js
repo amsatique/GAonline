@@ -569,6 +569,7 @@
   }
   // Paquet légal de 9 cartes : toutes les Signatures de l'équipe, complétées par des cartes à trait et sans condition.
   function buildCustomDeck(unitIds,rng=Math.random,size=9){
+    // Les cartes du set de démonstration ne servent qu'aux Unités de la démo elles-mêmes.
     const legal=DATA.tactics.filter(card=>tacticAllowedForSquad(card,unitIds));
     const group=type=>shuffle(legal.filter(card=>tacticRequirement(card).type===type).map(card=>card.id),rng);
     // Après les Signatures, on alterne cartes à trait et cartes sans condition pour un paquet équilibré.

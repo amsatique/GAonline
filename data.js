@@ -211,9 +211,9 @@
     }
     ,
     // --- Deluxe Set 01 : Mobile Suits de série (cartes officielles DX01-U05/U07/U08) ---
-    // Jouables via « Équipe libre ». `traits` donne accès aux cartes Tactique à trait de l'équipe Classic correspondante.
+    // Jouables via « Équipe libre ».
     {
-      id: "zaku-i", team: "dx01-zeon", traits: ["zeon"], name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
+      id: "zaku-i", team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
       hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
       weapons: [
         { id: "zaku-i-knuckle-shield", name: "Knuckle Shield", timeline: 2, range: 1, strength: 3, critical: "push2" },
@@ -223,7 +223,7 @@
       response: { id: "basic-model", name: "Basic Model", text: "Quand cette Unité est détruite, sa pénalité de Chronologie est réduite de 1", textEn: "Quand cette Unité est détruite : elle subit 1 de pénalité de Chronologie en moins." }
     },
     {
-      id: "ball", team: "dx01-fed", traits: ["fed"], name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true,
+      id: "ball", team: "dx01-fed", name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true,
       hp: 10, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u05-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u05.png",
       weapons: [
         { id: "ball-180mm-cannon", name: "180mm Cannon", timeline: 2, range: 3, strength: 3, critical: "gainEnergy1" }
@@ -233,7 +233,7 @@
       ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
     },
     {
-      id: "rick-dom", team: "dx01-zeon", traits: ["zeon"], name: "Rick Dom", model: "MS-09R", role: "Charging Bulwark", massProduced: true, hover: true,
+      id: "rick-dom", team: "dx01-zeon", name: "Rick Dom", model: "MS-09R", role: "Charging Bulwark", massProduced: true, hover: true,
       hp: 12, vp: 6, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u08-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u08.png",
       weapons: [
         { id: "rick-dom-heat-saber", name: "Heat Saber", timeline: 2, range: 1, strength: 4, critical: "slow" },
@@ -1039,8 +1039,9 @@
 
   const data = {
     teams: {
-      fed: { name: "Fédération Terrienne", short: "E.F.S.F.", color: "#36b7ff", phaseTwoTacticDraw: 3 },
-      zeon: { name: "Principauté de Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3 },
+      // Set de démonstration (cartes DM01) : jouable à part, jamais mélangé au jeu officiel.
+      fed: { name: "Fédération Terrienne", short: "E.F.S.F.", color: "#36b7ff", phaseTwoTacticDraw: 3, demo: true },
+      zeon: { name: "Principauté de Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, demo: true },
       "white-devil": { name: "White Devil", short: "WHITE DEVIL", color: "#36b7ff", phaseTwoTacticDraw: 3 },
       rival: { name: "The Rival", short: "THE RIVAL", color: "#ff405a", phaseTwoTacticDraw: 3 },
       secret: { name: "Secret", short: "SECRET", color: "#36b7ff", phaseTwoTacticDraw: 0 },
@@ -1069,7 +1070,8 @@
     tacticNoRequirement: ["grunts-guard", "interception"],
     factionOrder: ["fed", "zeon", "white-devil", "rival", "secret", "gqx", "witch", "unicorn"],
     // Ordre d'affichage dans l'écran de composition d'équipe libre.
-    builderOrder: ["fed", "zeon", "dx01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn", "secret", "gqx"],
+    // Les équipes du set de démonstration (fed / zeon) n'y figurent pas : elles ne se mélangent pas au jeu officiel.
+    builderOrder: ["dx01-fed", "dx01-zeon", "white-devil", "rival", "witch", "unicorn", "secret", "gqx"],
     // Each ST-01 side samples independently from this pool, then shuffles with its three base cards.
     st01CommonPool: ["armor-shatter","field-engineers","heros-might","thrust-boosters","breaking-blow","quick-block","armor-upgrade","ghost-step","renewed-power","limiter-release","neutralize","strikethrough"],
     st01CommonDraw: 6,

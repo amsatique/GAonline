@@ -808,7 +808,7 @@ found('Free squads: official squad/deck building rules, legal 9-card decks, mixe
  const m=E.setupGame(rng,f);assert(m.units.some(u=>u.id==='aerial-fed'&&u.originalId==='aerial'));assert(m.units.some(u=>u.id==='aerial-zeon'));assert.equal(m.rws.length,2);
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });
-found('DX01 mass-produced units: official stats, Hover, Basic Model timeline penalty, trait access to faction tactics',()=>{
+found('DX01 mass-produced units: official stats, Hover, Basic Model timeline penalty, no access to demo-set tactics',()=>{
  const u=id=>D.units.find(x=>x.id===id),z=u('zaku-i'),b=u('ball'),r=u('rick-dom');
  assert.deepEqual([z.hp,z.vp,z.tl],[9,5,1]);assert.deepEqual([b.hp,b.vp,b.tl],[10,5,2]);assert.deepEqual([r.hp,r.vp,r.tl],[12,6,3]);
  assert.deepEqual(z.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,1,3,'push2'],[3,3,5,'damage1']]);
@@ -816,7 +816,8 @@ found('DX01 mass-produced units: official stats, Hover, Basic Model timeline pen
  assert.deepEqual(r.weapons.map(w=>[w.timeline,w.range,w.strength,w.effect||'',w.critical]),[[2,1,4,'','slow'],[4,4,7,'destroyUpgrade','damage1']]);
  for(const x of [z,b,r])assert(fs.existsSync(base+x.card)&&fs.existsSync(base+x.icon));
  assert(E.hasHover(b)&&E.hasHover(r)&&!E.hasHover(z));
- const card=id=>D.tactics.find(c=>c.id===id);assert(E.tacticAllowedForSquad(card('iron-grip'),['zaku-i','ball','aerial']));assert(E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','ball','aerial']));assert(!E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','rick-dom','aerial']));
+ const card=id=>D.tactics.find(c=>c.id===id);// Demo-set cards never reach official units: only the demo units themselves unlock them.
+ assert(!E.tacticAllowedForSquad(card('iron-grip'),['zaku-i','rick-dom','aerial']));assert(!E.tacticAllowedForSquad(card('built-to-last'),['zaku-i','ball','aerial']));assert(E.tacticAllowedForSquad(card('built-to-last'),['gundam','ball','aerial']));assert(!D.builderOrder.includes('fed')&&!D.builderOrder.includes('zeon'));
  const squadA=['zaku-i','rick-dom','gundam'],squadB=['ball','guncannon','aerial'];
  const f={fed:E.registerCustomSquad('fed',squadA,E.buildCustomDeck(squadA,()=>.3)),zeon:E.registerCustomSquad('zeon',squadB,E.buildCustomDeck(squadB,()=>.7))};
  const s=E.setupGame(()=>.5,f),zi=s.units.find(x=>x.id==='zaku-i'),g=s.units.find(x=>x.id==='gundam');

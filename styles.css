@@ -2968,3 +2968,14 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .squad-deck li { line-height:1.3; }
 .squad-deck small { display:block; color:var(--muted); font-size:.76rem; }
 .primary-btn:disabled { opacity:.45; cursor:not-allowed; }
+
+/* Choix « Jeu officiel / Démo » après le nombre de joueurs */
+.edition-options { display:grid; gap:10px; margin-top:6px; }
+.edition-option { text-align:left; padding:14px 16px; cursor:pointer; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:4px; color:var(--ink); }
+.edition-option strong { display:block; font-size:1.05rem; letter-spacing:.06em; color:var(--cyan); margin-bottom:4px; }
+.edition-option small { color:var(--muted); font-size:.85rem; line-height:1.4; }
+.edition-option:hover, .edition-option:focus-visible { border-color:var(--cyan); outline:none; background:rgba(82,215,255,.08); }
+.faction-select.edition-demo .faction-group:not(.classic-group),
+.faction-select.edition-demo #secret-team-toggle,
+.faction-select.edition-demo #secret-team-drawer,
+.faction-select.edition-standard .faction-group.classic-group { display:none; }

@@ -31,13 +31,17 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 
 Un scénario est une entrée de `maps` dans `data.js` (coordonnées des jetons, niveaux, eau, `impassable`), plus un bouton dans `index.html` et un aperçu dans `assets/scenarios/`. Les fiches officielles servant de référence se rangent dans `docs/` (ignoré par git).
 
+## Jeu officiel et démo
+
+Après le nombre de joueurs, le jeu demande « Jeu officiel » ou « Démo ». La démo regroupe les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï) : Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales. Les Unités et cartes de la démo (`demo: true` dans `teams`) ne sont jamais proposées en équipe libre.
+
 ## Équipe libre
 
 Le choix d'équipe propose « Composer son équipe » : 3 Unités au choix parmi toutes les boîtes, selon les règles officielles (livret p. 39-40). Le paquet de 9 cartes est construit automatiquement : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité de l'équipe d'origine de la carte, les autres sont libres. Limite actuelle : les deux camps ne peuvent pas aligner la même Unité, sauf celles de l'EX-01 et de l'EX-02 (le code identifie les autres par leur `id`).
 
 ## Unités du Deluxe Set 01
 
-Ajoutées d'après les cartes officielles, jouables via l'équipe libre : Zaku I, Ball et Rick Dom. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et leur champ `traits` leur ouvre les cartes Tactique à trait Fédération / Zeon. Restent à faire : GM, Oggo, Zeong, Zaku Minelayer, les variantes Deluxe et Paint Pack de Gundam / Guncannon / Guntank, les vaisseaux (White Base, Musai) et les 36 cartes Tactique du Deluxe Set.
+Ajoutées d'après les cartes officielles, jouables via l'équipe libre : Zaku I, Ball et Rick Dom. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et en attendant les cartes Tactique du Deluxe Set, leur paquet ne contient que des cartes sans condition. Restent à faire : GM, Oggo, Zeong, Zaku Minelayer, les variantes Deluxe et Paint Pack de Gundam / Guncannon / Guntank, les vaisseaux (White Base, Musai) et les 36 cartes Tactique du Deluxe Set.
 
 ## Lancer en local avec Docker
 
