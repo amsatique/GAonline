@@ -50,6 +50,10 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 - **9 cartes Tactique** à choisir parmi celles autorisées pour l'équipe : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité portant ce trait, les autres sont libres. Un paquet légal est proposé d'office.
 - **Instances** : une Unité prise en plusieurs exemplaires, ou présente dans les deux camps, reçoit un identifiant d'instance (`gm-fed`, `gm-fed-2`…) et garde l'identifiant de sa carte dans `originalId`. Les capacités doivent donc tester `unit.originalId || unit.id`. Les 6 Unités du Starter Set, identifiées par leur `id` dans le code d'origine, ne peuvent pas encore figurer dans les deux camps.
 
+## Zoom et déplacement sur le plateau
+
+Pincer à deux doigts (ou Ctrl + molette / pincement du trackpad) pour zoomer ; les boutons + / − / ⤢ en haut à droite du plateau font de même. Une fois zoomé, on se déplace en glissant (un doigt ou la souris en 2D ; deux doigts, ou Maj + glisser, en relief, où un doigt fait toujours tourner le plateau). Un double-clic sur le fond revient au plateau entier. Sur téléphone, le plateau 2D tient dans la largeur de l'écran.
+
 ## Vue en relief (isométrique)
 
 Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case selon son niveau ; les terrains infranchissables deviennent des piliers. On le fait tourner à tout moment en le **faisant glisser** horizontalement (souris ou doigt) ; un double-clic sur le fond remet l'orientation d'origine. L'angle est mémorisé (`ga.isoAngle`). C'est un post-traitement du plateau 2D (`applyIsoView` dans `game.js`) : les clics, surbrillances et effets restent ceux du rendu normal. Le choix est mémorisé dans le navigateur (`ga.isoView`). Les Unités officielles y sont représentées par leur **figurine** (`assets/figures/<carte>.webp`, champ `figure` des Unités, détourée depuis la liste officielle) ; les Unités sans figurine (Secret, GQX, deux Zaku II de la démo) gardent le pion rond.

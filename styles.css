@@ -3153,3 +3153,28 @@ body.net-wait #command-menu { display:none !important; }
 body.net-wait .net-badge em { color:#ffe08a; }
 .net-code-input { display:block; width:100%; max-width:240px; margin:8px 0; padding:10px 12px; font:800 1.6rem/1 monospace; letter-spacing:.4em; text-transform:uppercase; text-align:center; background:#06111d; color:#fff; border:1px solid var(--line); border-radius:4px; }
 .net-error { min-height:1.2em; color:#ffb4bf; font-size:.85rem; margin:0 0 6px; }
+
+/* fr51 — Téléphone : le plateau 2D tient dans la largeur de l'écran (plus de bord droit coupé) ; zoom à deux doigts possible. */
+@media (max-width: 720px) {
+  .board-wrap { min-height: 0; overflow-x: hidden; }
+  #board:not(.iso) { min-width: 0; width: 100%; height: auto; aspect-ratio: 780 / 650; }
+}
+
+/* fr51 — Zoom et déplacement du plateau */
+.board-wrap { position: relative; }
+.board-zoom { position:absolute; z-index:6; top:8px; right:8px; display:flex; flex-direction:column; gap:4px; }
+.board-zoom button { width:34px; height:34px; padding:0; border:1px solid rgba(154,184,213,.55); border-radius:4px; background:rgba(6,17,29,.82); color:#e8f6ff; font:800 1.1rem/1 sans-serif; cursor:pointer; }
+.board-zoom button:hover:not([disabled]) { background:#1a3b5e; }
+.board-zoom button[disabled] { opacity:.35; cursor:default; }
+#board { touch-action: pan-y; }
+#board.zoomed { touch-action: none; cursor: grab; }
+#board.zoomed.rotating { cursor: grabbing; }
+/* fr51 — Téléphone : la barre du haut tient dans l'écran (marque et numéro de version masqués, boutons sur une ligne). */
+@media (max-width: 520px) {
+  .topbar { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 8px; min-height: 0; }
+  .topbar .brand, .topbar .build-version { display: none; }
+  .topbar-actions { justify-self: stretch; justify-content: space-between; gap: 4px; min-width: 0; }
+  .topbar-actions .icon-btn { width: 36px; height: 36px; font-size: 1.1rem; }
+  .match-state { grid-row: auto; min-width: 0; }
+  .match-state > * { min-width: 0; }
+}

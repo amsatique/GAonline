@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr50">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr51">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -123,7 +123,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.jpg?v=beta15-4-fr50" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.jpg?v=beta15-4-fr51" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -184,6 +184,7 @@
           </div>
         </div>
         <div id="board-wrap" class="board-wrap">
+          <div id="board-zoom" class="board-zoom" aria-label="Zoom du plateau"><button type="button" data-zoom="in" aria-label="Zoomer" title="Zoomer (ou pincer, Ctrl + molette)">+</button><button type="button" data-zoom="out" aria-label="Dézoomer" title="Dézoomer">−</button><button type="button" data-zoom="reset" aria-label="Voir tout le plateau" title="Voir tout le plateau (ou double-clic sur le fond)">⤢</button></div>
           <svg id="board" viewBox="0 0 780 650" role="application" aria-label="Plateau hexagonal Gundam Assemble"></svg>
           <nav id="command-menu" class="unit-command-menu" aria-label="Ordres de l’Unité"></nav>
         </div>
@@ -208,11 +209,11 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr50"></script>
-  <script src="engine.js?v=beta15-4-fr50"></script>
-  <script src="ai.js?v=beta15-4-fr50"></script>
-  <script src="card-download.js?v=beta15-4-fr50"></script>
-  <script src="game.js?v=beta15-4-fr50"></script>
+  <script src="data.js?v=beta15-4-fr51"></script>
+  <script src="engine.js?v=beta15-4-fr51"></script>
+  <script src="ai.js?v=beta15-4-fr51"></script>
+  <script src="card-download.js?v=beta15-4-fr51"></script>
+  <script src="game.js?v=beta15-4-fr51"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {

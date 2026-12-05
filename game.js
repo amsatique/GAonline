@@ -1699,7 +1699,7 @@
 
   let tutorialLauncher=null,tutorial=null;
   function resetGame() {
-    gameEpoch+=1;
+    gameEpoch+=1;boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;
     if(aiThinkingTimer){clearTimeout(aiThinkingTimer);aiThinkingTimer=null;}
     aiBusy=false;
     aiPerforming=false;
@@ -2171,29 +2171,100 @@
   let isoAngle=(()=>{try{return Number(localStorage.getItem("ga.isoAngle"))||0;}catch{return 0;}})();
   // Rotation à la souris ou au doigt : glisser horizontalement sur le plateau, à tout moment (même pendant
   // une action). Un glissement de plus de quelques pixels n'est pas un clic.
+  // Zoom et déplacement du plateau : on réduit la zone visible (viewBox) autour d'un centre, sans toucher au rendu.
+  // Pincer (deux doigts) ou Ctrl + molette / pincement du trackpad pour zoomer ; glisser pour se déplacer
+  // (en 2D quand le plateau est zoomé ; en relief, un doigt fait tourner le plateau, deux doigts le déplacent).
+  const boardZoom={k:1,cx:null,cy:null};
+  const ZOOM_MAX=4;
+  function boardBaseBox(){const b=$("#board");return (b?.dataset.baseViewBox||b?.getAttribute("viewBox")||"0 0 780 650").split(/\s+/).map(Number);}
+  function applyBoardZoom(){const b=$("#board");if(!b)return;b.dataset.baseViewBox=b.getAttribute("viewBox")||"0 0 780 650";setBoardViewBox();}
+  function setBoardViewBox(){
+    const b=$("#board");if(!b)return;
+    const [x,y,w,h]=boardBaseBox();
+    if(boardZoom.k<=1.001){boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;b.setAttribute("viewBox",`${x} ${y} ${w} ${h}`);b.classList.remove("zoomed");renderZoomButtons();return;}
+    const vw=w/boardZoom.k,vh=h/boardZoom.k;
+    const cx=Math.min(x+w-vw/2,Math.max(x+vw/2,boardZoom.cx??x+w/2)),cy=Math.min(y+h-vh/2,Math.max(y+vh/2,boardZoom.cy??y+h/2));
+    boardZoom.cx=cx;boardZoom.cy=cy;
+    b.setAttribute("viewBox",`${(cx-vw/2).toFixed(1)} ${(cy-vh/2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);b.classList.add("zoomed");renderZoomButtons();
+  }
+  function boardPointFromClient(clientX,clientY){const b=$("#board");const p=b.createSVGPoint();p.x=clientX;p.y=clientY;return p.matrixTransform(b.getScreenCTM().inverse());}
+  function zoomBoardAt(factor,clientX=null,clientY=null){
+    const b=$("#board");if(!b)return;
+    const [x,y,w,h]=boardBaseBox(),k0=boardZoom.k,k1=Math.min(ZOOM_MAX,Math.max(1,k0*factor));if(Math.abs(k1-k0)<.001)return;
+    const c0={x:boardZoom.cx??x+w/2,y:boardZoom.cy??y+h/2};
+    const rect=b.getBoundingClientRect();
+    const at=boardPointFromClient(clientX??rect.left+rect.width/2,clientY??rect.top+rect.height/2);
+    // Le point sous les doigts reste sous les doigts.
+    boardZoom.cx=at.x+(c0.x-at.x)*(k0/k1);boardZoom.cy=at.y+(c0.y-at.y)*(k0/k1);boardZoom.k=k1;
+    setBoardViewBox();
+  }
+  function panBoard(dxPx,dyPx){
+    const b=$("#board");if(!b||boardZoom.k<=1)return;
+    const rect=b.getBoundingClientRect(),[, , w,h]=boardBaseBox();
+    const scale=Math.max(w/boardZoom.k/rect.width,h/boardZoom.k/rect.height);
+    boardZoom.cx-=dxPx*scale;boardZoom.cy-=dyPx*scale;setBoardViewBox();
+  }
+  function resetBoardZoom(){boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;setBoardViewBox();}
+  function renderZoomButtons(){
+    const box=$("#board-zoom");if(!box)return;
+    box.querySelector('[data-zoom="out"]')?.toggleAttribute("disabled",boardZoom.k<=1);
+    box.querySelector('[data-zoom="reset"]')?.toggleAttribute("disabled",boardZoom.k<=1);
+    box.querySelector('[data-zoom="in"]')?.toggleAttribute("disabled",boardZoom.k>=ZOOM_MAX);
+  }
   function setupIsoRotation(){
     const board=$("#board");if(!board||board.dataset.isoRotation)return;board.dataset.isoRotation="1";
-    let drag=null,frame=0;
+    const pointers=new Map();
+    let drag=null,pinch=null,frame=0;
     const redraw=()=>{frame=0;renderBoard();};
-    board.addEventListener("pointerdown",event=>{if(!isoView||event.button>0)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle:isoAngle,moved:false};});
+    const suppress=()=>{board.dataset.suppressClick="1";setTimeout(()=>{delete board.dataset.suppressClick;},0);};
+    const pinchInfo=()=>{const [a,b]=[...pointers.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
+    board.addEventListener("pointerdown",event=>{
+      if(event.button>0)return;
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(pointers.size===2){drag=null;board.classList.remove("rotating");pinch={...pinchInfo(),moved:false};return;}
+      if(pointers.size>2)return;
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,angle:isoAngle,moved:false,pan:!isoView||event.shiftKey||event.ctrlKey};
+    });
     board.addEventListener("pointermove",event=>{
+      if(!pointers.has(event.pointerId))return;
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(pinch&&pointers.size===2){
+        const now=pinchInfo();
+        if(!pinch.moved&&Math.abs(now.d-pinch.d)<6&&Math.hypot(now.x-pinch.x,now.y-pinch.y)<6)return;
+        pinch.moved=true;
+        zoomBoardAt(now.d/pinch.d,now.x,now.y);panBoard(now.x-pinch.x,now.y-pinch.y);
+        pinch={...now,moved:true};return;
+      }
       if(!drag||event.pointerId!==drag.id)return;
-      const dxPx=event.clientX-drag.x;
-      if(!drag.moved&&Math.abs(dxPx)<7)return;
+      const dxPx=event.clientX-drag.x,dyPx=event.clientY-drag.y;
+      // En 2D, glisser ne sert qu'une fois zoomé (sinon on laisse la page défiler).
+      if(drag.pan&&boardZoom.k<=1)return;
+      if(!drag.moved&&Math.hypot(dxPx,dyPx)<7)return;
       if(!drag.moved){drag.moved=true;board.setPointerCapture?.(event.pointerId);board.classList.add("rotating");}
-      isoAngle=((drag.angle-dxPx*.45)%360+360)%360;
-      if(!frame)frame=requestAnimationFrame(redraw);
+      if(drag.pan){panBoard(event.clientX-drag.lastX,event.clientY-drag.lastY);}
+      else{
+        isoAngle=((drag.angle-dxPx*.45)%360+360)%360;
+        if(boardZoom.k>1)panBoard(0,event.clientY-drag.lastY);
+        if(!frame)frame=requestAnimationFrame(redraw);
+      }
+      drag.lastX=event.clientX;drag.lastY=event.clientY;
     });
     const end=event=>{
+      pointers.delete(event.pointerId);
+      if(pinch){if(pinch.moved)suppress();if(pointers.size<2)pinch=null;drag=null;board.classList.remove("rotating");return;}
       if(!drag||event.pointerId!==drag.id)return;
-      if(drag.moved){try{localStorage.setItem("ga.isoAngle",String(Math.round(isoAngle)));}catch{}board.classList.remove("rotating");board.dataset.suppressClick="1";setTimeout(()=>{delete board.dataset.suppressClick;},0);}
+      if(drag.moved){if(!drag.pan){try{localStorage.setItem("ga.isoAngle",String(Math.round(isoAngle)));}catch{}}board.classList.remove("rotating");suppress();}
       drag=null;
     };
     board.addEventListener("pointerup",end);board.addEventListener("pointercancel",end);
     // Le clic qui termine un glissement ne doit pas sélectionner de case.
     board.addEventListener("click",event=>{if(board.dataset.suppressClick){event.stopPropagation();event.preventDefault();}},true);
-    // Double-clic sur le fond du plateau : retour à l'orientation d'origine.
-    board.addEventListener("dblclick",event=>{if(isoView&&!event.target.closest("[data-q],[data-info-q]")){isoAngle=0;try{localStorage.setItem("ga.isoAngle","0");}catch{}renderBoard();}});
+    // Pincement du trackpad (ou Ctrl + molette) : zoom. La molette seule fait toujours défiler la page.
+    board.addEventListener("wheel",event=>{if(!event.ctrlKey)return;event.preventDefault();zoomBoardAt(Math.exp(-event.deltaY*.01),event.clientX,event.clientY);},{passive:false});
+    // Double-clic sur le fond du plateau : retour à l'orientation d'origine et au plateau entier.
+    board.addEventListener("dblclick",event=>{if(event.target.closest("[data-q],[data-info-q]"))return;resetBoardZoom();if(isoView){isoAngle=0;try{localStorage.setItem("ga.isoAngle","0");}catch{}renderBoard();}});
+    $("#board-zoom")?.addEventListener("click",event=>{const b=event.target.closest("[data-zoom]");if(!b)return;const action=b.dataset.zoom;if(action==="in")zoomBoardAt(1.5);else if(action==="out")zoomBoardAt(1/1.5);else resetBoardZoom();});
+    renderZoomButtons();
   }
   function setIsoView(on){
     isoView=!!on;try{localStorage.setItem("ga.isoView",isoView?"1":"0");}catch{}
@@ -2420,6 +2491,7 @@
     $("#board").innerHTML=`<defs>${defs}</defs>${cells}${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g><g class="attack-warning-layer">${attackWarningLayer}</g>`;
     $("#board").classList.toggle("iso",isoView);
     if(isoView)applyIsoView(size,x0,y0,dx,dy);
+    applyBoardZoom();
     $("#board").querySelectorAll("[data-q]").forEach(node => node.addEventListener("click", event => handleHexClick(Number(node.dataset.q),Number(node.dataset.r),event)));
     $("#board").querySelectorAll("[data-info-q]").forEach(node => node.addEventListener("click", event => {if(!mode)showHexInfo(Number(node.dataset.infoQ),Number(node.dataset.infoR),event);}));
   }
@@ -6145,7 +6217,7 @@
   document.addEventListener("click",event=>{
     if(net.role!=="guest"||!state)return;
     const target=event.target;if(!(target instanceof Element))return;
-    if(target.closest("#extras-overlay,#hex-info,#net-badge,#tutorial-coach,#title-screen,.top-actions,#iso-btn,#sound-btn,#guide-btn,#cheat-btn,#cb-btn,#los-btn,#log-toggle,[data-timeline-unit-id]"))return;
+    if(target.closest("#board-zoom,#extras-overlay,#hex-info,#net-badge,#tutorial-coach,#title-screen,.top-actions,#iso-btn,#sound-btn,#guide-btn,#cheat-btn,#cb-btn,#los-btn,#log-toggle,[data-timeline-unit-id]"))return;
     if($("#board")?.dataset.suppressClick)return;
     const mine=net.owner===humanTeam;
     const stop=()=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();};
