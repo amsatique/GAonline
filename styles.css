@@ -3049,3 +3049,14 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .modal-actions .action-btn span, .extras-actions .action-btn span { font-size:inherit; }
 .extras-actions .action-btn, .extras-actions .primary-btn { min-width:140px; }
 .extras-actions .primary-btn { min-width:160px; }
+/* « ‹ Retour » des écrans de choix d'équipe et de scénario : bouton comme les « Retour » des fenêtres. */
+.faction-select-back.action-btn,
+.faction-select-back.action-btn:hover,
+.faction-select-back.action-btn:focus-visible {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; text-align:center;
+  min-height:42px; min-width:140px; margin:14px 0 0; padding:9px 16px;
+  border:1px solid rgba(115,190,232,.3); border-left-width:1px;
+  color:var(--ink); background:linear-gradient(180deg,#183149,#0b1c2b); text-shadow:none;
+  font-size:.8rem; font-weight:800; letter-spacing:.02em; line-height:1.2;
+}
+.faction-select-back.action-btn:hover, .faction-select-back.action-btn:focus-visible { border-color:#64d8ff; filter:brightness(1.2); }
