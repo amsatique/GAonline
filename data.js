@@ -234,6 +234,37 @@
       ongoing: { id: "basic-model", name: "Basic Model", text: "Quand cette Unité est détruite, sa pénalité de Chronologie est réduite de 1", textEn: "Quand cette Unité est détruite : elle subit 1 de pénalité de Chronologie en moins." }
     },
     {
+      id: "dx-guncannon", traits: ["trait-ef"], team: "dx01-fed", name: "Guncannon [Bastion of Fire]", model: "RX-77-2", role: "Bastion of Fire",
+      hp: 14, vp: 8, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u02.png",
+      weapons: [
+        { id: "dx-guncannon-240mm", name: "240mm Low-Recoil Cannon", timeline: 2, range: 3, strength: 3, critical: "disarm" },
+        { id: "dx-guncannon-beam-rifle", name: "Beam Rifle", timeline: 3, range: 3, strength: 4, effect: "pushAfterRoll2", critical: "gainEnergy1" }
+      ],
+      response: { id: "cowardly-shot", name: "Cowardly Shot", energy: 1, text: "Après les Dégâts de combat, si cette Unité a attaqué, la cible subit Ralenti", textEn: "Après les Dégâts de combat : si cette Unité a attaqué, infligez Ralenti à la cible." },
+      response2: { id: "reactive-fire", name: "Reactive Fire", energy: 0, text: "Quand un ennemi termine son déplacement adjacent à cette Unité, infligez-lui 2 Dégâts", textEn: "Après qu’un ennemi a terminé son déplacement adjacent à cette Unité : infligez 2 Dégâts à cet ennemi." }
+    },
+    {
+      id: "dx-guntank", traits: ["trait-ef"], team: "dx01-fed", name: "Guntank [Long-Range Support]", model: "RX-75", role: "Long-Range Support",
+      hp: 11, vp: 7, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u03-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u03.png",
+      weapons: [
+        { id: "dx-guntank-bop-missile", name: "Quadruple Bop Missile", timeline: 2, range: "SP", strength: 3, aoe: "bopMissile", critical: "damage1" },
+        { id: "dx-guntank-120mm", name: "120mm Low-Recoil Cannons", timeline: 4, range: 4, strength: 7, critical: "disarm" }
+      ],
+      command: { id: "long-range-assault", name: "Long Range Assault", energy: 1, text: "Pour cette Activation, 120mm Low-Recoil Cannons gagne Portée +3 et ignore la ligne de vue", textEn: "Low-Recoil Cannons gagne Portée +3 et ignore la ligne de vue pour cette Activation." },
+      ongoing: { id: "entrenched", name: "Entrenched", text: "Sur un Objectif ou adjacente à un Objectif, cette Unité gagne Force +2 et ne peut pas être déplacée par les ennemis", textEn: "Tant que cette Unité est sur un Objectif ou adjacente à un Objectif, elle gagne Force +2 et ne peut pas être déplacée par les ennemis." },
+      response: { id: "fueled", name: "Fueled", text: "Après son déploiement, cette Unité gagne 1 Énergie", textEn: "Après le déploiement de cette Unité : elle gagne 1 Énergie." }
+    },
+    {
+      id: "oggo", traits: ["trait-zeon"], team: "dx01-zeon", name: "Oggo", model: "MP-02A", role: "Last Reserves", massProduced: true, hover: true,
+      hp: 8, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u11-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u11.png",
+      weapons: [
+        { id: "oggo-120mm-machine-gun", name: "120mm Machine Gun", timeline: 2, range: 3, strength: 3, critical: "disarm" }
+      ],
+      command: { id: "saturated-fire-dx", name: "Saturated Fire", energy: 1, text: "Pour cette Activation, 120mm Machine Gun cible un ennemi supplémentaire à Portée 3 : après une attaque de Machine Gun, attaquez une autre cible à Chronologie 0", textEn: "120mm Machine Gun cible un ennemi supplémentaire à Portée 3 pour cette Activation." },
+      response: { id: "artillery-support", name: "Artillery Support", text: "Après les Dégâts de combat, infligez 1 Dégât à chaque ennemi à Portée 3 qui a été attaqué par un autre allié", textEn: "Après les Dégâts de combat : infligez 1 Dégât à chaque ennemi à Portée 3 qui a été attaqué par un autre allié." },
+      ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
+    },
+    {
       id: "zaku-i", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
       hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
       weapons: [

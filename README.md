@@ -43,9 +43,10 @@ Le choix d'équipe propose « Composer son équipe » : 3 Unités au choix parmi
 
 Contenu officiel ajouté d'après les cartes et le livret de règles, jouable via l'équipe libre.
 
-- **Unités** : Gundam « Committed to the End », GM, Ball, Zaku I, Rick Dom. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et portent leur trait officiel (`traits: ["trait-ef"]` ou `["trait-zeon"]`).
+- **Unités** : Gundam « Committed to the End », Guncannon « Bastion of Fire », Guntank « Long-Range Support », GM, Ball, Zaku I, Rick Dom, Oggo. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et portent leur trait officiel (`traits: ["trait-ef"]` ou `["trait-zeon"]`).
 - **Cartes Tactique** (12) : Patch System, Focus, Shoulder Bash, Contest Ground, Breaker Sweep, Clean Shot, Pin Down, Federation Fire, Underdog Strike, Systematic Elimination, Formation Defense, Federation Shield. `team: "dx01-common"` = sans condition ; `trait-ef` / `trait-zeon` = au moins une Unité portant ce trait.
-- **Restent à faire** : Guncannon, Guntank, Oggo, Zeong, Zaku Minelayer, les trois Unités du Paint Pack, les vaisseaux (White Base, Musai), les cartes Signature et le reste des cartes Tactique.
+- **Écart connu avec la règle** : « Saturated Fire » d'Oggo est joué comme une seconde attaque de Machine Gun à Chronologie 0 après la première (jet séparé), au lieu d'un seul jet appliqué à deux cibles.
+- **Restent à faire** : Zeong, Zaku Minelayer, les trois Unités du Paint Pack, les vaisseaux (White Base, Musai), les cartes Signature et le reste des cartes Tactique.
 
 Les capacités liées à une Unité ne doivent jamais tester la faction du camp (`state.factions`) : en équipe libre, une Unité peut être dans n'importe quelle équipe. Tester la présence de l'Unité ou de la carte.
 

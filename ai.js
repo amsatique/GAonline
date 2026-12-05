@@ -374,7 +374,10 @@
       {x:1,y:0,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},
       {x:2,y:0,z:-2},{x:2,y:1,z:-3},{x:3,y:0,z:-3}
     ];
-    const base=["warEdge","breastFire"].includes(weapon?.aoe)
+    const base=weapon?.aoe==="bopMissile"
+      // DX01 Guntank : fleur de 7 cases dont le centre est à 2 cases de l'Unité (schéma de la carte).
+      ?[{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},{x:0,y:3,z:-3},{x:-1,y:3,z:-2},{x:-1,y:2,z:-1}]
+      :["warEdge","breastFire"].includes(weapon?.aoe)
       ?[full[0],full[1],full[3],full[4],full[6]]
         :full;
     const rotate=offset=>{let value={...offset};for(let i=0;i<rotation;i++)value={x:-value.z,y:-value.x,z:-value.y};return value;};

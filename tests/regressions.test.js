@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 103 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,103);assert.equal(new Set(cards.map(c=>c.card)).size,103);
+found('All 106 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,106);assert.equal(new Set(cards.map(c=>c.card)).size,106);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -855,5 +855,27 @@ found('DX01 Gundam and GM: official stats, weapon accuracy, Strength vs 9+ VP, n
  const spray=m.weapons[0],roll=E.rollAttack(s,m,uni,spray,()=>.5);assert.equal(roll.accuracy-E.attackAccuracy(s,m,uni),1);
  // Native Challenge: GM (not attacked) may swap with an attacked ally within Range 2; Ball has no Challenge.
  const pairs=E.challengePairs(s,[ball],'fed',true);assert.deepEqual(pairs.map(p=>p.unit.id),['gm']);
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('DX01 Guncannon, Guntank and Oggo: official stats, Entrenched, Fueled, Bop Missile pattern',()=>{
+ const u=id=>D.units.find(x=>x.id===id),gc=u('dx-guncannon'),gt=u('dx-guntank'),og=u('oggo');
+ assert.deepEqual([gc.hp,gc.vp,gc.tl],[14,8,2]);assert.deepEqual([gt.hp,gt.vp,gt.tl],[11,7,3]);assert.deepEqual([og.hp,og.vp,og.tl],[8,5,2]);
+ assert.deepEqual(gc.weapons.map(w=>[w.timeline,w.range,w.strength,w.effect||'',w.critical]),[[2,3,3,'','disarm'],[3,3,4,'pushAfterRoll2','gainEnergy1']]);
+ assert.deepEqual(gt.weapons.map(w=>[w.timeline,w.range,w.strength,w.aoe||'',w.critical]),[[2,'SP',3,'bopMissile','damage1'],[4,4,7,'','disarm']]);
+ assert.deepEqual(og.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,3,3,'disarm']]);assert(E.hasHover(og));
+ for(const x of [gc,gt,og])assert(fs.existsSync(base+x.card)&&fs.existsSync(base+x.icon));
+ const a=['dx-guncannon','dx-guntank','gm'],b=['oggo','zaku-i','rick-dom'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const prev=D.map;D.map=D.maps['sleeping-leviathan'];try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];const tank=s.units.find(x=>x.id==='dx-guntank'),zk=s.units.find(x=>x.id==='zaku-i');
+  // Fueled: +1 Energy on each deployment.
+  const e0=tank.energy;E.beginDeploy(s,tank);assert.equal(tank.energy,e0+1);
+  // Entrenched: Strength +2 on or next to an Objective (objective 2 is at 6,5), none elsewhere.
+  tank.zone='board';tank.q=6;tank.r=4;zk.zone='board';zk.q=6;zk.r=2;const cannon=tank.weapons[1];
+  assert(E.entrenchedUnit(s,tank));const near=E.attackStrengthBonus(s,tank,zk,cannon);tank.q=1;tank.r=1;assert(!E.entrenchedUnit(s,tank));assert.equal(near-E.attackStrengthBonus(s,tank,zk,cannon),2);
+  // Quadruple Bop Missile: 7 distinct hexes, centre 2 hexes away, one hex adjacent to the unit, in all six rotations.
+  const c=harness({fed:f.fed,zeon:f.zeon});c.load('twinBusterRawPattern');const t2=c.state.units.find(x=>x.id==='dx-guntank');t2.zone='board';t2.q=7;t2.r=6;
+  for(let rot=0;rot<6;rot++){const p=c.twinBusterRawPattern(t2,rot,t2.weapons[0]);assert.equal(p.length,7);assert.equal(new Set(p.map(h=>E.key(h.q,h.r))).size,7);assert.equal(E.distance(t2,p[0]),2);assert.equal(p.filter(h=>E.distance(t2,h)===1).length,1);assert(p.slice(1).every(h=>E.distance(p[0],h)===1));}
+ }finally{D.map=prev;}
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

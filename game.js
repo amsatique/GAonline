@@ -658,7 +658,7 @@
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
   function weaponRange(weapon) { return Number.isFinite(weapon?.range)?weapon.range:weapon?.aoe?3:0; }
   function dashBonus(unit) { return Math.max(0, Number(unit?.dashBonus)||(["chars-zaku","red-comet-zaku"].includes(unit?.id)?1:0)); }
-  function usesSpecialAoeLine(weapon){return ["twinBuster","warEdge","godDrill","breastFire"].includes(weapon?.aoe);}
+  function usesSpecialAoeLine(weapon){return ["twinBuster","warEdge","godDrill","breastFire","bopMissile"].includes(weapon?.aoe);}
   function inspectionWeaponsFor(unit){
     const tacticWeapons=(state?.hands?.[unit?.team]||[]).map(id=>getTactic(id,unit.team)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===unit.id)).map(card=>card.weapon);
     return [...(unit?.weapons||[]),...tacticWeapons];
@@ -1293,6 +1293,7 @@
 
   function clearActivationTemporaryEffects(unit) {
     if(!unit)return;
+    if(unit.longRangeAssault){unit.weapons=unit.weapons.map(w=>w.lraBase||w);unit.longRangeAssault=false;}
     unit.tempStrength=0;
     unit.tempDamage=0;
     unit.tempAccuracy=0;
@@ -1589,6 +1590,7 @@
     clearActivationTemporaryEffects(unit);
     unit.progressiveRepeatUsed = false;
     unit.attackedWithTailBlade = false;
+    unit.attackedWithMachineGun = false;unit.machineGunTargetId = null;
     unit.handgunRepeatUsed = false;
     mode = null;
     movementDraft = null;
@@ -3035,7 +3037,7 @@
     menuOpen=true;menuView="main";renderAll();return true;
   }
 
-  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false) {
+  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false, reactiveResolved=false) {
     const continueMovement=()=>{if(afterEffects)afterEffects();};
     if(!unit||!movementOccurred||unit.zone!=="board"){continueMovement();return;}
     // Operation Gravedigger : une Fusion Charge ennemie explose quand l'Unité termine un déplacement dessus ou à côté.
@@ -3048,7 +3050,7 @@
         if(!charge){
           renderAll();
           if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Fusion Charge"))return;
-          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true);return;
+          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,reactiveResolved);return;
         }
         if(!state.fusionCharges.includes(charge)){nextCharge();return;}
         const owner=state.units.find(u=>u.id===charge.ownerId&&u.team===charge.team)||{team:charge.team,name:"Fusion Charge"};
@@ -3064,6 +3066,22 @@
         nextVictim();
       };
       nextCharge();return;
+    }
+    // DX01 Guncannon — Reactive Fire (RESPONSE) : 2 Dégâts à un ennemi qui termine son déplacement adjacent.
+    const reactors=reactiveResolved||unit.entityType||!unit.weapons?[]:state.units.filter(g=>g.id==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&E.distance(g,unit)===1&&!uniCombatBlocked(g.team));
+    if(reactors.length){
+      clearAdvanceUndo(unit);
+      const nextReactor=()=>{
+        const reactor=reactors.shift();
+        if(!reactor||unit.zone!=="board"){
+          renderAll();
+          if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Reactive Fire"))return;
+          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true);return;
+        }
+        addLog(`Reactive Fire : ${reactor.name} inflige 2 Dégâts à ${unit.name}`);
+        damageUnitResolved(reactor,unit,2,"Reactive Fire","ability",nextReactor);
+      };
+      nextReactor();return;
     }
     const enforcer=state.units.find(x=>(x.originalId||x.id)==="zaku-enforcer"&&x.team!==unit.team&&x.zone==="board");
     if (enforcer&&!uniCombatBlocked(enforcer.team)&&unit.team!==enforcer.team&&E.distance(unit,enforcer)===1&&inHand(enforcer.team,"iron-grip")&&!isUsed("iron-grip",enforcer.team)&&!state.activation.tacticUsed[enforcer.team]) {
@@ -3177,7 +3195,10 @@
     // Each SP attack preserves the footprint printed on its card. Breast Fire is
     // the compact five-hex pattern, like War Edge; Twin
     // Buster and God Drill use the complete triangular nine-hex diagram.
-    const base=["warEdge","breastFire"].includes(weapon?.aoe)
+    const base=weapon?.aoe==="bopMissile"
+      // DX01 Guntank : fleur de 7 cases dont le centre est à 2 cases de l'Unité (schéma de la carte).
+      ?[{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},{x:0,y:3,z:-3},{x:-1,y:3,z:-2},{x:-1,y:2,z:-1}]
+      :["warEdge","breastFire"].includes(weapon?.aoe)
       ?[fullPattern[0],fullPattern[1],fullPattern[3],fullPattern[4],fullPattern[6]]
         :fullPattern;
     const rotate=offset=>{let value={...offset};for(let i=0;i<rotation;i++)value={x:-value.z,y:-value.x,z:-value.y};return value;};
@@ -3357,6 +3378,7 @@
       if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));}
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
+      if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     const garrisonPresent=()=>garrison.entityType==="rws"?garrison.zone==="board":state.garrisons.some(item=>item.id===garrison.id);
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
@@ -3537,6 +3559,11 @@
       if(defender.upgrades?.shield>0)destroyUpgradeToken(defender,"shield",weapon.name);
       onComplete();return;
     }
+    // DX01 Guncannon Beam Rifle : [After Attack Roll] Push 2 the target.
+    if(weapon.effect==="pushAfterRoll2"){
+      if(defender&&(defender.zone==="board"||state.garrisons.some(g=>g.id===defender.id)))beginPushDirection(attacker,defender,2,()=>onComplete(),weapon.name);else onComplete();
+      return;
+    }
     if(weapon.effect!=="destroyUpgrade"){onComplete();return;}
     const choices=["shield","speed","strength"].filter(type=>defender.upgrades?.[type]>0);
     if(!choices.length){addLog(`${weapon.name} : la cible n’a aucun jeton Amélioration à détruire`);onComplete();return;}
@@ -3554,6 +3581,7 @@
   }
 
   function beginPullToward(attacker,defender,onComplete=()=>{},label="Tail Blade") {
+    if(attacker?.team!==defender?.team&&E.entrenchedUnit(state,defender)){addLog(`Entrenched : ${defender.name} ne peut pas être déplacé par un ennemi`);renderAll();onComplete();return;}
     const isGarrison=()=>state.garrisons.some(garrison=>garrison.id===defender.id);
     const isUnit=()=>defender.zone==="board";
     const targetPresent=()=>isUnit()||isGarrison();
@@ -3637,6 +3665,7 @@
       }
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
+      if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
       return beginPullToward(attacker,defender,()=>resolveAttack(attacker,defender,weapon,{...committedOptions,pullResolved:true}),weapon.name);
@@ -3929,6 +3958,7 @@
   }
 
   function beginPushDirection(source,target,steps,onComplete=()=>{},label="POUSSÉE") {
+    if(source?.team!==target?.team&&E.entrenchedUnit(state,target)){addLog(`Entrenched : ${target.name} ne peut pas être déplacé par un ennemi`);renderAll();onComplete();return;}
     const targetIsGarrison=()=>state.garrisons.some(garrison=>garrison.id===target.id);
     const targetIsUnit=()=>target.zone==="board";
     const targetPresent=()=>targetIsUnit()||targetIsGarrison();
@@ -4025,6 +4055,22 @@
 
   // DX01 Rick Dom — Tri-Star Assault (RESPONSE, Énergie 1) : après les Dégâts de combat, si un ennemi
   // à Portée 4 a attaqué un autre allié, Rick Dom lui inflige 3 Dégâts.
+  // DX01 Guncannon — Cowardly Shot (RESPONSE, Énergie 1) : après les Dégâts de combat, si elle a attaqué, la cible subit Ralenti.
+  function dxCowardlyShot(attacker,defender,onComplete=()=>{}) {
+    if(attacker?.id!=="dx-guncannon"||attacker.zone!=="board"||attacker.energy<1||!defender?.weapons||defender.entityType||defender.zone!=="board"||defender.statuses?.slow||E.responsesBlocked(attacker,[defender],attacker.team)){onComplete();return;}
+    exChoose(attacker.team,[{name:`${defender.name} subit Ralenti · Énergie 1`}],"RÉACTION D’UNITÉ // COWARDLY SHOT",()=>{attacker.energy-=1;applyDebuff(defender,"slow");addLog(`Cowardly Shot : ${defender.name} subit Ralenti`);renderAll();onComplete();},onComplete);
+  }
+  // DX01 Oggo — Artillery Support (RESPONSE) : après les Dégâts de combat, 1 Dégât à chaque ennemi à Portée 3 attaqué par un autre allié.
+  function dxArtillerySupport(attacker,defender,onComplete=()=>{}) {
+    const targets=(attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender]).filter(t=>t&&t.team!==attacker?.team&&(t.weapons?t.zone==="board":state.garrisons.some(g=>g.id===t.id)));
+    if(!attacker||!targets.length||E.responsesBlocked(attacker,targets,attacker.team)){onComplete();return;}
+    const shots=[];
+    for(const oggo of state.units.filter(u=>u.id==="oggo"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"))
+      for(const target of targets)if(E.distance(oggo,target)<=3&&(E.distance(oggo,target)<=1||E.hasLineOfSight(state,oggo,target)))shots.push({oggo,target});
+    if(!shots.length){onComplete();return;}
+    const next=()=>{const shot=shots.shift();if(!shot){renderAll();onComplete();return;}addLog(`Artillery Support : ${shot.oggo.name} inflige 1 Dégât à ${shot.target.name||"Garnison"}`);exDeal(shot.oggo,shot.target,1,"Artillery Support",next);};
+    next();
+  }
   function offerTriStarAssault(attacker,defender,onComplete=()=>{}) {
     const targets=attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender];
     const team=defender?.team;
@@ -4040,7 +4086,7 @@
 
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){offerTriStarAssault(attacker,defender,onComplete);return;}
+    if(next<0){dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)));return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4185,6 +4231,19 @@
         if(!adjacent.length){addLog("Push Through : aucune Unité ennemie adjacente à pousser");menuOpen=true;renderAll();return;}
         selectEnemy(unit,1,"Push Through : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>beginPushDirection(unit,target,2,()=>renderAll(),"Push Through"),enemy=>adjacent.includes(enemy),{required:true});
       },moved);},{allowStay:true});
+      return;
+    }
+    if(ability.id==="long-range-assault"){
+      spend();unit.longRangeAssault=true;
+      unit.weapons=unit.weapons.map(w=>w.id==="dx-guntank-120mm"&&!w.lraBase?{...w,range:w.range+3,ignoreLos:true,lraBase:w}:w);
+      addLog("Long Range Assault : 120mm Low-Recoil Cannons gagne Portée +3 et ignore la ligne de vue pour cette Activation");menuOpen=true;renderAll();return;
+    }
+    if(ability.id==="saturated-fire-dx"){
+      const gun=unit.weapons.find(w=>w.id==="oggo-120mm-machine-gun");
+      if(!unit.attackedWithMachineGun){addLog("Saturated Fire : attaquez d’abord avec 120mm Machine Gun, puis utilisez cette capacité pour viser une cible supplémentaire");menuOpen=true;renderAll();return;}
+      if(!gun||!E.legalWeaponTargets(state,unit,gun).some(target=>target.id!==unit.machineGunTargetId)){addLog("Saturated Fire : aucune autre cible à Portée 3");menuOpen=true;renderAll();return;}
+      spend();addLog("Saturated Fire : 120mm Machine Gun vise une cible supplémentaire · Chronologie 0 (choisissez une autre cible que la première)");
+      if(!beginAttack(gun,{free:true,required:true}))renderAll();
       return;
     }
     if(ability.id==="federation-icon"){
