@@ -41,7 +41,16 @@ Après le nombre de joueurs, le jeu demande à quoi jouer :
 
 ## Équipe libre
 
-Le choix d'équipe propose « Composer son équipe » : 3 Unités au choix parmi toutes les boîtes, selon les règles officielles (livret p. 39-40). Le paquet de 9 cartes est construit automatiquement : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité de l'équipe d'origine de la carte, les autres sont libres. Limite actuelle : les deux camps ne peuvent pas aligner la même Unité, sauf celles de l'EX-01 et de l'EX-02 (le code identifie les autres par leur `id`).
+Le choix d'équipe propose « Composer son équipe », selon les règles officielles (livret p. 39-40) :
+
+- **3 Unités au choix** parmi les boîtes officielles, sans doublon — sauf les Unités *Mass Produced* (GM, Ball, Zaku I, Rick Dom, Oggo, Torohachi), qu'on peut prendre en plusieurs exemplaires.
+- **9 cartes Tactique** à choisir parmi celles autorisées pour l'équipe : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité portant ce trait, les autres sont libres. Un paquet légal est proposé d'office.
+- **Instances** : une Unité prise en plusieurs exemplaires, ou présente dans les deux camps, reçoit un identifiant d'instance (`gm-fed`, `gm-fed-2`…) et garde l'identifiant de sa carte dans `originalId`. Les capacités doivent donc tester `unit.originalId || unit.id`. Les 6 Unités du Starter Set, identifiées par leur `id` dans le code d'origine, ne peuvent pas encore figurer dans les deux camps.
+
+## Sauvegarde et tests automatiques
+
+- **Sauvegarde** : l'état de la partie est enregistré dans le navigateur (`localStorage`, clé `ga.save.v1`) au début de chaque Activation ; « Reprendre la partie » sur l'écran titre le recharge. La sauvegarde est effacée quand la partie se termine.
+- **Parties automatiques** : avec `?autoplay` dans l'adresse, l'IA joue les deux camps d'une partie 1 joueur. `tests/autoplay.js` s'en sert pour enchaîner des parties complètes en temps accéléré (équipes libres et scénarios tirés au hasard) et signaler plantages et blocages ; la commande est en tête du fichier.
 
 ## Deluxe Set 01 et Paint Pack 01
 

@@ -787,7 +787,7 @@ found('Operation Gravedigger: official counts, central symmetry, Minovsky accura
  }finally{D.map=previous;}
 });
 found('Free squads: official squad/deck building rules, legal 9-card decks, mixed squads initialise and mirror-safe ids',()=>{
- assert.equal(E.validateSquad(['gundam','gundam','guncannon']),'Une même Unité ne peut figurer qu’une fois');assert.equal(E.validateSquad(['gundam','aerial','gundam-epyon']),'');assert(E.validateSquad(['gundam']));
+ assert.equal(E.validateSquad(['gundam','gundam','guncannon']),'Une même Unité ne peut figurer qu’une fois');assert.equal(E.validateSquad(['gm','gm','ball']),'');assert.equal(E.validateSquad(['dx-gundam','dx-gundam','ball']),'Une même Unité ne peut figurer qu’une fois');assert.equal(E.validateSquad(['gundam','aerial','gundam-epyon']),'');assert(E.validateSquad(['gundam']));
  const card=id=>D.tactics.find(c=>c.id===id);
  assert.deepEqual(E.tacticRequirement(card('epic-shot')),{type:'signature',unit:'hero-gundam'});assert.equal(E.tacticRequirement(card('quick-block')).type,'none');assert.deepEqual(E.tacticRequirement(card('dismantle')),{type:'trait',team:'witch'});
  assert(E.tacticAllowedForSquad(card('crimson-execution'),['red-comet-zaku','gundam','aerial']));assert(!E.tacticAllowedForSquad(card('epic-shot'),['gundam','aerial','pharact']));assert(!E.tacticAllowedForSquad(card('dismantle'),['gundam','guncannon','guntank']));
@@ -997,5 +997,19 @@ found('DX01 tactics batch 5: reinforcements join and leave the game, Challenge r
   const gm=s.units.find(x=>x.id==='gm'),dg=s.units.find(x=>x.id==='dx-gundam');gm.zone='board';gm.q=2;gm.r=2;dg.zone='board';dg.q=6;dg.r=2;
   assert.equal(E.challengePairs(s,[dg],'fed',true).length,0);assert.deepEqual(E.challengePairs(s,[dg],'fed',false,4).filter(p=>p.unit.id==='gm').map(p=>p.defender.id),['dx-gundam']);
  }finally{D.map=prev;}
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('Mass Produced copies and mirrored official units get instance ids and keep their abilities',()=>{
+ const a=['gm','gm','rick-dom'],b=['gm','zeong','oggo'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const s=E.setupGame(()=>.5,f);assert.equal(s.units.length,6);assert.equal(new Set(s.units.map(u=>u.id)).size,6);
+ assert.deepEqual(s.units.map(u=>u.id),['gm-fed','gm-fed-2','rick-dom','gm-zeon','zeong','oggo']);
+ assert.deepEqual(s.units.slice(0,2).map(u=>[u.originalId,u.name,u.challenge,u.basicModel]),[['gm','GM #1',true,true],['gm','GM #2',true,true]]);
+ assert.equal(s.units[3].name,'GM');assert.equal(s.units[3].originalId,'gm');
+ // Abilities keyed on the card id still apply to every instance.
+ s.garrisons=[];const [g1,g2,rd]=s.units;const put=(x,q,r)=>{x.zone='board';x.q=q;x.r=r;};put(g1,2,2);put(g2,3,2);put(rd,2,3);
+ assert.deepEqual(E.challengePairs(s,[rd],'fed',true).map(p=>p.unit.id).sort(),['gm-fed','gm-fed-2']);assert(E.hasTrait(g2,'trait-ef'));
+ for(const id of ['gm','ball','zaku-i','rick-dom','oggo','torohachi'])assert(E.massProducedUnit(id),id);assert(!E.massProducedUnit('zeong'));
+ assert(E.mirrorSafeUnit('dx-gundam')&&E.mirrorSafeUnit('aerial')&&!E.mirrorSafeUnit('hero-gundam'));
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

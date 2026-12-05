@@ -906,6 +906,7 @@
   },
   {
     "id": "torohachi",
+    "massProduced": true,
     "traits": ["trait-ef"],
     "team": "unicorn",
     "name": "Torohachi",

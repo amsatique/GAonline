@@ -425,7 +425,7 @@
   }
   // DX01 — Veteran Swing (Signature de Zaku I) : 1 dé sur Critique, Dégâts de collision +1 pendant cette Activation.
   function dxVeteranSwing(attacker,defender,weapon,result,done){
-    if(!result||result.veteranSwingOffered||attacker?.id!=="zaku-i"||!state.hands?.[attacker.team]?.includes("veteran-swing")||!responseCardReady(attacker.team,"veteran-swing")||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
+    if(!result||result.veteranSwingOffered||(attacker?.originalId||attacker?.id)!=="zaku-i"||!state.hands?.[attacker.team]?.includes("veteran-swing")||!responseCardReady(attacker.team,"veteran-swing")||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
     result.veteranSwingOffered=true;
     const order={miss:0,hit:1};
     const die=(result.dice||[]).map((d,i)=>({d,i,result:result.results[i]})).filter(x=>x.result!=="critical").sort((a,b)=>order[a.result]-order[b.result])[0];
@@ -438,7 +438,7 @@
   // PA01 Gundam — Inspiring Presence (RESPONSE) : après le jet d'attaque d'une autre Unité alliée à Portée 2, relance jusqu'à 3 Ratés.
   function dxInspiringPresence(attacker,defender,weapon,result,done){
     if(!result||result.inspiringOffered||result.sharedThreshold||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
-    const leader=state.units.find(u=>u.id==="pa-gundam"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"&&E.distance(u,attacker)<=2&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
+    const leader=state.units.find(u=>(u.originalId||u.id)==="pa-gundam"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"&&E.distance(u,attacker)<=2&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
     const misses=(result.results||[]).map((r,i)=>r==="miss"?i:-1).filter(i=>i>=0).slice(0,3);
     if(!leader||!misses.length){done();return;}
     result.inspiringOffered=true;
@@ -453,7 +453,7 @@
     exChoose(attacker.team,[{name:`Relancer ${misses.length} Raté(s)`}],"RÉACTION D’UNITÉ // INSPIRING PRESENCE",apply,done);
   }
   function dxNewtypeReflexes(attacker,defender,weapon,result,done){
-    if(!result||result.dxReflexesOffered||attacker?.id!=="dx-gundam"||attacker.energy<1||E.responsesBlocked(attacker,result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender],attacker.team)){done();return;}
+    if(!result||result.dxReflexesOffered||(attacker?.originalId||attacker?.id)!=="dx-gundam"||attacker.energy<1||E.responsesBlocked(attacker,result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender],attacker.team)){done();return;}
     result.dxReflexesOffered=true;
     const order={miss:0,hit:1};
     const dice=(result.dice||[]).map((d,i)=>({d,i,result:result.results[i]})).filter(x=>x.result!=="critical").sort((a,b)=>order[a.result]-order[b.result]).slice(0,2);
@@ -599,7 +599,7 @@
     };
     const afterEnergyBoost=()=>{if(state.units.some(u=>(u.originalId||u.id)==="unicorn-gundam"&&u.team===attacker.team&&u.zone==="board"))uniOfferSynchrony(attacker,targets,weapon,afterSynchrony);else afterSynchrony();};
     // PA01 Guntank — Coordinated Payload (RESPONSE, Énergie 1) : Force +2 par autre Unité alliée à Portée 3.
-    const payloadAllies=attacker.id==="pa-guntank"&&attacker.energy>=1&&!weapon.payloadOffered?state.units.filter(ally=>ally.team===attacker.team&&ally!==attacker&&ally.zone==="board"&&E.distance(attacker,ally)<=3&&(E.distance(attacker,ally)<=1||E.hasLineOfSight(state,attacker,ally))).length:0;
+    const payloadAllies=(attacker.originalId||attacker.id)==="pa-guntank"&&attacker.energy>=1&&!weapon.payloadOffered?state.units.filter(ally=>ally.team===attacker.team&&ally!==attacker&&ally.zone==="board"&&E.distance(attacker,ally)<=3&&(E.distance(attacker,ally)<=1||E.hasLineOfSight(state,attacker,ally))).length:0;
     if(payloadAllies>0){
       weapon.payloadOffered=true;
       exChoose(attacker.team,[{name:`Force +${payloadAllies*2} pour cette attaque · Énergie 1`}],"RÉACTION D’UNITÉ // COORDINATED PAYLOAD",()=>{attacker.energy-=1;weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+payloadAllies*2;addLog(`Coordinated Payload : ${attacker.name} gagne Force +${payloadAllies*2}`);renderAll();afterEnergyBoost();},afterEnergyBoost);
@@ -706,7 +706,7 @@
     if(!unit||unit.hp>0){onComplete(false);return false;}
     // DX01 — Last Shooting (Signature du Gundam « Committed to the End ») : avant d'être détruit par un attaquant,
     // Gundam effectue l'attaque de Beam Rifle de la carte contre lui.
-    const lastShooting=!unit.lastShootingPending&&unit.id==="dx-gundam"&&unit.zone==="board"&&attackSource?.weapons&&attackSource.zone==="board"&&attackSource.team!==unit.team&&!uniCombatBlocked(unit.team)&&!E.responsesBlocked(attackSource,[unit],unit.team)&&state.hands?.[unit.team]?.includes("last-shooting")&&responseCardReady(unit.team,"last-shooting")?getTactic("last-shooting",unit.team):null;
+    const lastShooting=!unit.lastShootingPending&&(unit.originalId||unit.id)==="dx-gundam"&&unit.zone==="board"&&attackSource?.weapons&&attackSource.zone==="board"&&attackSource.team!==unit.team&&!uniCombatBlocked(unit.team)&&!E.responsesBlocked(attackSource,[unit],unit.team)&&state.hands?.[unit.team]?.includes("last-shooting")&&responseCardReady(unit.team,"last-shooting")?getTactic("last-shooting",unit.team):null;
     if(lastShooting&&E.legalWeaponTargets(state,unit,lastShooting.weapon).some(t=>t.id===attackSource.id)){
       const finishDefeat=()=>{unit.lastShootingPending=false;const defeated=unit.hp<=0?E.defeatUnit(state,unit,byTeam):false;renderAll();onComplete(defeated);};
       openResponse([lastShooting],played=>{
@@ -3233,7 +3233,7 @@
       nextCharge();return;
     }
     // DX01 Guncannon — Reactive Fire (RESPONSE) : 2 Dégâts à un ennemi qui termine son déplacement adjacent.
-    const reactors=reactiveResolved||unit.entityType||!unit.weapons?[]:state.units.filter(g=>g.id==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&E.distance(g,unit)===1&&!uniCombatBlocked(g.team));
+    const reactors=reactiveResolved||unit.entityType||!unit.weapons?[]:state.units.filter(g=>(g.originalId||g.id)==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&E.distance(g,unit)===1&&!uniCombatBlocked(g.team));
     if(reactors.length){
       clearAdvanceUndo(unit);
       const nextReactor=()=>{
@@ -3249,7 +3249,7 @@
       nextReactor();return;
     }
     // DX01 — Cowardly Reflex (Signature du Guncannon « Bastion of Fire ») : après un déplacement ennemi à Portée 3, Guncannon se déplace de 3 cases.
-    const coward=reflexResolved||unit.entityType||!unit.weapons?null:state.units.find(g=>g.id==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&!isAiTeam(g.team)&&state.hands?.[g.team]?.includes("cowardly-reflex")&&responseCardReady(g.team,"cowardly-reflex")&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit))&&E.reachable(state,g,3).size>0);
+    const coward=reflexResolved||unit.entityType||!unit.weapons?null:state.units.find(g=>(g.originalId||g.id)==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&!isAiTeam(g.team)&&state.hands?.[g.team]?.includes("cowardly-reflex")&&responseCardReady(g.team,"cowardly-reflex")&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit))&&E.reachable(state,g,3).size>0);
     if(coward){
       clearAdvanceUndo(unit);
       const resume=()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,true,ambushResolved);
@@ -3267,7 +3267,7 @@
       const near=g=>g.team===foeTeam&&g.zone==="board"&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit));
       if(!uniCombatBlocked(foeTeam)&&!state.activation.tacticUsed[foeTeam]){
         if(state.hands?.[foeTeam]?.includes("protective-shot")&&responseCardReady(foeTeam,"protective-shot")){
-          const gundam=state.units.find(g=>g.id==="pa-gundam"&&near(g)),rifle=gundam?.weapons.find(w=>w.id==="pa-gundam-beam-rifle");
+          const gundam=state.units.find(g=>(g.originalId||g.id)==="pa-gundam"&&near(g)),rifle=gundam?.weapons.find(w=>w.id==="pa-gundam-beam-rifle");
           if(gundam&&rifle&&E.legalWeaponTargets(state,gundam,rifle).some(t=>t.id===unit.id))ambushes.push({card:getTactic("protective-shot",foeTeam),options:[{unit:gundam,weapon:rifle}],cost:()=>1});
         }
         if(state.hands?.[foeTeam]?.includes("zaku-ambush-tactics")&&responseCardReady(foeTeam,"zaku-ambush-tactics")){
@@ -3782,7 +3782,7 @@
       onComplete();return;
     }
     // PA01 Gundam — Toss Away (RESPONSE, Énergie 1) : après son jet d'attaque, pousse la cible de 2 cases.
-    if(attacker?.id==="pa-gundam"&&attacker.energy>=1&&!weapon.tossAwayOffered&&defender&&(defender.zone==="board"||state.garrisons.some(g=>g.id===defender.id))&&!E.responsesBlocked(attacker,[defender],attacker.team)){
+    if((attacker?.originalId||attacker?.id)==="pa-gundam"&&attacker.energy>=1&&!weapon.tossAwayOffered&&defender&&(defender.zone==="board"||state.garrisons.some(g=>g.id===defender.id))&&!E.responsesBlocked(attacker,[defender],attacker.team)){
       weapon.tossAwayOffered=true;
       const again=()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);
       exChoose(attacker.team,[{name:`Pousser ${defender.name||"la Garnison"} de 2 cases · Énergie 1`}],"RÉACTION D’UNITÉ // TOSS AWAY",()=>{attacker.energy-=1;addLog(`Toss Away : ${attacker.name} pousse ${defender.name||"la Garnison"} de 2 cases`);beginPushDirection(attacker,defender,2,again,"Toss Away");},again,x=>x.name,()=>0);
@@ -4344,15 +4344,15 @@
   function dxPaintPackPostCombat(attacker,defender,onComplete=()=>{}) {
     const targets=(attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender]).filter(Boolean);
     if(!attacker||attacker.zone!=="board"||E.responsesBlocked(attacker,targets,attacker.team)){onComplete();return;}
-    if(attacker.id==="pa-guntank"&&(attacker.attackDamagedIds||[]).length>=2&&state.tacticDecks[attacker.team].length){
+    if((attacker.originalId||attacker.id)==="pa-guntank"&&(attacker.attackDamagedIds||[]).length>=2&&state.tacticDecks[attacker.team].length){
       state.hands[attacker.team].push(state.tacticDecks[attacker.team].shift());addLog("Crowd Control : 2 ennemis ou plus touchés — Pioche 1");attacker.attackDamagedIds=[];renderAll();
     }
     const stunned=targets.filter(t=>t.weapons&&!t.entityType&&t.zone==="board");
-    if(attacker.id!=="pa-guncannon"||attacker.energy<1||!stunned.length){onComplete();return;}
+    if((attacker.originalId||attacker.id)!=="pa-guncannon"||attacker.energy<1||!stunned.length){onComplete();return;}
     exChoose(attacker.team,[{name:`${stunned.map(t=>t.name).join(", ")} : Chronologie +1 · Énergie 1`}],"RÉACTION D’UNITÉ // STUNNING SHOT",()=>{attacker.energy-=1;stunned.forEach(t=>E.advanceUnitTimeline(state,t,1));addLog(`Stunning Shot : ${stunned.map(t=>t.name).join(", ")} recule(nt) de 1 sur la Chronologie`);renderAll();onComplete();},onComplete);
   }
   function dxCowardlyShot(attacker,defender,onComplete=()=>{}) {
-    if(attacker?.id!=="dx-guncannon"||attacker.zone!=="board"||attacker.energy<1||!defender?.weapons||defender.entityType||defender.zone!=="board"||defender.statuses?.slow||E.responsesBlocked(attacker,[defender],attacker.team)){onComplete();return;}
+    if((attacker?.originalId||attacker?.id)!=="dx-guncannon"||attacker.zone!=="board"||attacker.energy<1||!defender?.weapons||defender.entityType||defender.zone!=="board"||defender.statuses?.slow||E.responsesBlocked(attacker,[defender],attacker.team)){onComplete();return;}
     exChoose(attacker.team,[{name:`${defender.name} subit Ralenti · Énergie 1`}],"RÉACTION D’UNITÉ // COWARDLY SHOT",()=>{attacker.energy-=1;applyDebuff(defender,"slow");addLog(`Cowardly Shot : ${defender.name} subit Ralenti`);renderAll();onComplete();},onComplete);
   }
   // DX01 Oggo — Artillery Support (RESPONSE) : après les Dégâts de combat, 1 Dégât à chaque ennemi à Portée 3 attaqué par un autre allié.
@@ -4370,7 +4370,7 @@
     const targets=attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender];
     const team=defender?.team;
     if(!attacker||!team||attacker.team===team||attacker.zone!=="board"||!attacker.weapons||E.responsesBlocked(attacker,targets,team)){onComplete();return;}
-    const doms=state.units.filter(u=>u.id==="rick-dom"&&u.team===team&&u.zone==="board"&&u.energy>=1&&!state.activation.triStarUsed?.[u.id]&&targets.some(t=>t&&t!==u)&&E.distance(u,attacker)<=4&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
+    const doms=state.units.filter(u=>(u.originalId||u.id)==="rick-dom"&&u.team===team&&u.zone==="board"&&u.energy>=1&&!state.activation.triStarUsed?.[u.id]&&targets.some(t=>t&&t!==u)&&E.distance(u,attacker)<=4&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
     if(!doms.length){onComplete();return;}
     exChoose(team,doms,"RÉACTION D’UNITÉ // TRI-STAR ASSAULT",dom=>{
       dom.energy-=1;(state.activation.triStarUsed??={})[dom.id]=true;
@@ -4954,20 +4954,20 @@
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
     if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
     if(["white-base-support","guerrilla-tactics"].includes(card.id)&&!state.garrisons.some(g=>g.team===unit.team&&dxGarrisonMoves(g).length))return "Aucune Garnison alliée ne peut se déplacer";
-    if(card.id==="three-pronged-assault"&&unit.id!=="rick-dom")return "Utilisable uniquement quand Rick Dom est actif";
+    if(card.id==="three-pronged-assault"&&(unit.originalId||unit.id)!=="rick-dom")return "Utilisable uniquement quand Rick Dom est actif";
     if(card.id==="three-man-team"&&!dxThreeManOptions(unit.team).length)return "Aucun Gundam, Guncannon ou Guntank allié ne peut attaquer avec une arme de Chronologie 2";
     if(card.id==="minefield-cascade"){
-      if(unit.id!=="zaku-minelayer")return "Utilisable uniquement quand Zaku Minelayer est actif";
+      if((unit.originalId||unit.id)!=="zaku-minelayer")return "Utilisable uniquement quand Zaku Minelayer est actif";
       if(!(state.fusionCharges||[]).some(c=>c.kind==="mine"&&c.team===unit.team))return "Aucune Space Mine alliée sur le plateau";
     }
     if(card.id==="all-in"){
-      if(unit.id!=="pa-guncannon")return "Utilisable uniquement quand Guncannon « In Position » est actif";
+      if((unit.originalId||unit.id)!=="pa-guncannon")return "Utilisable uniquement quand Guncannon « In Position » est actif";
       const cannon=unit.weapons.find(w=>w.id==="pa-guncannon-240mm");
       if(!cannon||!E.legalWeaponTargets(state,unit,cannon).length)return "Aucune cible pour 240mm Low-Recoil Cannon";
     }
-    if(card.id==="bulwark-siege"&&unit.id!=="pa-guntank")return "Utilisable uniquement quand Guntank « Battlefield Bombarder » est actif";
+    if(card.id==="bulwark-siege"&&(unit.originalId||unit.id)!=="pa-guntank")return "Utilisable uniquement quand Guntank « Battlefield Bombarder » est actif";
     if(card.id==="dig-in"){
-      if(unit.id!=="dx-guntank")return "Utilisable uniquement quand Guntank « Long-Range Support » est actif";
+      if((unit.originalId||unit.id)!=="dx-guntank")return "Utilisable uniquement quand Guntank « Long-Range Support » est actif";
       if(E.supplyScenario(state)||!state.objectives.some(o=>E.distance(unit,o)<=1&&o.owner!==unit.team))return "Aucun Objectif à capturer sur cette case ou à côté";
     }
     if(card.id==="dominion-of-zeong"&&!E.allEnemies(state,unit).some(t=>dxInRange(unit,t,3)))return "Aucun ennemi à Portée 3";
@@ -5651,7 +5651,7 @@
     const takePrimary=()=>aiWaitForSettled(unit,()=>aiTakePrimary(unit));
     // L'IA pose ses Fusion Charges (Gravedigger) avant son Action principale.
     const primary=()=>{
-      if(unit.zone==="board"&&unit.id==="zaku-minelayer"&&unit.spaceMines>0&&canUseCommandAbility(unit,unit.command)&&E.fusionChargeDestinations(state,unit,"mine").length&&E.livingEnemies(state,unit).some(foe=>E.distance(unit,foe)<=6)){
+      if(unit.zone==="board"&&(unit.originalId||unit.id)==="zaku-minelayer"&&unit.spaceMines>0&&canUseCommandAbility(unit,unit.command)&&E.fusionChargeDestinations(state,unit,"mine").length&&E.livingEnemies(state,unit).some(foe=>E.distance(unit,foe)<=6)){
         addLog("IA · utilise la capacité de Commandement Mine Cluster");useUnitAbility(unit,1);aiWaitForSettled(unit,takePrimary);return;
       }
       if(unit.zone==="board"&&unit.fusionCharges>0&&!state.activation.fusionUsed&&E.fusionChargeDestinations(state,unit).length){
@@ -5750,22 +5750,37 @@
     const groups=(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
     const who=forAi?"de l’IA":side==="fed"?"du Joueur 1":"du Joueur 2";
     const requirementLabel=card=>{const req=E.tacticRequirement(card);return req.type==="signature"?"Signature":req.type==="trait"?`Trait · ${factionLabel(req.team)}`:"Libre";};
+    // Paquet : 9 cartes exactement, à choisir parmi toutes les cartes autorisées pour cette équipe (livret p.39-40).
     const showDeck=deck=>{
-      const rows=deck.map(id=>{const card=getTactic(id);return `<li><b>${esc(card.name)}</b><small>${({COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"})[card.timing]||card.timing} · ${esc(requirementLabel(card))}</small></li>`;}).join("");
-      const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Paquet de 9 cartes construit selon les règles officielles : les cartes Signature de vos Unités, complétées par des cartes de leurs traits et des cartes sans condition.</p><ol class="squad-deck">${rows}</ol><div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm>Confirmer</button></div>`,"Paquet Tactique");
+      const chosen=new Set(deck),timingLabel={COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"};
+      const legal=D.tactics.filter(card=>E.tacticAllowedForSquad(card,picked));
+      const groups=[["signature","Signatures de vos Unités"],["trait","Cartes à trait"],["none","Sans condition"]];
+      const body=groups.map(([type,title])=>{
+        const cards=legal.filter(card=>E.tacticRequirement(card).type===type);if(!cards.length)return "";
+        return `<h3>${title}</h3><div class="deck-grid">${cards.map(card=>`<button type="button" class="deck-card ${chosen.has(card.id)?"selected":""}" data-deck-card="${card.id}" aria-pressed="${chosen.has(card.id)}" title="${esc(card.text)}"><b>${esc(card.name)}</b><small>${timingLabel[card.timing]||card.timing}${type==="trait"?` · ${esc(requirementLabel(card).replace("Trait · ",""))}`:""}</small><em>${esc(card.text)}</em></button>`).join("")}</div>`;
+      }).join("");
+      const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Choisissez exactement 9 cartes. Un paquet légal est déjà proposé : cliquez sur une carte pour la retirer ou l’ajouter.</p><div class="squad-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm ${chosen.size===9?"":"disabled"}>Confirmer (${chosen.size}/9)</button></div>`,"Paquet Tactique");
+      overlay.querySelector(".extras-card").classList.add("squad-card");
+      overlay.querySelectorAll("[data-deck-card]").forEach(button=>button.addEventListener("click",()=>{
+        const id=button.dataset.deckCard;if(chosen.has(id))chosen.delete(id);else chosen.add(id);
+        const scroll=overlay.querySelector(".squad-scroll")?.scrollTop||0;showDeck([...chosen]);const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;
+      }));
       overlay.querySelector("[data-squad-back]").addEventListener("click",showUnits);
       overlay.querySelector("[data-squad-redraw]").addEventListener("click",()=>showDeck(E.buildCustomDeck(picked)));
-      overlay.querySelector("[data-squad-confirm]").addEventListener("click",()=>{const faction=E.registerCustomSquad(side,picked,deck);closeExtras();onDone(faction);});
+      overlay.querySelector("[data-squad-confirm]").addEventListener("click",()=>{if(chosen.size!==9)return;const faction=E.registerCustomSquad(side,picked,[...chosen]);closeExtras();onDone(faction);});
     };
     const showUnits=()=>{
       const body=groups.map(group=>`<h3>${esc(factionLabel(group.team))}</h3><div class="squad-grid">${group.units.map(unit=>{
-        const blocked=taken.includes(unit.id),on=picked.includes(unit.id);
-        return `<button type="button" class="squad-unit ${on?"selected":""}" data-squad-unit="${unit.id}" ${blocked?"disabled":""} aria-pressed="${on}"><img src="${assetPath(unit.icon)}" alt=""><span><b>${esc(unit.name)}</b><small>${blocked?"Déjà dans l’équipe adverse":`HP ${unit.hp} · PV ${unit.vp} · TL ${unit.tl}`}</small></span></button>`;}).join("")}</div>`).join("");
-      const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // UNITÉS ${who.toUpperCase()}</span><h2>Choisissez ${size} Unités</h2><p class="squad-hint">N’importe quelles Unités, sans doublon. Les cartes Tactique disponibles dépendront de votre équipe.</p><div class="squad-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-squad-random>Aléatoire</button><button class="primary-btn" data-squad-next ${picked.length===size?"":"disabled"}>Valider (${picked.length}/${size})</button></div>`,"Composition de l’équipe");
+        const blocked=taken.includes(unit.id),count=picked.filter(id=>id===unit.id).length,on=count>0;
+        return `<button type="button" class="squad-unit ${on?"selected":""}" data-squad-unit="${unit.id}" ${blocked?"disabled":""} aria-pressed="${on}"><img src="${assetPath(unit.icon)}" alt=""><span><b>${esc(unit.name)}${count>1?` ×${count}`:""}</b><small>${blocked?"Déjà dans l’équipe adverse":`HP ${unit.hp} · PV ${unit.vp} · TL ${unit.tl}${unit.massProduced?" · Mass Produced":""}`}</small></span></button>`;}).join("")}</div>`).join("");
+      const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // UNITÉS ${who.toUpperCase()}</span><h2>Choisissez ${size} Unités</h2><p class="squad-hint">N’importe quelles Unités, sans doublon — sauf les Unités <b>Mass Produced</b>, que vous pouvez prendre en plusieurs exemplaires en cliquant plusieurs fois dessus. Les cartes Tactique disponibles dépendront de votre équipe.</p><div class="squad-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-squad-random>Aléatoire</button><button class="primary-btn" data-squad-next ${picked.length===size?"":"disabled"}>Valider (${picked.length}/${size})</button></div>`,"Composition de l’équipe");
       overlay.querySelector(".extras-card").classList.add("squad-card");
       overlay.querySelectorAll("[data-squad-unit]").forEach(button=>button.addEventListener("click",()=>{
         const id=button.dataset.squadUnit,index=picked.indexOf(id);
-        if(index>=0)picked.splice(index,1);else if(picked.length<size)picked.push(id);
+        // Mass Produced : chaque clic ajoute un exemplaire tant qu'il reste de la place ; sinon, on retire tous les exemplaires.
+        if(index>=0&&E.massProducedUnit(id)&&picked.length<size)picked.push(id);
+        else if(index>=0){for(let i=picked.length-1;i>=0;i--)if(picked[i]===id)picked.splice(i,1);}
+        else if(picked.length<size)picked.push(id);
         const scroll=overlay.querySelector(".squad-scroll")?.scrollTop||0;showUnits();const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;
       }));
       overlay.querySelector("[data-squad-random]").addEventListener("click",()=>{

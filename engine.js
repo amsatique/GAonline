@@ -484,9 +484,17 @@
     // Une équipe libre ("custom-…") prend ses Unités dans DATA.customSquads ; sinon, le trio de la faction.
     const squadFor=side=>{const pick=DATA.customSquads?.[matchFactions[side]];return pick?pick.map(id=>DATA.units.find(unit=>unit.id===id)).filter(Boolean):DATA.units.filter(unit=>unit.team===matchFactions[side]);};
     const squads={fed:squadFor("fed"),zeon:squadFor("zeon")};
+    // Une Unité présente dans les deux camps, ou en plusieurs exemplaires (Mass Produced), reçoit un identifiant
+    // d'instance : `<id>-<camp>` puis `-2`, `-3`… ; `originalId` garde l'identifiant de la carte.
     const mirrored=new Set(squads.fed.filter(unit=>squads.zeon.some(other=>other.id===unit.id)).map(unit=>unit.id));
-    const units = ["fed","zeon"].flatMap(side=>squads[side]
-      .map(unit=>({...unit,originalTeam:unit.team,team:side, ...(mirrored.has(unit.id)&&["witch","unicorn"].includes(unit.team)?{id:`${unit.id}-${side}`,originalId:unit.id}:{})})))
+    const units = ["fed","zeon"].flatMap(side=>{
+      const seen={},copies={};for(const unit of squads[side])copies[unit.id]=(copies[unit.id]||0)+1;
+      return squads[side].map(unit=>{
+        const k=(seen[unit.id]=(seen[unit.id]||0)+1);
+        const instanced=(mirrored.has(unit.id)||copies[unit.id]>1)&&mirrorSafeUnit(unit.id);
+        return {...unit,originalTeam:unit.team,team:side,...(instanced?{id:`${unit.id}-${side}${k>1?`-${k}`:""}`,originalId:unit.id,...(copies[unit.id]>1?{name:`${unit.name} #${k}`}:{})}:{})};
+      });
+    })
       .map((unit, index) => ({
       ...unit,
       maxHp: unit.hp,
@@ -549,7 +557,9 @@
   // --- Équipe libre : règles officielles de composition (livret p.39-40) ---
   // Unités dont le même exemplaire ne peut pas être joué par les deux camps (le code les identifie par leur id).
   function hasTrait(unit,trait){const base=DATA.units.find(u=>u.id===(unit?.originalId||unit?.id));return !!(unit?.traits||base?.traits||[]).includes(trait);}
-  function mirrorSafeUnit(id){const unit=DATA.units.find(u=>u.id===id);return !!unit&&["witch","unicorn"].includes(unit.team);}
+  // Unités dont le code ne dépend pas de l'identifiant exact : elles peuvent exister en plusieurs instances.
+  function mirrorSafeUnit(id){const unit=DATA.units.find(u=>u.id===id);return !!unit&&["witch","unicorn","dx01-fed","dx01-zeon","pa01-fed"].includes(unit.team);}
+  function massProducedUnit(id){return !!DATA.units.find(u=>u.id===id)?.massProduced;}
   function tacticRequirement(card){
     const signature=DATA.tacticSignatures?.[card.id];
     if(signature)return {type:"signature",unit:signature};
@@ -567,7 +577,8 @@
   }
   function validateSquad(unitIds,size=3){
     if(!Array.isArray(unitIds)||unitIds.length!==size)return `Choisissez ${size} Unités`;
-    if(new Set(unitIds).size!==unitIds.length)return "Une même Unité ne peut figurer qu’une fois";
+    // Livret p.39 : pas de doublon, sauf pour les Unités Mass Produced.
+    if(unitIds.some((id,i)=>unitIds.indexOf(id)!==i&&!massProducedUnit(id)))return "Une même Unité ne peut figurer qu’une fois";
     if(unitIds.some(id=>!DATA.units.some(u=>u.id===id)))return "Unité inconnue";
     return "";
   }
@@ -1016,7 +1027,7 @@
     unit.hasDeployed = true;
     if(unit.id==="mazinger-z")unit.upgrades.shield=(unit.upgrades.shield||0)+1;
     // DX01 Guntank « Fueled » : +1 Énergie après chaque déploiement.
-    if(unit.id==="dx-guntank"){unit.energy+=1;state.log.unshift(`Fueled : ${unit.name} gagne 1 Énergie`);}
+    if((unit.originalId||unit.id)==="dx-guntank"){unit.energy+=1;state.log.unshift(`Fueled : ${unit.name} gagne 1 Énergie`);}
     return true;
   }
 
@@ -1026,7 +1037,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
+  const api = { massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
