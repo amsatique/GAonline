@@ -573,7 +573,7 @@ found('All 86 unit, tactic and RWS card paths and their unit/RWS icons resolve a
 found('Every supported ordered team matchup initializes on both maps with valid decks, unique unit ids and side-owned RWS',()=>{
  const original=D.map;let count=0;
  try{for(const map of Object.values(D.maps)){D.map=map;for(const fed of Object.keys(D.teams))for(const zeon of Object.keys(D.teams)){
-  if(fed===zeon&&!['witch','unicorn'].includes(fed))continue;
+  if(fed===zeon&&!['witch','unicorn'].includes(fed))continue;if(D.teams[fed].custom||D.teams[zeon].custom)continue;
   const s=E.setupGame(st01Rng(++count),{fed,zeon});assert.equal(s.units.length,6);assert.equal(new Set(s.units.map(u=>u.id)).size,6);
   for(const side of ['fed','zeon']){const faction=s.factions[side],deck=st01FullDeck(s,side);assert.equal(deck.length,E.tacticDeckSize(faction));assert.equal(new Set(deck).size,deck.length);assert(deck.every(id=>E.tacticCardIds(faction).includes(id)));assert.equal(s.hands[side].length,3);assert.equal(s.units.filter(u=>u.team===side).length,3);}
   for(const rws of s.rws)assert(s.units.some(u=>u.id===rws.ownerId&&u.team===rws.team));
@@ -785,4 +785,26 @@ found('Operation Gravedigger: official counts, central symmetry, Minovsky accura
   a.q=4;a.r=2;assert.equal(E.fusionDetonations(s,a).length,0,'own charges never detonate on allies');
   E.removeFusionCharge(s,charge);assert.equal(s.fusionCharges.length,0);
  }finally{D.map=previous;}
+});
+found('Free squads: official squad/deck building rules, legal 9-card decks, mixed squads initialise and mirror-safe ids',()=>{
+ assert.equal(E.validateSquad(['gundam','gundam','guncannon']),'Une même Unité ne peut figurer qu’une fois');assert.equal(E.validateSquad(['gundam','aerial','gundam-epyon']),'');assert(E.validateSquad(['gundam']));
+ const card=id=>D.tactics.find(c=>c.id===id);
+ assert.deepEqual(E.tacticRequirement(card('epic-shot')),{type:'signature',unit:'hero-gundam'});assert.equal(E.tacticRequirement(card('quick-block')).type,'none');assert.deepEqual(E.tacticRequirement(card('dismantle')),{type:'trait',team:'witch'});
+ assert(E.tacticAllowedForSquad(card('crimson-execution'),['red-comet-zaku','gundam','aerial']));assert(!E.tacticAllowedForSquad(card('epic-shot'),['gundam','aerial','pharact']));assert(!E.tacticAllowedForSquad(card('dismantle'),['gundam','guncannon','guntank']));
+ const ids=D.units.map(u=>u.id);let n=0;const rng=()=>{n=(n*9301+49297)%233280;return n/233280;};
+ for(let i=0;i<60;i++){
+  const pool=ids.slice(),a=[],b=[];while(a.length<3)a.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);while(b.length<3)b.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
+  const decks=[E.buildCustomDeck(a,rng),E.buildCustomDeck(b,rng)];
+  for(const [squad,deck] of [[a,decks[0]],[b,decks[1]]]){assert.equal(deck.length,9);assert.equal(new Set(deck).size,9);for(const id of deck)assert(E.tacticAllowedForSquad(card(id),squad),`${id} illegal for ${squad}`);
+   // every Signature card of the squad makes the cut
+   for(const c of D.tactics)if(E.tacticRequirement(c).type==='signature'&&E.tacticAllowedForSquad(c,squad))assert(deck.includes(c.id),`${c.id} missing for ${squad}`);}
+  const factions={fed:E.registerCustomSquad('fed',a,decks[0]),zeon:E.registerCustomSquad('zeon',b,decks[1])};
+  const s=E.setupGame(rng,factions);assert.equal(s.units.length,6);assert.equal(new Set(s.units.map(u=>u.id)).size,6);assert.deepEqual(s.units.filter(u=>u.team==='fed').map(u=>u.originalId||u.id),a);
+  for(const side of ['fed','zeon']){assert.equal(s.hands[side].length,3);assert.equal(E.tacticDeckSize(factions[side]),9);assert(s.hands[side].every(id=>decks[side==='fed'?0:1].includes(id)));}
+  for(const rws of s.rws)assert(s.units.some(u=>u.id===rws.ownerId&&u.team===rws.team));
+ }
+ // Mirror: the same EX unit on both sides gets side-suffixed ids.
+ const f={fed:E.registerCustomSquad('fed',['aerial','gundam','gundam-epyon'],E.buildCustomDeck(['aerial','gundam','gundam-epyon'],rng)),zeon:E.registerCustomSquad('zeon',['aerial','guncannon','gundam-vidar'],E.buildCustomDeck(['aerial','guncannon','gundam-vidar'],rng))};
+ const m=E.setupGame(rng,f);assert(m.units.some(u=>u.id==='aerial-fed'&&u.originalId==='aerial'));assert(m.units.some(u=>u.id==='aerial-zeon'));assert.equal(m.rws.length,2);
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

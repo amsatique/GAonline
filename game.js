@@ -902,7 +902,9 @@
       factionSelect.classList.toggle("opponent-step",step===2);
       const showAiMode=nextMode==="ai"&&step===2;
       if(aiModeSelect)aiModeSelect.hidden=!showAiMode;
-      factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction===firstFaction&&!["witch","unicorn"].includes(firstFaction);});
+      // Deux camps ne peuvent pas aligner la même Unité, sauf celles qui gèrent le miroir (EX-01 / EX-02).
+      const firstIds=step===2&&firstFaction?squadUnitIds(firstFaction):[];
+      factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction!=="custom"&&squadUnitIds(button.dataset.faction).some(id=>firstIds.includes(id)&&!E.mirrorSafeUnit(id));});
       selectEyebrow.textContent=nextMode==="ai"?(step===1?"1 JOUEUR // VOTRE ÉQUIPE":"1 JOUEUR // ADVERSAIRE IA"):(step===1?"2 JOUEURS // JOUEUR 1":"2 JOUEURS // JOUEUR 2");
       selectTitle.textContent=step===1?"Choisissez votre équipe":nextMode==="ai"?"Choisissez l’équipe adverse":"Joueur 2 : choisissez votre équipe";
       selectDescription.textContent=nextMode==="ai"&&step===2?"L’IA joue l’équipe choisie en se fondant uniquement sur les informations publiques":nextMode==="ai"?"Vous choisirez ensuite l’équipe à affronter":"Chaque joueur choisit son équipe (EX-01 et EX-02 peuvent s’affronter en match miroir)";
@@ -961,9 +963,16 @@
     });
     factionButtons.forEach(button=>button.addEventListener("click",()=>{
       SFX.menuConfirm();
-      const faction=button.dataset.faction;
-      if(!firstFaction){firstFaction=faction;showFactionStep(selectingMode,2);return;}
-      showScenarioStep(selectingMode,{fed:firstFaction,zeon:faction});
+      const proceed=faction=>{
+        if(!firstFaction){firstFaction=faction;showFactionStep(selectingMode,2);return;}
+        showScenarioStep(selectingMode,{fed:firstFaction,zeon:faction});
+      };
+      if(button.dataset.faction==="custom"){
+        const side=firstFaction?"zeon":"fed";
+        const taken=firstFaction?squadUnitIds(firstFaction).filter(id=>!E.mirrorSafeUnit(id)):[];
+        openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed);return;
+      }
+      proceed(button.dataset.faction);
     }));
     scenarioButtons.forEach(button=>button.addEventListener("click",()=>{
       if(!pendingFactions)return;
@@ -5018,6 +5027,43 @@
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
     overlay.querySelector("[data-guide-rules]")?.addEventListener("click",()=>{closeExtras();showRules();});
     overlay.querySelector(index>0||last?".primary-btn":"[data-guide-go]")?.focus();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Équipe libre : composition du trio et du paquet Tactique (livret p.39-40).
+  // ---------------------------------------------------------------------------
+  function squadUnitIds(faction){return D.customSquads?.[faction]||D.units.filter(unit=>unit.team===faction).map(unit=>unit.id);}
+  function openSquadBuilder(side,taken,forAi,onDone,size=3){
+    const picked=[];
+    const groups=D.factionOrder.map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
+    const who=forAi?"de l’IA":side==="fed"?"du Joueur 1":"du Joueur 2";
+    const requirementLabel=card=>{const req=E.tacticRequirement(card);return req.type==="signature"?"Signature":req.type==="trait"?`Trait · ${factionLabel(req.team)}`:"Libre";};
+    const showDeck=deck=>{
+      const rows=deck.map(id=>{const card=getTactic(id);return `<li><b>${esc(card.name)}</b><small>${({COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"})[card.timing]||card.timing} · ${esc(requirementLabel(card))}</small></li>`;}).join("");
+      const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Paquet de 9 cartes construit selon les règles officielles : les cartes Signature de vos Unités, complétées par des cartes de leurs traits et des cartes sans condition.</p><ol class="squad-deck">${rows}</ol><div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm>Confirmer</button></div>`,"Paquet Tactique");
+      overlay.querySelector("[data-squad-back]").addEventListener("click",showUnits);
+      overlay.querySelector("[data-squad-redraw]").addEventListener("click",()=>showDeck(E.buildCustomDeck(picked)));
+      overlay.querySelector("[data-squad-confirm]").addEventListener("click",()=>{const faction=E.registerCustomSquad(side,picked,deck);closeExtras();onDone(faction);});
+    };
+    const showUnits=()=>{
+      const body=groups.map(group=>`<h3>${esc(factionLabel(group.team))}</h3><div class="squad-grid">${group.units.map(unit=>{
+        const blocked=taken.includes(unit.id),on=picked.includes(unit.id);
+        return `<button type="button" class="squad-unit ${on?"selected":""}" data-squad-unit="${unit.id}" ${blocked?"disabled":""} aria-pressed="${on}"><img src="${assetPath(unit.icon)}" alt=""><span><b>${esc(unit.name)}</b><small>${blocked?"Déjà dans l’équipe adverse":`HP ${unit.hp} · PV ${unit.vp} · TL ${unit.tl}`}</small></span></button>`;}).join("")}</div>`).join("");
+      const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // UNITÉS ${who.toUpperCase()}</span><h2>Choisissez ${size} Unités</h2><p class="squad-hint">N’importe quelles Unités, sans doublon. Les cartes Tactique disponibles dépendront de votre équipe.</p><div class="squad-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-squad-random>Aléatoire</button><button class="primary-btn" data-squad-next ${picked.length===size?"":"disabled"}>Valider (${picked.length}/${size})</button></div>`,"Composition de l’équipe");
+      overlay.querySelector(".extras-card").classList.add("squad-card");
+      overlay.querySelectorAll("[data-squad-unit]").forEach(button=>button.addEventListener("click",()=>{
+        const id=button.dataset.squadUnit,index=picked.indexOf(id);
+        if(index>=0)picked.splice(index,1);else if(picked.length<size)picked.push(id);
+        const scroll=overlay.querySelector(".squad-scroll")?.scrollTop||0;showUnits();const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;
+      }));
+      overlay.querySelector("[data-squad-random]").addEventListener("click",()=>{
+        const pool=D.units.map(unit=>unit.id).filter(id=>!taken.includes(id));picked.length=0;
+        while(picked.length<size&&pool.length)picked.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+        showUnits();
+      });
+      overlay.querySelector("[data-squad-next]").addEventListener("click",()=>{if(!E.validateSquad(picked,size))showDeck(E.buildCustomDeck(picked));});
+    };
+    showUnits();
   }
 
   function recordMatchResult(){

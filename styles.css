@@ -2950,3 +2950,21 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .fusion-charge path { fill:#1b1420; stroke-width:2; }
 .fusion-charge.fed path { stroke:var(--fed); } .fusion-charge.zeon path { stroke:var(--zeon); }
 .fusion-charge.fed circle { fill:var(--fed); } .fusion-charge.zeon circle { fill:var(--zeon); }
+
+/* Équipe libre : composition du trio et du paquet */
+.faction-option.custom .faction-option-copy span { color:#ffd98a; }
+.extras-card.squad-card { width:min(760px,100%); }
+.squad-hint { color:var(--muted); margin:0 0 10px; font-size:.9rem; line-height:1.45; }
+.squad-scroll { max-height:min(56dvh,560px); overflow-y:auto; padding-right:4px; }
+.squad-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
+.squad-unit { display:flex; align-items:center; gap:10px; padding:7px 9px; text-align:left; cursor:pointer; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:4px; color:var(--ink); }
+.squad-unit img { width:38px; height:38px; border-radius:50%; object-fit:cover; background:#0a1420; flex:none; }
+.squad-unit b { display:block; font-size:.86rem; font-weight:700; }
+.squad-unit small { color:var(--muted); font-size:.74rem; }
+.squad-unit:hover:not(:disabled), .squad-unit:focus-visible { border-color:var(--cyan); outline:none; }
+.squad-unit.selected { border-color:var(--gold); background:rgba(247,200,80,.12); box-shadow:inset 0 0 0 1px var(--gold); }
+.squad-unit:disabled { opacity:.4; cursor:not-allowed; }
+.squad-deck { margin:0; padding-left:22px; display:grid; gap:5px; }
+.squad-deck li { line-height:1.3; }
+.squad-deck small { display:block; color:var(--muted); font-size:.76rem; }
+.primary-btn:disabled { opacity:.45; cursor:not-allowed; }

@@ -31,6 +31,10 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 
 Un scénario est une entrée de `maps` dans `data.js` (coordonnées des jetons, niveaux, eau, `impassable`), plus un bouton dans `index.html` et un aperçu dans `assets/scenarios/`. Les fiches officielles servant de référence se rangent dans `docs/` (ignoré par git).
 
+## Équipe libre
+
+Le choix d'équipe propose « Composer son équipe » : 3 Unités au choix parmi toutes les boîtes, selon les règles officielles (livret p. 39-40). Le paquet de 9 cartes est construit automatiquement : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité de l'équipe d'origine de la carte, les autres sont libres. Limite actuelle : les deux camps ne peuvent pas aligner la même Unité, sauf celles de l'EX-01 et de l'EX-02 (le code identifie les autres par leur `id`).
+
 ## Lancer en local avec Docker
 
 ```bash

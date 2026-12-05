@@ -1013,8 +1013,24 @@
       secret: { name: "Secret", short: "SECRET", color: "#36b7ff", phaseTwoTacticDraw: 0 },
       gqx: { name: "GQX", short: "GQX", color: "#bdf7ff", phaseTwoTacticDraw: 0 },
       witch: { name: "The Witch from Mercury", short: "WITCH", color: "#82dfcf", phaseTwoTacticDraw: 3 },
-      unicorn: { name: "Unicorn Gundam", short: "UNICORN", color: "#e8bd75", phaseTwoTacticDraw: 3 }
+      unicorn: { name: "Unicorn Gundam", short: "UNICORN", color: "#e8bd75", phaseTwoTacticDraw: 3 },
+      // Équipes libres (livret p.39) : une par camp, composées avant la partie (voir customSquads).
+      "custom-fed": { name: "Équipe libre 1", short: "LIBRE 1", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
+      "custom-zeon": { name: "Équipe libre 2", short: "LIBRE 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
     },
+    // Unités choisies pour chaque équipe libre : { "custom-fed": [ids], "custom-zeon": [ids] }.
+    customSquads: {},
+    // Construction du paquet (livret p.39-40) : une carte Signature exige son Unité dans l'équipe ;
+    // une carte à trait exige au moins une Unité de l'équipe d'origine correspondante (`team` de la carte).
+    // Les cartes absentes de cette table et dont le `team` est "st01-common" n'ont aucune condition.
+    tacticSignatures: {
+      "epic-shot": "hero-gundam", "sacrificial-overload": "wing-zero-ew", "iron-blooded-tenacity": "barbatos-lupus-rex",
+      "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
+      "crimson-execution": ["chars-zaku", "red-comet-zaku"],
+      "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
+      "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"
+    },
+    tacticNoRequirement: ["grunts-guard", "interception"],
     factionOrder: ["fed", "zeon", "white-devil", "rival", "secret", "gqx", "witch", "unicorn"],
     // Each ST-01 side samples independently from this pool, then shuffles with its three base cards.
     st01CommonPool: ["armor-shatter","field-engineers","heros-might","thrust-boosters","breaking-blow","quick-block","armor-upgrade","ghost-step","renewed-power","limiter-release","neutralize","strikethrough"],

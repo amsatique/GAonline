@@ -478,9 +478,12 @@
   function setupGame(rng = Math.random, factions = { fed:"fed", zeon:"zeon" }) {
     const selected = shuffle(DATA.mysteryPool, rng).slice(0, 9);
     const matchFactions={fed:factions.fed||"fed",zeon:factions.zeon||"zeon"};
-    const units = ["fed","zeon"].flatMap(side=>DATA.units
-      .filter(unit=>unit.team===matchFactions[side])
-      .map(unit=>({...unit,originalTeam:unit.team,team:side, ...(matchFactions.fed===matchFactions.zeon&&["witch","unicorn"].includes(unit.team)?{id:`${unit.id}-${side}`,originalId:unit.id}:{})})))
+    // Une équipe libre ("custom-…") prend ses Unités dans DATA.customSquads ; sinon, le trio de la faction.
+    const squadFor=side=>{const pick=DATA.customSquads?.[matchFactions[side]];return pick?pick.map(id=>DATA.units.find(unit=>unit.id===id)).filter(Boolean):DATA.units.filter(unit=>unit.team===matchFactions[side]);};
+    const squads={fed:squadFor("fed"),zeon:squadFor("zeon")};
+    const mirrored=new Set(squads.fed.filter(unit=>squads.zeon.some(other=>other.id===unit.id)).map(unit=>unit.id));
+    const units = ["fed","zeon"].flatMap(side=>squads[side]
+      .map(unit=>({...unit,originalTeam:unit.team,team:side, ...(mirrored.has(unit.id)&&["witch","unicorn"].includes(unit.team)?{id:`${unit.id}-${side}`,originalId:unit.id}:{})})))
       .map((unit, index) => ({
       ...unit,
       maxHp: unit.hp,
@@ -539,6 +542,44 @@
   function tacticCardIds(faction) {
     const base=DATA.tacticDecks?.[faction]||DATA.tactics.filter(card=>card.team===faction).map(card=>card.id);
     return st01Faction(faction)?[...base,...DATA.st01CommonPool]:[...base];
+  }
+  // --- Équipe libre : règles officielles de composition (livret p.39-40) ---
+  // Unités dont le même exemplaire ne peut pas être joué par les deux camps (le code les identifie par leur id).
+  function mirrorSafeUnit(id){const unit=DATA.units.find(u=>u.id===id);return !!unit&&["witch","unicorn"].includes(unit.team);}
+  function tacticRequirement(card){
+    const signature=DATA.tacticSignatures?.[card.id];
+    if(signature)return {type:"signature",unit:signature};
+    if(card.team==="st01-common"||(DATA.tacticNoRequirement||[]).includes(card.id))return {type:"none"};
+    // Cartes des équipes Classic / Secret / GQX nommant une Unité : Signature de cette Unité.
+    const named=DATA.units.filter(u=>u.team===card.team&&[card.text,card.textEn,card.name].some(text=>text&&text.includes(u.name)));
+    if(named.length===1&&["secret","gqx"].includes(card.team))return {type:"signature",unit:named[0].id};
+    return {type:"trait",team:card.team};
+  }
+  function tacticAllowedForSquad(card,unitIds){
+    const req=tacticRequirement(card);
+    if(req.type==="none")return true;
+    if(req.type==="signature")return [].concat(req.unit).some(id=>unitIds.includes(id));
+    return unitIds.some(id=>DATA.units.find(u=>u.id===id)?.team===req.team);
+  }
+  function validateSquad(unitIds,size=3){
+    if(!Array.isArray(unitIds)||unitIds.length!==size)return `Choisissez ${size} Unités`;
+    if(new Set(unitIds).size!==unitIds.length)return "Une même Unité ne peut figurer qu’une fois";
+    if(unitIds.some(id=>!DATA.units.some(u=>u.id===id)))return "Unité inconnue";
+    return "";
+  }
+  // Paquet légal de 9 cartes : toutes les Signatures de l'équipe, complétées par des cartes à trait et sans condition.
+  function buildCustomDeck(unitIds,rng=Math.random,size=9){
+    const legal=DATA.tactics.filter(card=>tacticAllowedForSquad(card,unitIds));
+    const group=type=>shuffle(legal.filter(card=>tacticRequirement(card).type===type).map(card=>card.id),rng);
+    // Après les Signatures, on alterne cartes à trait et cartes sans condition pour un paquet équilibré.
+    const traits=group("trait"),free=group("none"),rest=[];
+    while(traits.length||free.length){if(traits.length)rest.push(traits.shift());if(free.length)rest.push(free.shift());}
+    return [...group("signature"),...rest].slice(0,size);
+  }
+  function registerCustomSquad(side,unitIds,deck){
+    const faction=`custom-${side}`;
+    DATA.customSquads[faction]=[...unitIds];DATA.tacticDecks[faction]=[...deck];
+    return faction;
   }
   function tacticDeckSize(faction) {
     return st01Faction(faction)?DATA.tacticDecks[faction].length+DATA.st01CommonDraw:tacticCardIds(faction).length;
@@ -928,7 +969,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
+  const api = { mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
