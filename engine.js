@@ -112,7 +112,30 @@
   function ownRws(state,unit){return (state.rws||[]).find(x=>x.ownerId===unit.id&&x.team===unit.team)||null;}
   // Unit landing hexes may contain collectibles; RWS Empty Hex may not contain any token.
   function unitLandingHex(state,q,r){return inBounds(q,r)&&!unitAt(state,q,r)&&!garrisonAt(state,q,r)&&!baseAt(q,r)&&!rwsAt(state,q,r)&&!state.units.some(u=>u.zone==="deploying"&&u.q===q&&u.r===r);}
-  function featureTokenAt(state,q,r){return [...(state.objectives||[]).filter(o=>!o.carrierId),...(state.energy||[]),...(state.upgrades||[])].some(t=>t.q===q&&t.r===r);}
+  function featureTokenAt(state,q,r){return [...(state.objectives||[]).filter(o=>!o.carrierId),...(state.energy||[]),...(state.upgrades||[]),...(state.interactionPoints||[]),...(state.fusionCharges||[])].some(t=>t.q===q&&t.r===r);}
+  // Operation Gravedigger (DX01 scénario 04) — Fusion Charges.
+  // Une Unité qui termine un déplacement sur un point d'interaction le retire et reçoit 2 Fusion Charges.
+  // COMMAND : poser jusqu'à 2 charges sur des cases vides à Portée 3. Une charge explose quand un ennemi
+  // termine un déplacement dessus ou à côté : l'Unité qui l'a posée inflige 1 Dégât + Fracture à chaque
+  // ennemi sur la charge ou adjacent, puis la charge est retirée du jeu.
+  function fusionChargeDestinations(state,unit){
+    if(!unit||unit.zone!=="board"||!(unit.fusionCharges>0))return [];
+    return Object.values(state.board).filter(h=>emptyHex(state,h.q,h.r)&&distance(unit,h)<=3&&hasLineOfSight(state,unit,h,{ignorePieces:false}));
+  }
+  function placeFusionCharge(state,unit,q,r){
+    if(!(unit?.fusionCharges>0)||!emptyHex(state,q,r)||distance(unit,{q,r})>3)return null;
+    unit.fusionCharges-=1;
+    const charge={id:`fusion-${(state.fusionChargeSeq=(state.fusionChargeSeq||0)+1)}`,q,r,team:unit.team,ownerId:unit.id};
+    state.fusionCharges.push(charge);return charge;
+  }
+  function fusionDetonations(state,mover){
+    if(!mover||mover.zone!=="board")return [];
+    return (state.fusionCharges||[]).filter(c=>c.team!==mover.team&&distance(c,mover)<=1);
+  }
+  function fusionVictims(state,charge){
+    return allEnemies(state,{team:charge.team}).filter(t=>t.q!==null&&t.q!==undefined&&(t.zone===undefined||t.zone==="board")&&distance(t,charge)<=1);
+  }
+  function removeFusionCharge(state,charge){const i=(state.fusionCharges||[]).indexOf(charge);if(i>=0)state.fusionCharges.splice(i,1);}
   function emptyHex(state,q,r){return unitLandingHex(state,q,r)&&!featureTokenAt(state,q,r);}
   function rwsDestinations(state,owner,rws=ownRws(state,owner),global=false){
     if(!rws||(!global&&owner?.zone!=="board"))return [];
@@ -441,11 +464,12 @@
     const e1 = new Set((DATA.map.elevation1||[]).map(([q,r]) => key(q,r)));
     const e2 = new Set((DATA.map.elevation2||[]).map(([q,r]) => key(q,r)));
     const water = new Set((DATA.map.water||[]).map(([q,r]) => key(q,r)));
+    const minovsky = new Set((DATA.map.minovsky||[]).map(([q,r]) => key(q,r)));
     const board = {};
     for (let q = 0; q < DATA.map.cols; q++) {
       for (let r = 0; r < DATA.map.rows; r++) {
         if(!inBounds(q,r))continue;
-        board[key(q,r)] = { q, r, elevation: e2.has(key(q,r)) ? 2 : e1.has(key(q,r)) ? 1 : 0, terrain: water.has(key(q,r)) ? "water" : "ground" };
+        board[key(q,r)] = { q, r, elevation: e2.has(key(q,r)) ? 2 : e1.has(key(q,r)) ? 1 : 0, terrain: water.has(key(q,r)) ? "water" : minovsky.has(key(q,r)) ? "minovsky" : "ground" };
       }
     }
     return board;
@@ -495,6 +519,7 @@
     const rws=units.filter(u=>u.rwsType).map(u=>({...DATA.rwsTypes[u.rwsType],rwsType:u.rwsType,entityType:"rws",id:`rws-${u.id}-${u.team}`,ownerId:u.id,team:u.team,maxHp:1,zone:"supply",q:null,r:null}));
     const state = {
       scenarioId: DATA.map.id, phase: 1, round: 1, status: "playing", board: boardData(), units, garrisons, upgrades, energy, objectives,rws,
+      interactionPoints:(DATA.map.featureCoordinates.interactionPoints||[]).map(([q,r],index)=>({id:`ip-${index+1}`,q,r})), fusionCharges:[],
       factions:matchFactions,
       vp: { fed: 0, zeon: 0 }, rescuedGarrisons: { fed: 0, zeon: 0 }, destroyedGarrisons: { fed: 0, zeon: 0 }, usedTactics: new Set(), hands: { fed: [], zeon: [] }, tacticDecks: { fed: [], zeon: [] }, retiredTactics: { fed: [], zeon: [] }, tacticCycles: { fed: 1, zeon: 1 },
       currentTick: 1, resolvedThisTick: new Set(), log: [], activeUnitId: null,
@@ -644,12 +669,18 @@
       (attacker.id==="zaku-enforcer"&&defenderIsDamaged?1:0);
   }
 
+  // Livret p.38 — Minovsky Particles : Précision -2 pour toute attaque contre une cible non adjacente
+  // si l'attaquant OU la cible est dans les particules (non cumulable).
+  function minovskyAccuracy(state,attacker,defender){
+    if(distance(attacker,defender)<=1)return 0;
+    return terrainAt(state,attacker.q,attacker.r)==="minovsky"||terrainAt(state,defender.q,defender.r)==="minovsky"?-2:0;
+  }
   function attackAccuracy(state,attacker,defender){
     const elevationMod=Math.sign(elevationAt(state,attacker.q,attacker.r)-elevationAt(state,defender.q,defender.r));
     const targeted=attacker.id==="guntank"&&Object.values(attacker.upgrades).reduce((a,b)=>a+b,0)>=2?1:0;
     // Apply the Water Accuracy modifier independently at both endpoints.
     const waterMod=-Number(terrainAt(state,attacker.q,attacker.r)==="water")-Number(terrainAt(state,defender.q,defender.r)==="water");
-    return elevationMod+waterMod+targeted+(attacker.tempAccuracy||0)+adjacentRws(state,attacker.team,defender,"corax").length;
+    return elevationMod+waterMod+minovskyAccuracy(state,attacker,defender)+targeted+(attacker.tempAccuracy||0)+adjacentRws(state,attacker.team,defender,"corax").length;
   }
 
   function attackCritFloor(attacker){
@@ -800,6 +831,13 @@
 
   function pickupAt(state, unit) {
     const events = [];
+    const ipIndex = (state.interactionPoints||[]).findIndex(item => item.q === unit.q && item.r === unit.r);
+    if (ipIndex >= 0 && !unit.entityType && unit.weapons) {
+      state.interactionPoints.splice(ipIndex, 1);
+      unit.fusionCharges = (unit.fusionCharges||0) + 2;
+      events.push({ type: "fusion", amount: 2 });
+      state.log.unshift(`${unit.name} récupère 2 Fusion Charges`);
+    }
     const energyIndex = state.energy.findIndex(item => item.q === unit.q && item.r === unit.r);
     if (energyIndex >= 0) {
       state.energy.splice(energyIndex, 1);
@@ -890,7 +928,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { impassableAt, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
+  const api = { impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -2932,3 +2932,21 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .hex.map-operation-lockdown.selected polygon { stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 7px #fff); }
 .hex-impassable polygon { fill:#07090c; stroke:#6b7480; stroke-width:1.6; stroke-dasharray:4 3; }
 .hex-impassable path { stroke:#8c96a3; stroke-width:3.2; stroke-linecap:round; fill:none; }
+
+/* Operation Gravedigger : espace, épaves (niveau 1), Minovsky Particles, Fusion Charges */
+.scenario-option.gravedigger:hover,.scenario-option.gravedigger:focus-visible { border-color:#58e0c8; box-shadow:0 0 24px rgba(88,224,200,.24); }
+.scenario-option.gravedigger .scenario-copy small { color:#58e0c8; }
+.hex.map-operation-gravedigger.elevation-0 polygon { fill:#161a33; stroke:rgba(150,165,220,.34); }
+.hex.map-operation-gravedigger.elevation-1 polygon { fill:#243f8c; stroke:#7fb2ff; stroke-width:1.8; }
+.hex.map-operation-gravedigger.terrain-minovsky polygon { fill:#0f5560; stroke:#4fe0cf; stroke-width:1.8; }
+.hex.map-operation-gravedigger.reachable polygon { fill:#175c71; stroke:#6ee6ff; stroke-width:2.4; filter:drop-shadow(0 0 7px #26ccff); }
+.hex.map-operation-gravedigger.terrain-minovsky.reachable polygon { fill:#1b8791; stroke:#9aeeff; }
+.hex.map-operation-gravedigger.targetable polygon,.hex.map-operation-gravedigger.aoe-visible polygon { fill:#8c2431; stroke:#ff9aa7; stroke-width:2.4; filter:drop-shadow(0 0 8px rgba(255,90,110,.6)); }
+.hex.map-operation-gravedigger.aoe-blocked polygon { fill:#535860; stroke:#aeb6c1; stroke-width:2.2; }
+.hex.map-operation-gravedigger.selected polygon { stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 7px #fff); }
+.interaction-point, .fusion-charge { pointer-events:none; }
+.interaction-point polygon { fill:#2a2412; stroke:#f0c95a; stroke-width:2; }
+.interaction-point text { fill:#ffe9a6; font-size:8.5px; font-weight:900; }
+.fusion-charge path { fill:#1b1420; stroke-width:2; }
+.fusion-charge.fed path { stroke:var(--fed); } .fusion-charge.zeon path { stroke:var(--zeon); }
+.fusion-charge.fed circle { fill:var(--fed); } .fusion-charge.zeon circle { fill:var(--zeon); }

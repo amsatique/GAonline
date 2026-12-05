@@ -962,10 +962,46 @@
     elevation1: lockdownElevation1, elevation2: lockdownElevation2, water: [], impassable: lockdownImpassable
   };
 
+  // Operation Gravedigger (Deluxe Set 01, scénario 04) — retranscrit depuis la fiche officielle et
+  // validé par la symétrie centrale du plateau. Objectif 1 (centre, dans les Minovsky Particles) = 5 PV,
+  // Objectifs 2 et 3 (bords) = 8 PV. 8 Améliorations, 6 terrains infranchissables, 2 points d'interaction.
+  // Les cases bleu vif de la fiche (épaves) sont traitées comme du terrain de niveau 1.
+  const gravediggerFeatures = {
+    bases: [{ q: 7, r: 0, team: "zeon" }, { q: 7, r: 12, team: "fed" }],
+    garrisons: {
+      zeon: [[12,0],[4,2],[5,5],[1,7],[11,7],[2,10],[11,12]],
+      fed: [[3,0],[12,3],[3,5],[13,5],[9,7],[10,11],[2,13]]
+    },
+    objectives: [[7,6],[0,6],[14,7]],
+    energy: [[2,6],[12,7]],
+    upgrades: [[11,0],[0,4],[8,4],[14,5],[0,8],[6,9],[14,9],[3,12]],
+    interactionPoints: [[3,2],[11,10]]
+  };
+  const gravediggerImpassable = [[5,3],[7,3],[8,3],[7,9],[9,9],[6,10]];
+  const gravediggerMinovsky = [
+    [3,1],[2,2],[3,2],[2,3],[3,3],[4,3],
+    [9,3],[7,4],[8,4],[9,4],[5,5],[6,5],[7,5],[8,5],[9,5],
+    [5,6],[6,6],[7,6],[8,6],[9,6],[5,7],[6,7],[7,7],[8,7],[9,7],
+    [5,8],[6,8],[7,8],[8,8],[5,9],[6,9],
+    [11,9],[10,10],[11,10],[12,10],[11,11],[12,11]
+  ];
+  const gravediggerElevation1 = [
+    [11,0],[11,3],
+    [0,4],[1,4],[0,5],[1,5],[2,5],[0,6],[1,6],[2,6],[0,7],[2,7],
+    [12,6],[13,6],[14,6],[12,7],[13,7],[14,7],[12,8],[13,8],[14,8],[14,9],
+    [3,9],[3,12]
+  ];
+  const operationGravedigger = {
+    id: "operation-gravedigger", name: "Operation Gravedigger", cols: 15, rows: 14, invalidCells: azureFangInvalidCells,
+    featureCoordinates: gravediggerFeatures, objectiveValues: [5,8,8],
+    elevation1: gravediggerElevation1, elevation2: [], water: [], impassable: gravediggerImpassable, minovsky: gravediggerMinovsky
+  };
+
   const maps = {
     "sleeping-leviathan": sleepingLeviathan,
     "azure-fang": azureFang,
-    "operation-lockdown": operationLockdown
+    "operation-lockdown": operationLockdown,
+    "operation-gravedigger": operationGravedigger
   };
 
   const data = {

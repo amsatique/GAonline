@@ -305,6 +305,29 @@
     let value=rws.rwsType==="bit-stave"?nearFriends*16+nearFoes*2-distanceToFriend:nearFoes*18+nearFriends*2-distanceToFoe;
     if(rws.team!==actor.team)value=-value-nearFoes*12;return value;
   }
+  // Operation Gravedigger — COMMAND accordé par les Fusion Charges : poser jusqu'à 2 charges à Portée 3.
+  function fusionPlacementScore(unit,h){
+    const foes=E.livingEnemies(state,unit);
+    let value=0;
+    for(const foe of foes){const d=E.distance(foe,h);value+=d<=1?3:d<=3?12-d:d<=5?3:0;}
+    for(const o of state.objectives||[])if(!o.carrierId&&E.distance(o,h)<=1)value+=o.owner===unit.team?4:9;
+    for(const c of state.fusionCharges||[])if(E.distance(c,h)<=1)value-=6;
+    return value;
+  }
+  function useFusionCharges(unit,onDone=()=>{menuOpen=true;renderAll();}){
+    let placed=0;
+    const finish=()=>{if(placed)state.activation.fusionUsed=true;onDone();};
+    const step=()=>{
+      const cells=E.fusionChargeDestinations(state,unit);
+      if(placed>=2||!cells.length||!(unit.fusionCharges>0)){finish();return;}
+      exSelectHex(unit,cells,`Fusion Charges : choisissez une case vide à Portée 3 (${placed+1}/2)`,h=>{
+        if(E.placeFusionCharge(state,unit,h.q,h.r)){placed++;clearAdvanceUndo(unit);addLog(`${unit.name} pose une Fusion Charge en ${h.q},${h.r}`);}
+        renderAll();step();
+      },finish,h=>fusionPlacementScore(unit,h));
+    };
+    if(!E.fusionChargeDestinations(state,unit).length){addLog("Fusion Charges : aucune case vide à portée");onDone();return;}
+    step();
+  }
   function exDirect(unit,ability,spend){
     const remote=E.ownRws(state,unit),cells=E.rwsDestinations(state,unit,remote);
     if(!cells.length){addLog(`${ability.name} : aucune case vide à portée (Portée / LdV)`);renderAll();return false;}
@@ -1452,7 +1475,7 @@
     hidePhaseTransition();
     const boardEl=$("#board");
     boardEl?.setAttribute("aria-label",`Plateau ${D.map.name}`);
-    addLog(`Début de la mission ${D.map.name} — 9 Améliorations mystère tirées au hasard sur 15`);
+    addLog(`Début de la mission ${D.map.name} — ${state.upgrades.length} Améliorations mystère tirées au hasard sur 15`);
     if(matchMode==="ai")addLog(`MODE · ${matchAiMode==="hard"?"DIFFICILE":"NORMAL"}`);
     renderAll();
     chooseInitialStackOrder(()=>startActivation(true));
@@ -1904,6 +1927,7 @@
       const hex=state.board[E.key(q,r)];
       const cls=["hex",`elevation-${hex.elevation}`,`map-${D.map.id}`];
       if(hex.terrain==="water")cls.push("terrain-water");
+      if(hex.terrain==="minovsky")cls.push("terrain-minovsky");
       if ((mode?.type === "move" || mode?.type === "ex-hex"||mode?.type==="uni-path") && mode.targets.has(E.key(q,r))) cls.push("reachable");
       if(mode?.type==="uni-path"&&mode.path.some(h=>h.q===q&&h.r===r))cls.push("uni-path-trail");
       if(mode?.type==="uni-path"&&mode.affected?.some(h=>h.q===q&&h.r===r))cls.push("uni-path-affected");
@@ -1932,6 +1956,14 @@
         ${f?.type==="garrison"?rwsStatusBadge(f,cx,cy,14):""}
         ${E.supplyScenario(state)&&groundObjectives.length&&(f?.type!=="objective"||groundObjectives.length>1)?`<g class="ground-objective-tag"><rect x="${cx-24}" y="${cy+10}" width="${Math.max(23,groundObjectives.length*11+12)}" height="12" rx="3"/><text x="${cx-19}" y="${cy+19}">⚑ ${groundObjectives.map(o=>o.number).join("/")}</text></g>`:""}
       </g>`;
+    }
+    for(const ip of state.interactionPoints||[]){
+      const ix=x0+ip.q*dx, iy=y0+(ip.r+(ip.q&1)*.5)*dy;
+      cells+=`<g class="interaction-point" aria-label="Point d’interaction"><title>Point d’interaction — terminez un déplacement ici pour récupérer 2 Fusion Charges</title><polygon points="${hexPoints(ix,iy,13)}"></polygon><text x="${ix}" y="${iy+3.5}" text-anchor="middle">FC</text></g>`;
+    }
+    for(const charge of state.fusionCharges||[]){
+      const fx=x0+charge.q*dx, fy=y0+(charge.r+(charge.q&1)*.5)*dy;
+      cells+=`<g class="fusion-charge ${charge.team}" aria-label="Fusion Charge"><title>Fusion Charge (${teamName(charge.team)}) — explose si un ennemi termine un déplacement ici ou à côté : 1 Dégât + Fracture</title><path d="M ${fx} ${fy-11} L ${fx+10} ${fy} L ${fx} ${fy+11} L ${fx-10} ${fy} Z"></path><circle cx="${fx}" cy="${fy}" r="3"></circle></g>`;
     }
     let units = "";
     for (const unit of state.units.filter(u=>u.zone==="board"||u.zone==="deploying")) {
@@ -2001,6 +2033,8 @@
       if(corax)effects.push({type:"corax-locked",kind:"status",text:"VERROU",title:`VERROU CORAX · Précision ennemie +${corax}`});
     }
     if(unit.zone!=="reserve"&&E.engagedTargets(state,unit).length)effects.push({type:"engaged",kind:"status",text:"E",title:"Engagement — Déplacement -1, et l’attaque doit viser au moins 1 cible engagée"});
+    if(unit.fusionCharges>0)effects.push({type:"fusion",kind:"buff",text:`FC×${unit.fusionCharges}`,title:"Fusion Charges en réserve — à poser via le menu de l’Unité (Portée 3)"});
+    if(unit.zone!=="reserve"&&E.terrainAt(state,unit.q,unit.r)==="minovsky")effects.push({type:"minovsky",kind:"status",text:"MP",title:"Minovsky Particles — Précision -2 pour toute attaque non adjacente depuis ou vers cette zone"});
     if(unit.zone!=="reserve"&&E.terrainAt(state,unit.q,unit.r)==="water")effects.push({type:"water",kind:"status",text:"≈",title:"Eau — Déplacement -1 en partant de l’eau · Précision -1 par camp dans l’eau (cumulable)"});
     if(unit.berserkActive)effects.push({type:"berserk",kind:"temporary",text:"BZK",title:"Berserk actif"});
     if(unit.movementBonus>0)effects.push({type:"move-bonus",kind:"temporary",text:`M+${unit.movementBonus}`,title:`Bonus de déplacement +${unit.movementBonus} pendant cette Activation`});
@@ -2151,6 +2185,7 @@
       item("Attaque","ARME","attack-menu",a.actionUsed),
       item(adjustingDash?"Ajuster le Sprint":"Sprint",adjustingDash?"Rechoisir dans la même zone":!dashAvailable?"AUCUNE CASE LÉGALE":`${dashDistance} CASES · TL${D.rules.dash.timeline}${E.carriedObjective(state,unit)?" · LÂCHE OBJ":""}`,"dash",(a.actionUsed&&!adjustingDash)||!dashAvailable),
       E.carriedObjective(state,unit)?item("Lâcher l’Objectif","GRATUIT · LÂCHER ICI","drop-objective"):E.supplyScenario(state)&&state.objectives.some(o=>!o.carrierId&&o.q===unit.q&&o.r===unit.r)?item("Ramasser l’Objectif","GRATUIT · RAMASSER ICI","pickup-objective"):"",
+      unit.fusionCharges>0?item("Fusion Charges",a.fusionUsed?"DÉJÀ POSÉES CE TOUR":`POSER · ${unit.fusionCharges} EN RÉSERVE · PORTÉE 3`,"fusion-charge",!!a.fusionUsed||!E.fusionChargeDestinations(state,unit).length):"",
       item("Recharger","+1 ÉNERGIE · TL2","energize",a.actionUsed),
       item("Secourir","GARNISON · TL2","rescue",a.actionUsed||!hasOwnGarrisonInRange(unit)),
       unit.command?item(unit.command.name,attackPrepCommandExpired(unit,unit.command)?"PLUS D’ATTAQUE":commandEnergyLabel(unit,unit.command),"ability",!canUseCommandAbilityFromMenu(unit,unit.command)||annihilateUnavailable):"",
@@ -2488,6 +2523,7 @@
       commitMovementDraft(()=>handleAction(action));return;
     }
     if(action==="drop-objective"){clearAdvanceUndo(unit);if(E.dropObjective(state,unit))state.activation.droppedObjective=true;menuOpen=true;renderAll();return;}
+    if(action==="fusion-charge"){useFusionCharges(unit);return;}
     if(action==="pickup-objective"){clearAdvanceUndo(unit);E.pickupObjective(state,unit);menuOpen=true;renderAll();return;}
     if (action==="advance") {
       if (unit.statuses.slow) {
@@ -2938,9 +2974,36 @@
     menuOpen=true;menuView="main";renderAll();return true;
   }
 
-  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true) {
+  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false) {
     const continueMovement=()=>{if(afterEffects)afterEffects();};
     if(!unit||!movementOccurred||unit.zone!=="board"){continueMovement();return;}
+    // Operation Gravedigger : une Fusion Charge ennemie explose quand l'Unité termine un déplacement dessus ou à côté.
+    const fusionCharges=fusionResolved||unit.entityType||!unit.weapons?[]:E.fusionDetonations(state,unit);
+    if(fusionCharges.length){
+      clearAdvanceUndo(unit);
+      const chargeQueue=fusionCharges.slice();
+      const nextCharge=()=>{
+        const charge=chargeQueue.shift();
+        if(!charge){
+          renderAll();
+          if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Fusion Charge"))return;
+          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true);return;
+        }
+        if(!state.fusionCharges.includes(charge)){nextCharge();return;}
+        const owner=state.units.find(u=>u.id===charge.ownerId&&u.team===charge.team)||{team:charge.team,name:"Fusion Charge"};
+        const victims=E.fusionVictims(state,charge);
+        E.removeFusionCharge(state,charge);
+        addLog(`Fusion Charge : explosion en ${charge.q},${charge.r} — 1 Dégât et Fracture pour ${victims.length} ennemi(s)`);
+        const victimQueue=victims.slice();
+        const nextVictim=()=>{
+          const victim=victimQueue.shift();
+          if(!victim){nextCharge();return;}
+          exDeal(owner,victim,1,"Fusion Charge",()=>{if(victim.weapons&&!victim.entityType&&victim.zone==="board")applyDebuff(victim,"fracture");nextVictim();});
+        };
+        nextVictim();
+      };
+      nextCharge();return;
+    }
     const enforcer=state.units.find(x=>(x.originalId||x.id)==="zaku-enforcer"&&x.team!==unit.team&&x.zone==="board");
     if (enforcer&&!uniCombatBlocked(enforcer.team)&&unit.team!==enforcer.team&&E.distance(unit,enforcer)===1&&inHand(enforcer.team,"iron-grip")&&!isUsed("iron-grip",enforcer.team)&&!state.activation.tacticUsed[enforcer.team]) {
       // A Response window reveals new tactical information; do not allow rewinding
@@ -4868,7 +4931,14 @@
     if(aiBusy||!unit||unit.id!==state.activeUnitId||!isAiTeam(unit.team))return;
     aiBusy=true;
     menuOpen=false;mode=null;renderAll();
-    const primary=()=>aiWaitForSettled(unit,()=>aiTakePrimary(unit));
+    const takePrimary=()=>aiWaitForSettled(unit,()=>aiTakePrimary(unit));
+    // L'IA pose ses Fusion Charges (Gravedigger) avant son Action principale.
+    const primary=()=>{
+      if(unit.zone==="board"&&unit.fusionCharges>0&&!state.activation.fusionUsed&&E.fusionChargeDestinations(state,unit).length){
+        addLog("IA · pose des Fusion Charges");useFusionCharges(unit,takePrimary);return;
+      }
+      takePrimary();
+    };
     const afterAdvance=()=>aiWaitForSettled(unit,()=>{if(unit.rwsType)aiUseAbility(unit,()=>aiWaitForSettled(unit,()=>aiUseTactic(unit,primary)));else aiUseTactic(unit,()=>aiWaitForSettled(unit,()=>aiUseAbility(unit,primary)));});
     aiUsePreMoveAbility(unit,()=>aiWaitForSettled(unit,()=>aiAdvance(unit,afterAdvance)));
   }
@@ -4988,7 +5058,7 @@
   }
 
   function showRules() {
-    const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">DÉROULEMENT // V1</span><h2>Règles résumées</h2><div class="guide-body"><ul class="rules-list"><li>Chaque Unité commence en réserve ; quand la Chronologie l’atteint, elle se déploie sur la Base et doit avancer pour en sortir</li><li>Avancée : jusqu’à 3 cases, sans coût de Chronologie ; Sprint : jusqu’à 2 cases, coûte 2 de Chronologie — les deux versions de Char’s Zaku II et Red Gundam (Three Times Faster) font un Sprint d’1 case de plus</li><li>La Vitesse augmente la distance d’Avancée ; monter en hauteur coûte 1 de déplacement en plus par niveau, tandis que Hover ignore les effets de terrain</li><li>Cliquez sur le portrait de l’Unité active pour ouvrir les Commandements ; vous pouvez ensuite faire 1 Avancée et 1 Action principale</li><li>La Chronologie compte les cases 1–10 par Phase ; le coût de Chronologie d’une Action avance l’icône jusqu’à la case de sa prochaine Activation</li><li>White Devil et The Rival constituent leur Pioche séparément : 3 cartes de base + 6 cartes tirées d’une réserve commune de 12, puis les 9 cartes sont mélangées avant de piocher ; chaque camp commence avec 3 Tactiques ; E.F.S.F., ZEON, White Devil, The Rival, The Witch from Mercury et Unicorn Gundam utilisent une Pioche de 9 cartes et piochent 3 cartes de plus à chaque Phase, tandis que Secret et GQX utilisent un jeu fixe de 3 cartes toute la partie</li><li>Chaque joueur peut jouer au plus 1 Tactique par Activation ; une carte ATTAQUE consomme aussi l’Action principale</li><li>War Edge, God Drill, Twin Buster Rifle et Breast Fire sont des attaques de zone de type SP : un seul lancer, n’attaquent ni les alliés ni la Base, et utilisent une ligne de vue spéciale non bloquée par les Unités/Garnisons</li><li>d10 : 4–8 = Touche, 9–10 = Critique ; tirer depuis une hauteur donne Précision +1, tirer vers une hauteur donne -1</li><li>Azure Fang : une Unité qui commence son déplacement dans l’eau perd 1 case de déplacement ; un attaquant et une cible dans l’eau réduisent chacun la Précision de 1 (les deux dans l’eau = -2)</li><li>Chaque Bouclier actif bloque 1 Dégât puis est retourné jusqu’au début de l’Activation suivante ; la Force ajoute des dés, la Vitesse augmente la distance d’Avancée</li><li>Sleeping Leviathan : on conteste un Objectif en terminant une Activation dessus ou sur une case adjacente ; 1–2 = 5 PV, 3–4 = 8 PV. Azure Fang : on ramasse un drapeau en étant sur sa case sans contestation ; un drapeau max par Unité, 5 PV par drapeau ; Sprint, Poussée, Attraction et destruction font tomber le drapeau ; on peut lâcher un Objectif</li><li>Operation Lockdown : règles standard d’Objectifs ; Objectif 1 (centre-ville) = 8 PV, Objectifs 2–4 = 5 PV. Les cases marquées ✕ sont du terrain infranchissable : seule une Unité avec Hover peut les traverser, aucune ne peut s’y arrêter, et y être poussé est une collision (2 Dégâts). Elles ne bloquent pas la ligne de vue</li><li>Une Garnison a 1 HP ; les Objectifs sont décomptés à la fin de chaque Phase sans réinitialiser le contrôle ; détruire une Unité rapporte les PV indiqués sur sa carte, détruire/secourir une Garnison rapporte 2 PV</li></ul></div><div class="extras-actions"><button class="action-btn" data-rules-guide>Guide pas à pas</button><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Règles résumées");
+    const overlay=openExtras(`<button class="extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">DÉROULEMENT // V1</span><h2>Règles résumées</h2><div class="guide-body"><ul class="rules-list"><li>Chaque Unité commence en réserve ; quand la Chronologie l’atteint, elle se déploie sur la Base et doit avancer pour en sortir</li><li>Avancée : jusqu’à 3 cases, sans coût de Chronologie ; Sprint : jusqu’à 2 cases, coûte 2 de Chronologie — les deux versions de Char’s Zaku II et Red Gundam (Three Times Faster) font un Sprint d’1 case de plus</li><li>La Vitesse augmente la distance d’Avancée ; monter en hauteur coûte 1 de déplacement en plus par niveau, tandis que Hover ignore les effets de terrain</li><li>Cliquez sur le portrait de l’Unité active pour ouvrir les Commandements ; vous pouvez ensuite faire 1 Avancée et 1 Action principale</li><li>La Chronologie compte les cases 1–10 par Phase ; le coût de Chronologie d’une Action avance l’icône jusqu’à la case de sa prochaine Activation</li><li>White Devil et The Rival constituent leur Pioche séparément : 3 cartes de base + 6 cartes tirées d’une réserve commune de 12, puis les 9 cartes sont mélangées avant de piocher ; chaque camp commence avec 3 Tactiques ; E.F.S.F., ZEON, White Devil, The Rival, The Witch from Mercury et Unicorn Gundam utilisent une Pioche de 9 cartes et piochent 3 cartes de plus à chaque Phase, tandis que Secret et GQX utilisent un jeu fixe de 3 cartes toute la partie</li><li>Chaque joueur peut jouer au plus 1 Tactique par Activation ; une carte ATTAQUE consomme aussi l’Action principale</li><li>War Edge, God Drill, Twin Buster Rifle et Breast Fire sont des attaques de zone de type SP : un seul lancer, n’attaquent ni les alliés ni la Base, et utilisent une ligne de vue spéciale non bloquée par les Unités/Garnisons</li><li>d10 : 4–8 = Touche, 9–10 = Critique ; tirer depuis une hauteur donne Précision +1, tirer vers une hauteur donne -1</li><li>Azure Fang : une Unité qui commence son déplacement dans l’eau perd 1 case de déplacement ; un attaquant et une cible dans l’eau réduisent chacun la Précision de 1 (les deux dans l’eau = -2)</li><li>Chaque Bouclier actif bloque 1 Dégât puis est retourné jusqu’au début de l’Activation suivante ; la Force ajoute des dés, la Vitesse augmente la distance d’Avancée</li><li>Sleeping Leviathan : on conteste un Objectif en terminant une Activation dessus ou sur une case adjacente ; 1–2 = 5 PV, 3–4 = 8 PV. Azure Fang : on ramasse un drapeau en étant sur sa case sans contestation ; un drapeau max par Unité, 5 PV par drapeau ; Sprint, Poussée, Attraction et destruction font tomber le drapeau ; on peut lâcher un Objectif</li><li>Operation Lockdown : règles standard d’Objectifs ; Objectif 1 (centre-ville) = 8 PV, Objectifs 2–4 = 5 PV. Les cases marquées ✕ sont du terrain infranchissable : seule une Unité avec Hover peut les traverser, aucune ne peut s’y arrêter, et y être poussé est une collision (2 Dégâts). Elles ne bloquent pas la ligne de vue</li><li>Operation Gravedigger : Objectif 1 (centre) = 5 PV, Objectifs 2 et 3 = 8 PV. Minovsky Particles (cases turquoise) : Précision -2 pour toute attaque contre une cible non adjacente si l’attaquant ou la cible s’y trouve. Terminer un déplacement sur un point d’interaction (FC) donne 2 Fusion Charges, à poser sur des cases vides à Portée 3 depuis le menu de l’Unité ; une charge explose quand un ennemi termine un déplacement dessus ou à côté : 1 Dégât et Fracture à chaque ennemi sur la charge ou adjacent</li><li>Une Garnison a 1 HP ; les Objectifs sont décomptés à la fin de chaque Phase sans réinitialiser le contrôle ; détruire une Unité rapporte les PV indiqués sur sa carte, détruire/secourir une Garnison rapporte 2 PV</li></ul></div><div class="extras-actions"><button class="action-btn" data-rules-guide>Guide pas à pas</button><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Règles résumées");
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
     overlay.querySelector("[data-rules-guide]")?.addEventListener("click",()=>showGuide(0));
   }

@@ -761,3 +761,28 @@ found('Operation Lockdown: official token counts, objective values, impassable t
   const cube=E.oddqToCube?.(7,4),north=E.oddqToCube?.(7,3);if(cube&&north){const step=E.forcedPushStep(s,u,{x:north.x-cube.x,y:north.y-cube.y,z:north.z-cube.z});assert.equal(step.type,'collision');assert.equal(step.reason,'terrain');}
  }finally{D.map=previous;}
 });
+found('Operation Gravedigger: official counts, central symmetry, Minovsky accuracy, interaction points and Fusion Charges',()=>{
+ const previous=D.map;D.map=D.maps['operation-gravedigger'];try{
+  const s=E.setupGame(()=>.5),f=D.map.featureCoordinates;
+  assert.equal(f.garrisons.fed.length,7);assert.equal(f.garrisons.zeon.length,7);assert.equal(f.upgrades.length,8);assert.equal(f.energy.length,2);assert.equal(f.interactionPoints.length,2);assert.equal(D.map.impassable.length,6);
+  assert.deepEqual(s.objectives.map(o=>E.objectiveVp(o)),[5,8,8]);
+  // The printed board is point-symmetric: (q,r) <-> (14-q, 13-r) on even columns, (14-q, 12-r) on odd columns.
+  const mirror=([q,r])=>E.key(14-q,(q%2?12:13)-r),keys=list=>new Set(list.map(([q,r])=>E.key(q,r)));
+  const sym=(a,b=a)=>{const kb=keys(b);for(const c of a)assert(kb.has(mirror(c)),`no mirror for ${c}`);assert.equal(a.length,b.length);};
+  sym(f.garrisons.fed,f.garrisons.zeon);sym(f.upgrades);sym(f.energy);sym(f.interactionPoints);sym(D.map.impassable);sym(D.map.minovsky);sym(D.map.elevation1);sym(f.objectives);
+  const tokens=[...f.bases.map(b=>[b.q,b.r]),...f.garrisons.fed,...f.garrisons.zeon,...f.objectives,...f.energy,...f.upgrades,...f.interactionPoints];
+  assert.equal(new Set(tokens.map(([q,r])=>E.key(q,r))).size,tokens.length);for(const [q,r] of tokens)assert(E.inBounds(q,r));
+  // Minovsky Particles: -2 at range from or into the cloud, never cumulative, never when adjacent.
+  s.garrisons=[];assert.equal(E.terrainAt(s,7,6),'minovsky');
+  assert.equal(E.minovskyAccuracy(s,{q:7,r:6},{q:7,r:8}),-2);assert.equal(E.minovskyAccuracy(s,{q:1,r:1},{q:3,r:1}),-2);assert.equal(E.minovskyAccuracy(s,{q:7,r:6},{q:7,r:7}),0);assert.equal(E.minovskyAccuracy(s,{q:0,r:0},{q:0,r:2}),0);
+  // Interaction point: ending a move on it grants 2 Fusion Charges and removes it.
+  const [a,b]=[s.units.find(x=>x.team==='fed'),s.units.find(x=>x.team==='zeon')];a.zone='board';a.q=3;a.r=2;b.zone='board';b.q=6;b.r=1;
+  const events=E.pickupAt(s,a);assert(events.some(e=>e.type==='fusion'));assert.equal(a.fusionCharges,2);assert.equal(s.interactionPoints.length,1);
+  // Placement: empty hex within Range 3 only; detonation: enemies ending on or next to it.
+  assert(E.fusionChargeDestinations(s,a).every(h=>E.distance(a,h)<=3&&E.emptyHex(s,h.q,h.r)));
+  assert.equal(E.placeFusionCharge(s,a,9,9),null);const charge=E.placeFusionCharge(s,a,4,1);assert(charge);assert.equal(a.fusionCharges,1);assert(!E.emptyHex(s,4,1));
+  assert.equal(E.fusionDetonations(s,b).length,0);b.q=5;b.r=1;assert.deepEqual(E.fusionDetonations(s,b),[charge]);assert.deepEqual(E.fusionVictims(s,charge),[b]);
+  a.q=4;a.r=2;assert.equal(E.fusionDetonations(s,a).length,0,'own charges never detonate on allies');
+  E.removeFusionCharge(s,charge);assert.equal(s.fusionCharges.length,0);
+ }finally{D.map=previous;}
+});
