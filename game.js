@@ -2149,6 +2149,11 @@
     image.setAttribute("class","unit-figure");image.setAttribute("href",assetPath(unit.figure));
     image.setAttribute("x",(cx-width/2).toFixed(1));image.setAttribute("y",(cy+foot+4-height).toFixed(1));
     image.setAttribute("width",String(width));image.setAttribute("height",String(height));image.setAttribute("preserveAspectRatio","xMidYMax meet");
+    // Les figurines sont des photos vues de face : pour qu'elles « tournent » avec le plateau, on les traite comme
+    // des silhouettes en carton qui pivotent sur leur socle. Vue de côté (90°), elles s'amincissent ; vue de dos
+    // (au-delà de 90°), l'image est retournée.
+    const turn=Math.cos(isoAngle*Math.PI/180),squash=Math.sign(turn||1)*(0.28+0.72*Math.abs(turn));
+    image.setAttribute("transform",`translate(${cx} 0) scale(${squash.toFixed(3)} 1) translate(${-cx} 0)`);
     if(ring)ring.after(image);else inner.appendChild(image);
     for(const el of inner.querySelectorAll(".active-turn-marker,.engaged-persistent-badge,.weapon-badge,.carried-flag"))el.setAttribute("transform",`translate(0 ${-(height-34)})`+(el.getAttribute("transform")?` ${el.getAttribute("transform")}`:""));
     for(const el of inner.querySelectorAll(".unit-hp-bg,.unit-hp,.unit-name"))el.setAttribute("transform",`translate(0 ${foot})`+(el.getAttribute("transform")?` ${el.getAttribute("transform")}`:""));
