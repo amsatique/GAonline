@@ -148,7 +148,7 @@
   function adjacentRws(state,team,target,type=null){return deployedRws(state,team).filter(r=>(!type||r.rwsType===type)&&distance(r,target)===1);}
   function blockingBitReduction(state,attacker,target){return attacker?.team!==target?.team?adjacentRws(state,target.team,target,"bit-stave").length:0;}
   function challengePairs(state,defenders,team,onlyAerial=false){
-    const candidates=state.units.filter(u=>u.team===team&&u.zone==="board"&&!defenders.includes(u)&&(!onlyAerial||u.rwsType==="bit-stave"));
+    const candidates=state.units.filter(u=>u.team===team&&u.zone==="board"&&!defenders.includes(u)&&(!onlyAerial||u.rwsType==="bit-stave"||u.challenge));
     return candidates.flatMap(unit=>defenders.filter(d=>d.team===team&&(d.weapons?d.zone==="board":d.entityType==="rws"?d.zone==="board":state.garrisons.includes(d))&&distance(unit,d)<=2&&hasLineOfSight(state,unit,d)&&!baseAt(unit.q,unit.r)&&(!d.weapons?!featureTokenAt(state,unit.q,unit.r):true)).map(defender=>({unit,defender})));
   }
   function swapChallenge(unit,defender){const q=unit.q,r=unit.r;unit.q=defender.q;unit.r=defender.r;defender.q=q;defender.r=r;}
@@ -707,7 +707,9 @@
     const exploitWeakness=attacker.id==="gundam-epyon"&&(attacker.aoeExploitWeakness||(defender?.statuses&&Object.values(defender.statuses).some(Boolean)))?2:0;
     const heroSaber=weapon.id==="hero-beam-saber"?(attacker.heroBeamSaberBonus||0):0;
     const heroAllies=weapon.effect==="heroAlliesStrength"?state.units.filter(unit=>unit.id!==attacker.id&&unit.team===attacker.team&&unit.zone==="board"&&distance(attacker,unit)<=3&&hasLineOfSight(state,attacker,unit)).length*2:0;
-    return (attacker.upgrades?.strength||0)+(attacker.tempStrength||0)+(weapon.effect==="speedStrength"?(attacker.upgrades.speed||0):0)+fightToEnd+exploitWeakness+heroSaber+heroAllies+(weapon.effect==="rwsAdjacentStrength"?adjacentRws(state,attacker.team,defender).length:0)+
+    // DX01 Hyper Bazooka : Force +3 contre une cible valant 9 PV ou plus.
+    const strengthVsVp9=weapon.effect==="strengthVsVp9"&&(defender?.vp||0)>=9?3:0;
+    return strengthVsVp9+(attacker.upgrades?.strength||0)+(attacker.tempStrength||0)+(weapon.effect==="speedStrength"?(attacker.upgrades.speed||0):0)+fightToEnd+exploitWeakness+heroSaber+heroAllies+(weapon.effect==="rwsAdjacentStrength"?adjacentRws(state,attacker.team,defender).length:0)+
       Math.max(0,Number(weapon?.tacticStrengthBonus)||0)+
       (attacker.id==="zaku-enforcer"&&defenderIsDamaged?1:0);
   }
@@ -734,7 +736,7 @@
   function rollAttack(state, attacker, defender, weapon, rng = Math.random) {
     const strengthBonus=attackStrengthBonus(state,attacker,defender,weapon);
     const count = Math.max(1, weapon.strength + strengthBonus);
-    const accuracy=attackAccuracy(state,attacker,defender);
+    const accuracy=attackAccuracy(state,attacker,defender)+(Number(weapon?.accuracy)||0);
     const dice = Array.from({ length: count }, () => Math.floor(rng() * 10) + 1);
     const critFloor=attackCritFloor(attacker);
     const results = dice.map(die=>classifyAttackDie(die,accuracy,critFloor));
@@ -747,7 +749,7 @@
   }
 
   function attackResultFromDice(state,attacker,defender,weapon,dice,options={}) {
-    const accuracy=attackAccuracy(state,attacker,defender);
+    const accuracy=attackAccuracy(state,attacker,defender)+(Number(weapon?.accuracy)||0);
     const critFloor=attackCritFloor(attacker);
     const results=dice.map(die=>classifyAttackDie(die,accuracy,critFloor));
     return summarizeAttackResult(state,attacker,defender,weapon,{dice:[...dice],results,accuracy,critFloor,coraxAccuracy:adjacentRws(state,attacker.team,defender,"corax").length,rerollEligible:false,disarmed:false,disarmedPending:false,disarmRerolled:[],criticalEffectsDisabled:!!options.criticalEffectsDisabled});

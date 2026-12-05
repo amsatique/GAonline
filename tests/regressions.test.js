@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxNewtypeReflexes","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -396,7 +396,7 @@ found('EX01 Swift Appropriation can transfer just Energy; Full System Burn requi
  const c=unicornHarness(),d=c.unit('delta-plus',3,3),t=c.unit('torohachi',3,4),u=c.unit('unicorn-gundam',4,4);t.energy=1;const before=d.energy;c.uniUseTactic({id:'swift-appropriation',name:'Swift'},d);assert.equal(t.energy,0);assert.equal(d.energy,before+1);assert.equal(c.commits,1);c.uniUseTactic({id:'full-system-burn',name:'Burn'},t);assert.equal(c.commits,1);assert(!E.hasHover(t));c.uniUseTactic({id:'full-system-burn',name:'Burn'},u);assert.equal(u.movementBonus,3);assert(E.hasHover(u));assert.equal(c.commits,2);
 });
 found('EX01 Target Reacquisition rerolls misses only and draws for three dice',()=>{
- const c=unicornHarness(),a=c.unit('unicorn-gundam',3,3),d=c.unit('aerial',3,4),w=a.weapons[0];c.responseCardReady=(t,id)=>id==='target-reacquisition';c.getTactic=id=>({id});c.openResponse=(cards,play)=>play(cards[0]);c.Math.random=()=>.99;const result=E.attackResultFromDice(c.state,a,d,w,[1,2,3,10]);const n=c.state.hands.fed.length;let done=0;c.uniReacquisition(a,d,w,result,()=>done++);assert.equal(done,1);assert.deepEqual(Array.from(result.dice),[10,10,10,10]);assert.equal(c.state.hands.fed.length,n+1);
+ const c=unicornHarness(),a=c.unit('unicorn-gundam',3,3),d=c.unit('aerial',3,4),w=a.weapons[0];c.state.hands.fed.push('target-reacquisition');c.responseCardReady=(t,id)=>id==='target-reacquisition';c.getTactic=id=>({id});c.openResponse=(cards,play)=>play(cards[0]);c.Math.random=()=>.99;const result=E.attackResultFromDice(c.state,a,d,w,[1,2,3,10]);const n=c.state.hands.fed.length;let done=0;c.uniReacquisition(a,d,w,result,()=>done++);assert.equal(done,1);assert.deepEqual(Array.from(result.dice),[10,10,10,10]);assert.equal(c.state.hands.fed.length,n+1);
 });
 found('EX01 Newtype Destroyer response scope suppresses only opposing team and is released after attack',()=>{
  const c=unicornHarness(),u=c.unit('unicorn-gundam',3,3),e=c.unit('aerial',3,4);let done=0;const options=c.uniScopedOptions(e,[u],{onComplete:()=>done++});assert(c.uniCombatBlocked('zeon'));assert(!c.uniCombatBlocked('fed'));options.onComplete();options.onComplete();assert.equal(done,1);assert(!c.uniCombatBlocked('zeon'));
@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 101 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,101);assert.equal(new Set(cards.map(c=>c.card)).size,101);
+found('All 103 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,103);assert.equal(new Set(cards.map(c=>c.card)).size,103);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -837,4 +837,23 @@ found('DX01/PA01 tactics batch 1: requirements, traits and data integrity',()=>{
  for(const c of D.tactics.filter(c=>['dx01-common','trait-ef','trait-zeon'].includes(c.team))){assert(fs.existsSync(base+c.card),c.card);assert(['COMMAND','RESPONSE','ATTACK'].includes(c.timing));assert(!/[฀-๿]/.test(c.text));}
  // A Zeon-only squad now gets a full legal deck without any demo card.
  const deck=E.buildCustomDeck(['zaku-i','rick-dom','red-comet-zaku'],()=>.4);assert.equal(deck.length,9);assert(deck.every(id=>!['fed','zeon'].includes(card(id).team)||id==='crimson-execution'),deck.join());
+});
+found('DX01 Gundam and GM: official stats, weapon accuracy, Strength vs 9+ VP, native Challenge',()=>{
+ const u=id=>D.units.find(x=>x.id===id),g=u('dx-gundam'),gm=u('gm');
+ assert.deepEqual([g.hp,g.vp,g.tl],[12,8,4]);assert.deepEqual([gm.hp,gm.vp,gm.tl],[10,6,1]);
+ assert.deepEqual(g.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,3,4,'fracture'],[4,4,7,'criticalDamageUpTo4']]);
+ assert.deepEqual(gm.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,3,2,'push1'],[3,1,6,'destroyUpgradeCrit']]);
+ for(const x of [g,gm])assert(fs.existsSync(base+x.card)&&fs.existsSync(base+x.icon));
+ const a=['dx-gundam','gm','ball'],b=['unicorn-gundam','barbatos-lupus-rex','zaku-i'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const s=E.setupGame(()=>.5,f);s.garrisons=[];const unit=id=>s.units.find(x=>x.id===id);
+ const dg=unit('dx-gundam'),m=unit('gm'),ball=unit('ball'),uni=unit('unicorn-gundam'),zk=unit('zaku-i');
+ const put=(x,q,r)=>{x.zone='board';x.q=q;x.r=r;};put(dg,2,1);put(m,2,2);put(ball,3,2);put(uni,2,4);put(zk,9,9);
+ // Hyper Bazooka: Strength +3 only against targets worth 9 VP or more (Unicorn = 10, Zaku I = 5).
+ const baz=dg.weapons[1];assert.equal(E.attackStrengthBonus(s,dg,uni,baz)-E.attackStrengthBonus(s,dg,zk,baz),3);
+ // Beam Spray Gun: Accuracy +1 on top of the positional accuracy.
+ const spray=m.weapons[0],roll=E.rollAttack(s,m,uni,spray,()=>.5);assert.equal(roll.accuracy-E.attackAccuracy(s,m,uni),1);
+ // Native Challenge: GM (not attacked) may swap with an attacked ally within Range 2; Ball has no Challenge.
+ const pairs=E.challengePairs(s,[ball],'fed',true);assert.deepEqual(pairs.map(p=>p.unit.id),['gm']);
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

@@ -213,6 +213,27 @@
     // --- Deluxe Set 01 : Mobile Suits de série (cartes officielles DX01-U05/U07/U08) ---
     // Jouables via « Équipe libre ».
     {
+      id: "dx-gundam", traits: ["trait-ef"], team: "dx01-fed", name: "Gundam [Committed to the End]", model: "RX-78-2", role: "Committed to the End",
+      hp: 12, vp: 8, tl: 4, card: "assets/cards/units/dx01/unit-dx01-u01-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u01.png",
+      weapons: [
+        { id: "dx-gundam-beam-rifle", name: "Beam Rifle", timeline: 2, range: 3, strength: 4, critical: "fracture", criticalTiming: "afterCombatDamage" },
+        { id: "dx-gundam-hyper-bazooka", name: "Hyper Bazooka", timeline: 4, range: 4, strength: 7, effect: "strengthVsVp9", critical: "criticalDamageUpTo4" }
+      ],
+      command: { id: "federation-icon", name: "Federation Icon", energy: 0, text: "Une autre Unité Earth Federation alliée à 4 cases ou moins se déplace de 2 cases", textEn: "Une autre Unité Earth Federation alliée à 4 cases ou moins se déplace de 2 cases." },
+      response: { id: "newtype-reflexes", name: "Newtype Reflexes", energy: 1, text: "Après le jet d’attaque, si cette Unité attaque, placez 2 de ses dés sur Critique", textEn: "Après le jet d’attaque : si cette Unité attaque, elle place 2 de ces dés sur Critique." }
+    },
+    {
+      id: "gm", traits: ["trait-ef"], team: "dx01-fed", name: "GM", model: "RGM-79", role: "Federation Backbone", massProduced: true, basicModel: true, challenge: true,
+      hp: 10, vp: 6, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u04-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u04.png",
+      weapons: [
+        { id: "gm-beam-spray-gun", name: "Beam Spray Gun", timeline: 2, range: 3, strength: 2, accuracy: 1, critical: "push1" },
+        { id: "gm-beam-saber", name: "Beam Saber", timeline: 3, range: 1, strength: 6, critical: "destroyUpgradeCrit" }
+      ],
+      response: { id: "guard", name: "Guard", energy: 1, text: "Après le jet d’attaque, si cette Unité a utilisé Challenge pour cette attaque, elle gagne 1 Amélioration Bouclier", textEn: "Après le jet d’attaque : si cette Unité a utilisé Challenge pour cette attaque, elle gagne 1 Amélioration Bouclier." },
+      response2: { id: "challenge", name: "Challenge", energy: 0, text: "Avant le jet d’attaque, si cette Unité n’est pas en défense, échangez sa position avec un allié en défense à Portée 2 ; elle devient le défenseur à sa place", textEn: "Avant le jet d’attaque : si cette Unité n’est pas en défense, échangez-la avec un allié en défense à Portée 2. Cette Unité devient le défenseur." },
+      ongoing: { id: "basic-model", name: "Basic Model", text: "Quand cette Unité est détruite, sa pénalité de Chronologie est réduite de 1", textEn: "Quand cette Unité est détruite : elle subit 1 de pénalité de Chronologie en moins." }
+    },
+    {
       id: "zaku-i", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
       hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
       weapons: [

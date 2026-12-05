@@ -234,7 +234,7 @@
   function uniReacquisition(attacker,defender,weapon,result,done){
     if(!result||result.reacquisitionOffered){done();return;}result.reacquisitionOffered=true;
     const targets=result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender];
-    if(state.factions?.[attacker.team]!=="unicorn"||E.responsesBlocked(attacker,targets,attacker.team)||!responseCardReady(attacker.team,"target-reacquisition")){done();return;}
+    if(!state.hands?.[attacker.team]?.includes("target-reacquisition")||E.responsesBlocked(attacker,targets,attacker.team)||!responseCardReady(attacker.team,"target-reacquisition")){done();return;}
     const classifications=targets.map(t=>E.attackResultFromDice(state,attacker,t,weapon,result.dice).results);
     const choices=result.dice.map((d,i)=>i).filter(i=>classifications.every(r=>r[i]==="miss"));if(!choices.length){done();return;}
     const card=getTactic("target-reacquisition",attacker.team),apply=indices=>{if(!indices.length){done();return;}useResponse(card);const dice=[...result.dice];indices.forEach(i=>dice[i]=Math.floor(Math.random()*10)+1);const fresh=E.attackResultFromDice(state,attacker,defender,weapon,dice,{criticalEffectsDisabled:result.criticalEffectsDisabled});Object.assign(result,{dice:fresh.dice,results:fresh.results,hits:fresh.hits,criticals:fresh.criticals,damage:fresh.damage,criticalBonusDamage:fresh.criticalBonusDamage});if(result.sharedThreshold)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,targets);if(indices.length>=3&&state.tacticDecks[attacker.team].length){state.hands[attacker.team].push(state.tacticDecks[attacker.team].shift());addLog("Target Reacquisition : Pioche 1");}lastDice=result;addLog(`Target Reacquisition : Relance ${indices.length}`);renderAll();showDiceRoll(result,"TARGET REACQUISITION",done,{sharedThreshold:!!result.sharedThreshold,aoeDisplay:result.aoeDisplay,manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});};
@@ -375,23 +375,40 @@
     }
   }
   function exOfferChallenge(attacker,targets,done){
-    const side=targets[0]?.team;if(!side||state.factions?.[side]!=="witch"||E.responsesBlocked(attacker,targets,side)){done();return;}
+    const side=targets[0]?.team;if(!side||E.responsesBlocked(attacker,targets,side)){done();return;}
+    state.units.forEach(u=>{u.guardReady=false;});
     const native=E.challengePairs(state,targets,side,true);
     const usePair=(pair,next)=>{
       const a={q:pair.unit.q,r:pair.unit.r},b={q:pair.defender.q,r:pair.defender.r};E.swapChallenge(pair.unit,pair.defender);E.syncObjective(state,pair.unit);E.syncObjective(state,pair.defender);pair.unit.lastMovePath=[a,b];pair.defender.lastMovePath=[b,a];targets[targets.indexOf(pair.defender)]=pair.unit;
       clearAdvanceUndo(pair.unit);clearAdvanceUndo(pair.defender);
+      if((pair.unit.originalId||pair.unit.id)==="gm")pair.unit.guardReady=true;
       addLog(`Challenge : ${pair.unit.name} défend à la place de ${pair.defender.name||"Garnison"}`);renderAll();
       // Swap is simultaneous; both units have ended movement, even though only one is the new defender.
       afterUnitMove(pair.unit,"swap",()=>{if(pair.defender.weapons)afterUnitMove(pair.defender,"swap",next,true);else next();},true);
     };
     const tactic=()=>{
-      const pairs=E.challengePairs(state,targets,side).filter(p=>p.unit.rwsType!=="bit-stave");
+      const pairs=E.challengePairs(state,targets,side).filter(p=>p.unit.rwsType!=="bit-stave"&&!p.unit.challenge);
       if(!pairs.length||!responseCardReady(side,"interception")){done();return;}
       const card=getTactic("interception",side);openResponse([card],()=>{closeModal();exChoose(side,pairs,"Interception",pair=>{useResponse(card);usePair(pair,done);},done,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);},done,{challengeGain:Math.max(...pairs.map(p=>p.unit.hp-p.defender.hp))});
     };
     if(!native.length){tactic();return;}
     if(isAiTeam(side)&&Math.max(...native.map(p=>p.unit.hp-p.defender.hp))<3){tactic();return;}
     exChoose(side,native,"Challenge",pair=>usePair(pair,done),tactic,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);
+  }
+  // DX01 Gundam — Newtype Reflexes (RESPONSE, Énergie 1) : après son jet d'attaque, place 2 dés sur Critique.
+  function dxNewtypeReflexes(attacker,defender,weapon,result,done){
+    if(!result||result.dxReflexesOffered||attacker?.id!=="dx-gundam"||attacker.energy<1||E.responsesBlocked(attacker,result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender],attacker.team)){done();return;}
+    result.dxReflexesOffered=true;
+    const order={miss:0,hit:1};
+    const dice=(result.dice||[]).map((d,i)=>({d,i,result:result.results[i]})).filter(x=>x.result!=="critical").sort((a,b)=>order[a.result]-order[b.result]).slice(0,2);
+    if(!dice.length){done();return;}
+    const apply=()=>{
+      attacker.energy--;clearAdvanceUndo(attacker);
+      for(const x of dice)E.setCriticalDie(state,attacker,defender,weapon,result,x.i);
+      addLog(`Newtype Reflexes : ${attacker.name} place ${dice.length} dé(s) sur Critique`);lastDice=result;renderAll();done();
+    };
+    if(isAiTeam(attacker.team)){if(dice.some(x=>x.result==="miss")||!result.criticals)apply();else done();return;}
+    exChoose(attacker.team,[{name:`Placer ${dice.length} dé(s) sur Critique (${dice.map(x=>x.d).join(", ")}) · Énergie 1`}],"RÉACTION D’UNITÉ // NEWTYPE REFLEXES",apply,done);
   }
   function exPermet(attacker,defender,weapon,result,done){
     if(!result||result.exPermetOffered||E.responsesBlocked(attacker,result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender],attacker.team)){done();return;}result.exPermetOffered=true;
@@ -513,7 +530,7 @@
       renderAll();destroyBreakingBlowUpgrades(attacker.team,targets,afterAttacker);
     },afterAttacker,{targets:targets.length,targetUpgrades:targets.filter(t=>t?.weapons&&t.zone==="board").reduce((sum,t)=>sum+totalUpgrades(t),0),attackBoostValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,3):undefined,breakingBlowValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,2):undefined});
     };
-    if(state.factions?.[attacker.team]==="unicorn")uniOfferSynchrony(attacker,targets,weapon,afterSynchrony);else afterSynchrony();
+    if(state.units.some(u=>(u.originalId||u.id)==="unicorn-gundam"&&u.team===attacker.team&&u.zone==="board"))uniOfferSynchrony(attacker,targets,weapon,afterSynchrony);else afterSynchrony();
     };
     // The activating side has priority, even for a Return Fire attack by the other side.
     const activeTeam=activeUnit()?.team||attacker.team;
@@ -555,6 +572,16 @@
   }
 
   function offerQuickBlock(attacker,entries,reductions,onComplete=()=>{}) {
+    // DX01 GM — Guard (RESPONSE, Énergie 1) : après le jet d'attaque, si GM a utilisé Challenge pour cette attaque, +1 Bouclier.
+    const guard=entries.map(entry=>entry.target).find(target=>target?.guardReady&&target.zone==="board");
+    if(guard){
+      guard.guardReady=false;
+      if(guard.energy>=1&&!E.responsesBlocked(attacker,entries.map(e=>e.target),guard.team)){
+        const again=()=>offerQuickBlock(attacker,entries,reductions,onComplete);
+        exChoose(guard.team,[{name:"Gagner 1 Amélioration Bouclier · Énergie 1"}],"RÉACTION D’UNITÉ // GUARD",()=>{guard.energy--;grantUpgrade(guard,"shield",1);addLog(`Guard : ${guard.name} gagne 1 Amélioration Bouclier`);renderAll();again();},again);
+        return;
+      }
+    }
     let candidates=entries.filter(entry=>entry.target&&(entry.result?.damage||0)>0);
     const defendingTeam=candidates[0]?.target?.team;
     if(!defendingTeam||E.responsesBlocked(attacker,entries.map(e=>e.target),defendingTeam)){onComplete();return;}
@@ -3489,7 +3516,7 @@
   }
 
   function offerWeaponAfterRollEffect(attacker,defender,weapon,onComplete=()=>{}) {
-    exPermet(attacker,defender,weapon,lastDice,()=>{if(state.factions?.[attacker.team]==="unicorn")uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);});
+    dxNewtypeReflexes(attacker,defender,weapon,lastDice,()=>exPermet(attacker,defender,weapon,lastDice,()=>{if(state.hands?.[attacker.team]?.includes("target-reacquisition"))uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);}));
   }
   function offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete=()=>{}) {
     if(weapon.effect==="disableAllShields"&&attacker.rwsType==="corax"){
@@ -3793,6 +3820,8 @@
       const queue=E.allEnemies(state,remote).filter(t=>E.distance(remote,t)===1).sort((a,b)=>Number(b.entityType==="rws")-Number(a.entityType==="rws"));
       const next=()=>{const t=queue.shift();if(!t){onComplete();return;}exDeal(attacker,t,2,"Critique Beam Saber",next);};next();return;
     }
+    if(weapon.critical==="destroyUpgradeCrit"&&defender?.weapons&&defender.zone==="board"&&totalUpgrades(defender)>0){addLog(`Critique ${weapon.name} : 1 Amélioration détruite sur ${defender.name}`);destroyBreakingBlowUpgrades(attacker.team,[defender],onComplete);return;}
+    if(weapon.critical==="push1"){beginPushDirection(attacker,defender,1,onComplete,`Critique ${weapon.name}`);return;}
     if(weapon.critical==="gainEnergy1"){attacker.energy+=1;addLog(`Critique ${weapon.name} : Énergie +1`);}
     if(weapon.critical==="gainSpeed"){grantUpgrade(attacker,"speed",1);addLog("Critique Beam Rifle : Amélioration Vitesse +1");}
     if (weapon.critical==="slow") applyDebuff(defender,"slow");
@@ -4156,6 +4185,15 @@
         if(!adjacent.length){addLog("Push Through : aucune Unité ennemie adjacente à pousser");menuOpen=true;renderAll();return;}
         selectEnemy(unit,1,"Push Through : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>beginPushDirection(unit,target,2,()=>renderAll(),"Push Through"),enemy=>adjacent.includes(enemy),{required:true});
       },moved);},{allowStay:true});
+      return;
+    }
+    if(ability.id==="federation-icon"){
+      const allies=state.units.filter(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&E.hasTrait(x,"trait-ef")&&E.distance(unit,x)<=4&&E.reachable(state,x,2).size>0);
+      if(!allies.length){addLog("Federation Icon : aucune autre Unité Earth Federation alliée à 4 cases ou moins");menuOpen=true;renderAll();return;}
+      exChoose(unit.team,allies,"FEDERATION ICON",ally=>{
+        const started=startMoveFor(ally,2,0,"Federation Icon",moved=>{spend();afterUnitMove(ally,"ability",()=>{menuOpen=true;renderAll();},moved);},{allowStay:true,onCancel:()=>{menuOpen=true;renderAll();}});
+        if(!started){addLog("Federation Icon : aucune case accessible");menuOpen=true;renderAll();}
+      },()=>{menuOpen=true;renderAll();},ally=>`${ally.name} · se déplace de 2 cases`);
       return;
     }
     if(ability.id==="emergency-repairs"){

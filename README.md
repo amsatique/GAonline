@@ -39,9 +39,15 @@ Après le nombre de joueurs, le jeu demande « Jeu officiel » ou « Démo ». L
 
 Le choix d'équipe propose « Composer son équipe » : 3 Unités au choix parmi toutes les boîtes, selon les règles officielles (livret p. 39-40). Le paquet de 9 cartes est construit automatiquement : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité de l'équipe d'origine de la carte, les autres sont libres. Limite actuelle : les deux camps ne peuvent pas aligner la même Unité, sauf celles de l'EX-01 et de l'EX-02 (le code identifie les autres par leur `id`).
 
-## Unités du Deluxe Set 01
+## Deluxe Set 01 et Paint Pack 01
 
-Ajoutées d'après les cartes officielles, jouables via l'équipe libre : Zaku I, Ball et Rick Dom. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et en attendant les cartes Tactique du Deluxe Set, leur paquet ne contient que des cartes sans condition. Restent à faire : GM, Oggo, Zeong, Zaku Minelayer, les variantes Deluxe et Paint Pack de Gundam / Guncannon / Guntank, les vaisseaux (White Base, Musai) et les 36 cartes Tactique du Deluxe Set.
+Contenu officiel ajouté d'après les cartes et le livret de règles, jouable via l'équipe libre.
+
+- **Unités** : Gundam « Committed to the End », GM, Ball, Zaku I, Rick Dom. Elles appartiennent aux équipes « réservoir » `dx01-fed` / `dx01-zeon` (`builderOnly`, sans trio prédéfini) et portent leur trait officiel (`traits: ["trait-ef"]` ou `["trait-zeon"]`).
+- **Cartes Tactique** (12) : Patch System, Focus, Shoulder Bash, Contest Ground, Breaker Sweep, Clean Shot, Pin Down, Federation Fire, Underdog Strike, Systematic Elimination, Formation Defense, Federation Shield. `team: "dx01-common"` = sans condition ; `trait-ef` / `trait-zeon` = au moins une Unité portant ce trait.
+- **Restent à faire** : Guncannon, Guntank, Oggo, Zeong, Zaku Minelayer, les trois Unités du Paint Pack, les vaisseaux (White Base, Musai), les cartes Signature et le reste des cartes Tactique.
+
+Les capacités liées à une Unité ne doivent jamais tester la faction du camp (`state.factions`) : en équipe libre, une Unité peut être dans n'importe quelle équipe. Tester la présence de l'Unité ou de la carte.
 
 ## Lancer en local avec Docker
 
