@@ -138,7 +138,7 @@
   const SIDE_COLORS = Object.freeze({ blue:"#36b7ff", red:"#ff405a" });
   function sidePalette(team) { return E.matchSidePalette(state?.factions||matchFactions,team); }
   function sideColor(team) { return SIDE_COLORS[sidePalette(team)]; }
-  function addLog(message) { state.log.unshift(message); state.log = state.log.slice(0, 14); }
+  function addLog(message) { state.log.unshift(message); state.log = state.log.slice(0, 14); if (typeof window !== "undefined" && window.__gaTrace) { window.__gaTrace.push(message); if (window.__gaTrace.length > 400) window.__gaTrace.shift(); } }
   function totalUpgrades(unit) { return Object.values(unit.upgrades).reduce((a,b) => a+b, 0); }
   function getTactic(id,ownerTeam=null) {
     const card=D.tactics.find(item => item.id === id);
@@ -744,7 +744,10 @@
     return true;
   }
   function assetPath(path) { return window.GA_ASSETS?.[path] || path; }
-  function isAiTeam(team) { return matchMode === "ai" && team === aiTeam; }
+  // Mode de test « ?autoplay » : l'IA joue les deux camps d'une partie 1 joueur, pour enchaîner des parties
+  // complètes dans un navigateur piloté (voir tests/autoplay.js). Sans ce paramètre, rien ne change.
+  function autoplayMode() { return typeof location !== "undefined" && /[?&]autoplay\b/.test(location.search || ""); }
+  function isAiTeam(team) { return matchMode === "ai" && (team === aiTeam || autoplayMode()); }
   function isAiTurn() { return !!state?.activeUnitId && isAiTeam(activeUnit()?.team); }
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
   function weaponRange(weapon) { return Number.isFinite(weapon?.range)?weapon.range:weapon?.aoe?3:0; }
@@ -3574,7 +3577,7 @@
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
       attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
-      if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
+      if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=(typeof defender!=="undefined"?defender?.id:null)??null;}
     }
     const garrisonPresent=()=>garrison.entityType==="rws"?garrison.zone==="board":state.garrisons.some(item=>item.id===garrison.id);
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
@@ -3879,7 +3882,7 @@
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
       attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
-      if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
+      if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=(typeof defender!=="undefined"?defender?.id:null)??null;}
     }
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
       return beginPullToward(attacker,defender,()=>resolveAttack(attacker,defender,weapon,{...committedOptions,pullResolved:true}),weapon.name);
@@ -5867,6 +5870,11 @@
 
   $("#restart-btn").addEventListener("click",()=>{if(confirm("Recommencer la partie et effacer l’état actuel ?"))resetGame();});
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
+  if(autoplayMode()){
+    window.__gaTrace=[];
+    window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,
+      modal:document.querySelector("#game-modal.show")?.textContent?.slice(0,160)||null,units:(state?.units||[]).map(u=>`${u.id}@${u.zone}:${u.hp}`).join(" "),logSize:window.__gaTrace.length})};
+  }
   $("#guide-btn")?.addEventListener("click",()=>showGuide(0));
   $("#title-guide")?.addEventListener("click",()=>{SFX.menuConfirm?.();showGuide(0);});
   $("#title-stats")?.addEventListener("click",()=>{SFX.menuConfirm?.();showStats();});
