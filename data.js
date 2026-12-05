@@ -265,6 +265,32 @@
       ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
     },
     {
+      id: "zeong", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zeong", model: "MSN-02", role: "Zeon’s Final Weapon", hover: true,
+      hp: 13, vp: 9, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u09-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u09.png",
+      weapons: [
+        { id: "zeong-waist-cannon", name: "Waist Mega Particle Cannon", timeline: 2, range: 2, strength: 4, critical: "slow" },
+        { id: "zeong-arm-cannon", name: "Arm Mega Particle Cannon", timeline: 4, range: "SP", strength: 6, aoe: "bopMissile", effect: "energyStrength2", critical: "damage1" }
+      ],
+      // Forme « Zeong Head » (carte DX01-U09A) prise via Emergency Escape ; l'Unité redevient Zeong quand la tête est détruite.
+      headForm: {
+        name: "Zeong Head", hp: 3, card: "assets/cards/units/dx01/unit-dx01-u09a-en.webp", icon: "assets/icons/icon-dx01-u09a.png",
+        weapons: [{ id: "zeong-head-cannon", name: "Head Mega Particle Cannon", timeline: 2, range: 3, strength: 4, accuracy: 1, critical: "damage2" }]
+      },
+      response: { id: "emergency-escape", name: "Emergency Escape", energy: 1, text: "Quand cette Unité devrait être détruite, retirez tous ses Dégâts : elle se transforme en Zeong Head (HP 3) à la place. Quand Zeong Head est détruit, l’Unité retourne en réserve sous sa forme Zeong", textEn: "Quand cette Unité devrait être détruite : retirez tous ses Dégâts et elle se transforme en Zeong Head à la place." },
+      ongoing: { id: "judgement-of-zeon", name: "Judgement of Zeon", text: "Les Dégâts hors combat infligés aux ennemis par cette Unité et par les autres Unités Zeon alliées à 4 cases ou moins augmentent de 1", textEn: "Augmentez de 1 les Dégâts hors combat infligés aux ennemis par cette Unité et par les autres Unités Zeon alliées à 4 cases ou moins." },
+      ongoing2: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
+    },
+    {
+      id: "zaku-minelayer", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku Minelayer", model: "MS-06F", role: "Minefield Architect", spaceMines: 6,
+      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u10-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u10.png",
+      weapons: [
+        { id: "minelayer-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 3, critical: "disarm" },
+        { id: "minelayer-machine-gun", name: "Machine Gun", timeline: 3, range: 3, strength: 5, critical: "push2" }
+      ],
+      command: { id: "mine-cluster", name: "Mine Cluster", energy: 1, text: "Déployez jusqu’à 2 Space Mines sur des cases vides à Portée 3. Une mine explose quand un ennemi termine un déplacement dessus ou à côté : 2 Dégâts à chaque ennemi sur la mine ou adjacent, puis elle retourne dans la réserve de l’Unité (6 mines)", textEn: "Déployez jusqu’à 2 Space Mines sur des cases vides à Portée 3." },
+      command2: { id: "mine-pack-thrusters", name: "Mine Pack Thrusters", energy: 0, text: "Déplacez-vous de 1 case vers ou à l’opposé d’une Space Mine alliée à Portée 3, puis reprenez les mines alliées sur votre case ou adjacentes", textEn: "Déplacez-vous de 1 case vers ou à l’opposé d’une Space Mine alliée à Portée 3. Ajoutez à sa réserve autant de Space Mines alliées que vous voulez parmi celles sur sa case ou adjacentes." }
+    },
+    {
       id: "zaku-i", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
       hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
       weapons: [

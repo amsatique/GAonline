@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 106 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,106);assert.equal(new Set(cards.map(c=>c.card)).size,106);
+found('All 108 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,108);assert.equal(new Set(cards.map(c=>c.card)).size,108);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -876,6 +876,30 @@ found('DX01 Guncannon, Guntank and Oggo: official stats, Entrenched, Fueled, Bop
   // Quadruple Bop Missile: 7 distinct hexes, centre 2 hexes away, one hex adjacent to the unit, in all six rotations.
   const c=harness({fed:f.fed,zeon:f.zeon});c.load('twinBusterRawPattern');const t2=c.state.units.find(x=>x.id==='dx-guntank');t2.zone='board';t2.q=7;t2.r=6;
   for(let rot=0;rot<6;rot++){const p=c.twinBusterRawPattern(t2,rot,t2.weapons[0]);assert.equal(p.length,7);assert.equal(new Set(p.map(h=>E.key(h.q,h.r))).size,7);assert.equal(E.distance(t2,p[0]),2);assert.equal(p.filter(h=>E.distance(t2,h)===1).length,1);assert(p.slice(1).every(h=>E.distance(p[0],h)===1));}
+ }finally{D.map=prev;}
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+});
+found('DX01 Zeong and Zaku Minelayer: transformation, Judgement of Zeon, Space Mines',()=>{
+ const u=id=>D.units.find(x=>x.id===id),z=u('zeong'),ml=u('zaku-minelayer');
+ assert.deepEqual([z.hp,z.vp,z.tl],[13,9,3]);assert.deepEqual([ml.hp,ml.vp,ml.tl,ml.spaceMines],[12,7,2,6]);
+ assert.deepEqual(z.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,2,4,'slow'],[4,'SP',6,'damage1']]);assert.deepEqual(z.headForm.weapons.map(w=>[w.timeline,w.range,w.strength,w.accuracy,w.critical]),[[2,3,4,1,'damage2']]);
+ assert.deepEqual(ml.weapons.map(w=>[w.timeline,w.range,w.strength,w.critical]),[[2,1,3,'disarm'],[3,3,5,'push2']]);
+ for(const p of [z.card,z.icon,z.headForm.card,z.headForm.icon,ml.card,ml.icon])assert(fs.existsSync(base+p),p);
+ const a=['zeong','zaku-minelayer','zaku-i'],b=['gm','ball','dx-gundam'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const prev=D.map;D.map=D.maps['sleeping-leviathan'];try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];const unit=id=>s.units.find(x=>x.id===id),zg=unit('zeong'),mine=unit('zaku-minelayer'),zk=unit('zaku-i'),gm=unit('gm');
+  const put=(x,q,r)=>{x.zone='board';x.q=q;x.r=r;};put(zg,3,3);put(mine,3,5);put(zk,12,10);put(gm,9,3);
+  // Judgement of Zeon: +1 non-combat damage for Zeong and allied Zeon units within 4 hexes, never for far allies or enemies.
+  assert.equal(E.judgementOfZeonBonus(s,zg,gm),1);assert.equal(E.judgementOfZeonBonus(s,mine,gm),1);assert.equal(E.judgementOfZeonBonus(s,zk,gm),0);assert.equal(E.judgementOfZeonBonus(s,gm,zg),0);
+  // Emergency Escape needs Energy 1: without it Zeong is simply defeated.
+  zg.hp=0;zg.energy=0;assert.equal(E.defeatUnit(s,zg,'zeon'),true);assert.equal(zg.zone,'reserve');assert.equal(s.vp.zeon,9);
+  // With Energy: becomes Zeong Head (HP 3) on the spot, no VP; the head then dies normally and Zeong returns to Reserve at full HP.
+  put(zg,3,3);zg.hp=0;zg.energy=1;assert.equal(E.defeatUnit(s,zg,'zeon'),false);assert(zg.zeongHead);assert.deepEqual([zg.name,zg.hp,zg.maxHp,zg.zone,zg.energy],['Zeong Head',3,3,'board',0]);assert.equal(zg.weapons[0].id,'zeong-head-cannon');assert.equal(s.vp.zeon,9);
+  zg.hp=0;assert.equal(E.defeatUnit(s,zg,'zeon'),true);assert(!zg.zeongHead);assert.deepEqual([zg.name,zg.hp,zg.maxHp,zg.zone],['Zeong',13,13,'reserve']);assert.equal(zg.weapons.length,2);assert.equal(s.vp.zeon,18);
+  // Space Mines: 6 in supply, placed within Range 3, share the detonation trigger, never hit allies.
+  assert.equal(mine.spaceMines,6);const m1=E.placeFusionCharge(s,mine,4,5,'mine');assert(m1&&m1.kind==='mine');assert.equal(mine.spaceMines,5);assert.equal(E.placeFusionCharge(s,mine,9,9,'mine'),null);
+  assert.equal(E.fusionDetonations(s,zk).length,0);gm.q=5;gm.r=5;assert.deepEqual(E.fusionDetonations(s,gm),[m1]);assert.deepEqual(E.fusionVictims(s,m1),[gm]);
  }finally{D.map=prev;}
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

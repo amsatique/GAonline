@@ -314,18 +314,19 @@
     for(const c of state.fusionCharges||[])if(E.distance(c,h)<=1)value-=6;
     return value;
   }
-  function useFusionCharges(unit,onDone=()=>{menuOpen=true;renderAll();}){
-    let placed=0;
-    const finish=()=>{if(placed)state.activation.fusionUsed=true;onDone();};
+  // kind "fusion" (Gravedigger) ou "mine" (Zaku Minelayer — Mine Cluster) ; onFirst est appelé à la première pose (paiement).
+  function useFusionCharges(unit,onDone=()=>{menuOpen=true;renderAll();},kind="fusion",onFirst=null){
+    let placed=0;const label=kind==="mine"?"Space Mine":"Fusion Charge";
+    const finish=()=>{if(placed&&kind==="fusion")state.activation.fusionUsed=true;onDone();};
     const step=()=>{
-      const cells=E.fusionChargeDestinations(state,unit);
-      if(placed>=2||!cells.length||!(unit.fusionCharges>0)){finish();return;}
-      exSelectHex(unit,cells,`Fusion Charges : choisissez une case vide à Portée 3 (${placed+1}/2)`,h=>{
-        if(E.placeFusionCharge(state,unit,h.q,h.r)){placed++;clearAdvanceUndo(unit);addLog(`${unit.name} pose une Fusion Charge en ${h.q},${h.r}`);}
+      const cells=E.fusionChargeDestinations(state,unit,kind);
+      if(placed>=2||!cells.length||!(E.chargeSupply(unit,kind)>0)){finish();return;}
+      exSelectHex(unit,cells,`${label}s : choisissez une case vide à Portée 3 (${placed+1}/2)`,h=>{
+        if(E.placeFusionCharge(state,unit,h.q,h.r,kind)){if(!placed&&onFirst)onFirst();placed++;clearAdvanceUndo(unit);addLog(`${unit.name} pose une ${label} en ${h.q},${h.r}`);}
         renderAll();step();
       },finish,h=>fusionPlacementScore(unit,h));
     };
-    if(!E.fusionChargeDestinations(state,unit).length){addLog("Fusion Charges : aucune case vide à portée");onDone();return;}
+    if(!E.fusionChargeDestinations(state,unit,kind).length){addLog(`${label}s : aucune case vide à portée`);onDone();return;}
     step();
   }
   function exDirect(unit,ability,spend){
@@ -530,7 +531,12 @@
       renderAll();destroyBreakingBlowUpgrades(attacker.team,targets,afterAttacker);
     },afterAttacker,{targets:targets.length,targetUpgrades:targets.filter(t=>t?.weapons&&t.zone==="board").reduce((sum,t)=>sum+totalUpgrades(t),0),attackBoostValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,3):undefined,breakingBlowValue:isAiTeam(attacker.team)&&Number.isFinite(weapon.strength)&&A.attackBoostValue?A.attackBoostValue(state,attacker,targets,weapon,E,2):undefined});
     };
-    if(state.units.some(u=>(u.originalId||u.id)==="unicorn-gundam"&&u.team===attacker.team&&u.zone==="board"))uniOfferSynchrony(attacker,targets,weapon,afterSynchrony);else afterSynchrony();
+    const afterEnergyBoost=()=>{if(state.units.some(u=>(u.originalId||u.id)==="unicorn-gundam"&&u.team===attacker.team&&u.zone==="board"))uniOfferSynchrony(attacker,targets,weapon,afterSynchrony);else afterSynchrony();};
+    // DX01 Zeong — Arm Mega Particle Cannon : [Before Attack Roll] dépenser 1 Énergie pour Force +2.
+    if(weapon.effect==="energyStrength2"&&attacker.energy>=1&&!weapon.energyBoostOffered){
+      weapon.energyBoostOffered=true;
+      exChoose(attacker.team,[{name:"Dépenser 1 Énergie : Force +2 pour cette attaque"}],`${weapon.name.toUpperCase()} // AVANT LE JET D’ATTAQUE`,()=>{attacker.energy-=1;weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+2;addLog(`${weapon.name} : Énergie 1 dépensée — Force +2`);renderAll();afterEnergyBoost();},afterEnergyBoost);
+    }else afterEnergyBoost();
     };
     // The activating side has priority, even for a Return Fire attack by the other side.
     const activeTeam=activeUnit()?.team||attacker.team;
@@ -2026,7 +2032,7 @@
     }
     for(const charge of state.fusionCharges||[]){
       const fx=x0+charge.q*dx, fy=y0+(charge.r+(charge.q&1)*.5)*dy;
-      cells+=`<g class="fusion-charge ${charge.team}" aria-label="Fusion Charge"><title>Fusion Charge (${teamName(charge.team)}) — explose si un ennemi termine un déplacement ici ou à côté : 1 Dégât + Fracture</title><path d="M ${fx} ${fy-11} L ${fx+10} ${fy} L ${fx} ${fy+11} L ${fx-10} ${fy} Z"></path><circle cx="${fx}" cy="${fy}" r="3"></circle></g>`;
+      cells+=`<g class="fusion-charge ${charge.kind==="mine"?"space-mine":""} ${charge.team}" aria-label="${charge.kind==="mine"?"Space Mine":"Fusion Charge"}"><title>${charge.kind==="mine"?"Space Mine":"Fusion Charge"} (${teamName(charge.team)}) — explose si un ennemi termine un déplacement ici ou à côté : ${charge.kind==="mine"?"2 Dégâts":"1 Dégât + Fracture"}</title><path d="M ${fx} ${fy-11} L ${fx+10} ${fy} L ${fx} ${fy+11} L ${fx-10} ${fy} Z"></path><circle cx="${fx}" cy="${fy}" r="3"></circle></g>`;
     }
     let units = "";
     for (const unit of state.units.filter(u=>u.zone==="board"||u.zone==="deploying")) {
@@ -2096,6 +2102,7 @@
       if(corax)effects.push({type:"corax-locked",kind:"status",text:"VERROU",title:`VERROU CORAX · Précision ennemie +${corax}`});
     }
     if(unit.zone!=="reserve"&&E.engagedTargets(state,unit).length)effects.push({type:"engaged",kind:"status",text:"E",title:"Engagement — Déplacement -1, et l’attaque doit viser au moins 1 cible engagée"});
+    if(unit.spaceMines!==undefined)effects.push({type:"fusion",kind:"buff",text:`MINE×${unit.spaceMines}`,title:"Space Mines en réserve — Mine Cluster en pose jusqu’à 2 à Portée 3"});
     if(unit.fusionCharges>0)effects.push({type:"fusion",kind:"buff",text:`FC×${unit.fusionCharges}`,title:"Fusion Charges en réserve — à poser via le menu de l’Unité (Portée 3)"});
     if(unit.zone!=="reserve"&&E.terrainAt(state,unit.q,unit.r)==="minovsky")effects.push({type:"minovsky",kind:"status",text:"MP",title:"Minovsky Particles — Précision -2 pour toute attaque non adjacente depuis ou vers cette zone"});
     if(unit.zone!=="reserve"&&E.terrainAt(state,unit.q,unit.r)==="water")effects.push({type:"water",kind:"status",text:"≈",title:"Eau — Déplacement -1 en partant de l’eau · Précision -1 par camp dans l’eau (cumulable)"});
@@ -3049,19 +3056,21 @@
         const charge=chargeQueue.shift();
         if(!charge){
           renderAll();
-          if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Fusion Charge"))return;
+          if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Explosion"))return;
           resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,reactiveResolved);return;
         }
         if(!state.fusionCharges.includes(charge)){nextCharge();return;}
         const owner=state.units.find(u=>u.id===charge.ownerId&&u.team===charge.team)||{team:charge.team,name:"Fusion Charge"};
         const victims=E.fusionVictims(state,charge);
         E.removeFusionCharge(state,charge);
-        addLog(`Fusion Charge : explosion en ${charge.q},${charge.r} — 1 Dégât et Fracture pour ${victims.length} ennemi(s)`);
+        const mine=charge.kind==="mine",chargeName=mine?"Space Mine":"Fusion Charge";
+        if(mine&&owner.spaceMines!==undefined)owner.spaceMines+=1;
+        addLog(mine?`Space Mine : explosion en ${charge.q},${charge.r} — 2 Dégâts pour ${victims.length} ennemi(s), la mine retourne en réserve`:`Fusion Charge : explosion en ${charge.q},${charge.r} — 1 Dégât et Fracture pour ${victims.length} ennemi(s)`);
         const victimQueue=victims.slice();
         const nextVictim=()=>{
           const victim=victimQueue.shift();
           if(!victim){nextCharge();return;}
-          exDeal(owner,victim,1,"Fusion Charge",()=>{if(victim.weapons&&!victim.entityType&&victim.zone==="board")applyDebuff(victim,"fracture");nextVictim();});
+          exDeal(owner,victim,mine?2:1,chargeName,()=>{if(!mine&&victim.weapons&&!victim.entityType&&victim.zone==="board")applyDebuff(victim,"fracture");nextVictim();});
         };
         nextVictim();
       };
@@ -3488,6 +3497,7 @@
 
 
   function applyUnitDamagePending(source,target,amount,label,sourceType="direct") {
+    if(sourceType!=="attack"&&amount>0&&E.judgementOfZeonBonus(state,source,target)){amount+=1;addLog(`Judgement of Zeon : ${label} inflige 1 Dégât de plus`);}
     const to={q:target.q,r:target.r};
     const applied=E.applyDamage(target,amount,{sourceType});
     if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
@@ -4231,6 +4241,22 @@
         if(!adjacent.length){addLog("Push Through : aucune Unité ennemie adjacente à pousser");menuOpen=true;renderAll();return;}
         selectEnemy(unit,1,"Push Through : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>beginPushDirection(unit,target,2,()=>renderAll(),"Push Through"),enemy=>adjacent.includes(enemy),{required:true});
       },moved);},{allowStay:true});
+      return;
+    }
+    if(ability.id==="mine-cluster"){
+      if(!(unit.spaceMines>0)||!E.fusionChargeDestinations(state,unit,"mine").length){addLog(unit.spaceMines>0?"Mine Cluster : aucune case vide à Portée 3":"Mine Cluster : plus de Space Mine en réserve");menuOpen=true;renderAll();return;}
+      useFusionCharges(unit,()=>{menuOpen=true;renderAll();},"mine",spend);return;
+    }
+    if(ability.id==="mine-pack-thrusters"){
+      const mines=()=>(state.fusionCharges||[]).filter(c=>c.kind==="mine"&&c.team===unit.team&&c.ownerId===unit.id);
+      if(!mines().some(c=>E.distance(unit,c)<=3)){addLog("Mine Pack Thrusters : aucune Space Mine alliée à Portée 3");menuOpen=true;renderAll();return;}
+      const collect=()=>{
+        const near=mines().filter(c=>E.distance(unit,c)<=1);
+        if(!near.length){menuOpen=true;renderAll();return;}
+        exChoose(unit.team,[{name:`Reprendre ${near.length} Space Mine(s) adjacente(s)`}],"MINE PACK THRUSTERS",()=>{near.forEach(c=>{E.removeFusionCharge(state,c);unit.spaceMines+=1;});addLog(`Mine Pack Thrusters : ${near.length} Space Mine(s) reprise(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();});
+      };
+      const started=startMoveFor(unit,1,0,"Mine Pack Thrusters",moved=>{spend();afterUnitMove(unit,"ability",collect,moved);},{allowStay:true});
+      if(!started){spend();collect();}
       return;
     }
     if(ability.id==="long-range-assault"){
@@ -5154,6 +5180,9 @@
     const takePrimary=()=>aiWaitForSettled(unit,()=>aiTakePrimary(unit));
     // L'IA pose ses Fusion Charges (Gravedigger) avant son Action principale.
     const primary=()=>{
+      if(unit.zone==="board"&&unit.id==="zaku-minelayer"&&unit.spaceMines>0&&canUseCommandAbility(unit,unit.command)&&E.fusionChargeDestinations(state,unit,"mine").length&&E.livingEnemies(state,unit).some(foe=>E.distance(unit,foe)<=6)){
+        addLog("IA · utilise la capacité de Commandement Mine Cluster");useUnitAbility(unit,1);aiWaitForSettled(unit,takePrimary);return;
+      }
       if(unit.zone==="board"&&unit.fusionCharges>0&&!state.activation.fusionUsed&&E.fusionChargeDestinations(state,unit).length){
         addLog("IA · pose des Fusion Charges");useFusionCharges(unit,takePrimary);return;
       }

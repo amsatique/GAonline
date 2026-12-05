@@ -118,14 +118,17 @@
   // COMMAND : poser jusqu'à 2 charges sur des cases vides à Portée 3. Une charge explose quand un ennemi
   // termine un déplacement dessus ou à côté : l'Unité qui l'a posée inflige 1 Dégât + Fracture à chaque
   // ennemi sur la charge ou adjacent, puis la charge est retirée du jeu.
-  function fusionChargeDestinations(state,unit){
-    if(!unit||unit.zone!=="board"||!(unit.fusionCharges>0))return [];
+  // Les Space Mines du Zaku Minelayer (DX01-U10A) réutilisent ce mécanisme avec kind "mine" :
+  // 2 Dégâts sans Fracture, et la mine retourne dans la réserve de l'Unité au lieu d'être retirée du jeu.
+  function chargeSupply(unit,kind){return kind==="mine"?(unit?.spaceMines||0):(unit?.fusionCharges||0);}
+  function fusionChargeDestinations(state,unit,kind="fusion"){
+    if(!unit||unit.zone!=="board"||!(chargeSupply(unit,kind)>0))return [];
     return Object.values(state.board).filter(h=>emptyHex(state,h.q,h.r)&&distance(unit,h)<=3&&hasLineOfSight(state,unit,h,{ignorePieces:false}));
   }
-  function placeFusionCharge(state,unit,q,r){
-    if(!(unit?.fusionCharges>0)||!emptyHex(state,q,r)||distance(unit,{q,r})>3)return null;
-    unit.fusionCharges-=1;
-    const charge={id:`fusion-${(state.fusionChargeSeq=(state.fusionChargeSeq||0)+1)}`,q,r,team:unit.team,ownerId:unit.id};
+  function placeFusionCharge(state,unit,q,r,kind="fusion"){
+    if(!(chargeSupply(unit,kind)>0)||!emptyHex(state,q,r)||distance(unit,{q,r})>3)return null;
+    if(kind==="mine")unit.spaceMines-=1;else unit.fusionCharges-=1;
+    const charge={id:`${kind}-${(state.fusionChargeSeq=(state.fusionChargeSeq||0)+1)}`,kind,q,r,team:unit.team,ownerId:unit.id};
     state.fusionCharges.push(charge);return charge;
   }
   function fusionDetonations(state,mover){
@@ -700,6 +703,12 @@
     return result;
   }
 
+  // DX01 Zeong « Judgement of Zeon » : +1 aux Dégâts hors combat infligés aux ennemis par Zeong
+  // et par les autres Unités Zeon alliées à 4 cases ou moins.
+  function judgementOfZeonBonus(state,source,target){
+    if(!source?.weapons||!target||source.team===target.team||!hasTrait(source,"trait-zeon")||source.zone!=="board")return 0;
+    return state.units.some(z=>(z.originalId||z.id)==="zeong"&&z.team===source.team&&z.zone==="board"&&(z===source||distance(z,source)<=4))?1:0;
+  }
   function entrenchedUnit(state,unit){
     return (unit?.originalId||unit?.id)==="dx-guntank"&&unit.zone==="board"&&(state.objectives||[]).some(o=>!o.carrierId&&distance(unit,o)<=1);
   }
@@ -941,8 +950,22 @@
     });
   }
 
+  // DX01 Zeong : formes Zeong / Zeong Head (cartes DX01-U09 et U09A).
+  function zeongTransform(unit,toHead){
+    const base=DATA.units.find(u=>u.id===(unit.originalId||unit.id));if(!base?.headForm)return false;
+    const form=toHead?base.headForm:base;
+    unit.zeongHead=!!toHead;unit.name=form.name;unit.maxHp=form.hp;unit.hp=form.hp;unit.weapons=form.weapons;unit.card=form.card;unit.icon=form.icon;
+    return true;
+  }
   function defeatUnit(state, unit, byTeam) {
     if (unit.hp > 0) return false;
+    // Emergency Escape (RESPONSE, Énergie 1) : au lieu d'être détruit, Zeong retire tous ses Dégâts et devient Zeong Head.
+    if((unit.originalId||unit.id)==="zeong"&&!unit.zeongHead&&unit.zone==="board"&&unit.energy>=1&&zeongTransform(unit,true)){
+      unit.energy-=1;state.log.unshift("Emergency Escape : Zeong se transforme en Zeong Head (HP 3)");
+      return false;
+    }
+    // Vengeful Echo : la tête détruite, l'Unité retourne en réserve sous sa forme Zeong.
+    if(unit.zeongHead){zeongTransform(unit,false);unit.hp=0;state.log.unshift("Vengeful Echo : Zeong Head est détruit — Zeong retourne en réserve");}
     if(unit.entityType==="rws")return defeatRws(state,unit);
     const remote=ownRws(state,unit);if(remote&&remote.zone==="board"&&remote.hp>0)returnRws(remote);
     state.vp[byTeam] += unit.vp;
@@ -981,7 +1004,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
+  const api = { chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

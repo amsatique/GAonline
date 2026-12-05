@@ -2979,3 +2979,4 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-select.edition-demo #secret-team-toggle,
 .faction-select.edition-demo #secret-team-drawer,
 .faction-select.edition-standard .faction-group.classic-group { display:none; }
+.fusion-charge.space-mine path { fill:#241a0a; stroke-dasharray:3 2; }
