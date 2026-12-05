@@ -377,7 +377,7 @@
   }
   function exOfferChallenge(attacker,targets,done){
     const side=targets[0]?.team;if(!side||E.responsesBlocked(attacker,targets,side)){done();return;}
-    state.units.forEach(u=>{u.guardReady=false;});
+    state.units.forEach(u=>{u.guardReady=false;u.boldStand=false;});
     const native=E.challengePairs(state,targets,side,true);
     const usePair=(pair,next)=>{
       const a={q:pair.unit.q,r:pair.unit.r},b={q:pair.defender.q,r:pair.defender.r};E.swapChallenge(pair.unit,pair.defender);E.syncObjective(state,pair.unit);E.syncObjective(state,pair.defender);pair.unit.lastMovePath=[a,b];pair.defender.lastMovePath=[b,a];targets[targets.indexOf(pair.defender)]=pair.unit;
@@ -388,6 +388,14 @@
       afterUnitMove(pair.unit,"swap",()=>{if(pair.defender.weapons)afterUnitMove(pair.defender,"swap",next,true);else next();},true);
     };
     const tactic=()=>{
+      // DX01 — Bold Stand (Signature de GM) : Challenge jusqu'à Portée 4, et GM reçoit Dégâts -2 lors de cette attaque.
+      const boldPairs=state.hands?.[side]?.includes("bold-stand")&&responseCardReady(side,"bold-stand")?E.challengePairs(state,targets,side,false,4).filter(p=>(p.unit.originalId||p.unit.id)==="gm"):[];
+      if(boldPairs.length&&!targets.boldStandOffered){
+        targets.boldStandOffered=true;
+        const boldCard=getTactic("bold-stand",side);
+        openResponse([boldCard],()=>{closeModal();exChoose(side,boldPairs,"Bold Stand",pair=>{useResponse(boldCard);pair.unit.boldStand=true;addLog(`Bold Stand : ${pair.unit.name} recevra Dégâts -2 lors de cette attaque`);usePair(pair,done);},tactic,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);},tactic,{challengeGain:Math.max(...boldPairs.map(p=>p.unit.hp-p.defender.hp))+2});
+        return;
+      }
       const pairs=E.challengePairs(state,targets,side).filter(p=>p.unit.rwsType!=="bit-stave"&&!p.unit.challenge);
       if(!pairs.length||!responseCardReady(side,"interception")){done();return;}
       const card=getTactic("interception",side);openResponse([card],()=>{closeModal();exChoose(side,pairs,"Interception",pair=>{useResponse(card);usePair(pair,done);},done,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);},done,{challengeGain:Math.max(...pairs.map(p=>p.unit.hp-p.defender.hp))});
@@ -643,6 +651,7 @@
 
   function offerQuickBlock(attacker,entries,reductions,onComplete=()=>{}) {
     // DX01 GM — Guard (RESPONSE, Énergie 1) : après le jet d'attaque, si GM a utilisé Challenge pour cette attaque, +1 Bouclier.
+    for(const entry of entries)if(entry.target?.boldStand){entry.target.boldStand=false;reductions[entry.target.id]=(reductions[entry.target.id]||0)+2;addLog(`Bold Stand : ${entry.target.name} reçoit Dégâts -2 de cette attaque`);}
     const guard=entries.map(entry=>entry.target).find(target=>target?.guardReady&&target.zone==="board");
     if(guard){
       guard.guardReady=false;
@@ -3645,7 +3654,13 @@
 
   function damageUnitResolved(source,target,amount,label,sourceType="direct",onComplete=()=>{}) {
     const pending=applyUnitDamagePending(source,target,amount,label,sourceType);
-    resolvePendingUnitDamage(pending,onComplete);
+    // DX01 — Colony Suppression : après des Dégâts hors combat subis par une Unité ennemie, elle subit Fracture et Ralenti.
+    const suppressor=target?.team==="fed"?"zeon":"fed";
+    const suppress=sourceType!=="attack"&&pending.taken>0&&target?.weapons&&!target.entityType&&state.hands?.[suppressor]?.includes("colony-suppression");
+    resolvePendingUnitDamage(pending,!suppress?onComplete:(...args)=>{
+      if(target.zone!=="board"||(target.statuses?.fracture&&target.statuses?.slow)||!responseCardReady(suppressor,"colony-suppression")){onComplete(...args);return;}
+      openResponse([getTactic("colony-suppression",suppressor)],played=>{useResponse(played);closeModal();applyDebuff(target,"fracture");applyDebuff(target,"slow");addLog(`Colony Suppression : ${target.name} subit Fracture et Ralenti`);renderAll();onComplete(...args);},()=>onComplete(...args));
+    });
     return {...pending,pendingDefeat:target.hp<=0};
   }
 
@@ -4270,7 +4285,7 @@
     const targets=(attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender]).filter(t=>t&&t.team!==attacker?.team&&(t.weapons?t.zone==="board":state.garrisons.some(g=>g.id===t.id)));
     if(!attacker||!targets.length||E.responsesBlocked(attacker,targets,attacker.team)){onComplete();return;}
     const shots=[];
-    for(const oggo of state.units.filter(u=>u.id==="oggo"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"))
+    for(const oggo of state.units.filter(u=>(u.originalId||u.id)==="oggo"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"))
       for(const target of targets)if(E.distance(oggo,target)<=3&&(E.distance(oggo,target)<=1||E.hasLineOfSight(state,oggo,target)))shots.push({oggo,target});
     if(!shots.length){onComplete();return;}
     const next=()=>{const shot=shots.shift();if(!shot){renderAll();onComplete();return;}addLog(`Artillery Support : ${shot.oggo.name} inflige 1 Dégât à ${shot.target.name||"Garnison"}`);exDeal(shot.oggo,shot.target,1,"Artillery Support",next);};
@@ -4690,7 +4705,7 @@
   }
 
   function rescueGarrison(unit,range,useAction,onSuccess=null,onComplete=()=>{},options={}) {
-    const targets=state.garrisons.filter(g=>g.team===unit.team&&E.distance(unit,g)<=range&&(!options.requireLos||E.hasLineOfSight(state,unit,g))).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b));
+    const targets=state.garrisons.filter(g=>g.team===unit.team&&(!options.onlyId||g.id===options.onlyId)&&E.distance(unit,g)<=range&&(!options.requireLos||E.hasLineOfSight(state,unit,g))).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b));
     if (!targets.length) { addLog("Aucune Garnison alliée à portée de Secours");renderAll();return false; }
     const commit=target=>{
       clearAdvanceUndo(unit);
@@ -4699,7 +4714,7 @@
       if(unit.id==="mechazawa")queueHackingSystem(unit.team);
       if(onSuccess)onSuccess();
       addLog(`${unit.name} secourt une Garnison — +${D.rules.rescue.vp} PV`);
-      const continueResponses=()=>{const next=()=>offerEscapeFromSide7(unit,()=>offerRescueMechanics(unit,()=>offerHackingSystem(unit,onComplete)));if((unit.originalId||unit.id)==="torohachi")uniSupply(unit,next);else if(unit.id==="ball"&&unit.zone==="board"&&!isAiTeam(unit.team)){addLog("Attitude Control Vernier : déplacement de 2 cases possible");startMoveFor(unit,2,0,"Attitude Control Vernier",moved=>afterUnitMove(unit,"ability",next,moved),{allowStay:true});}else next();};
+      const continueResponses=()=>{const next=()=>offerEscapeFromSide7(unit,()=>offerRescueMechanics(unit,()=>offerHackingSystem(unit,onComplete)));if((unit.originalId||unit.id)==="torohachi")uniSupply(unit,next);else if((unit.originalId||unit.id)==="ball"&&unit.zone==="board"&&!isAiTeam(unit.team)){addLog("Attitude Control Vernier : déplacement de 2 cases possible");startMoveFor(unit,2,0,"Attitude Control Vernier",moved=>afterUnitMove(unit,"ability",next,moved),{allowStay:true});}else next();};
       const rescueCards=["shield-recovery","logistics-relay"].filter(id=>factionHasTactic(unit.team,id)&&inHand(unit.team,id)&&!isUsed(id,unit.team)).map(id=>getTactic(id,unit.team));
       if(rescueCards.length&&!state.activation.tacticUsed[unit.team])openResponse(rescueCards,card=>{useResponse(card);if(card.id==="shield-recovery")grantUpgrade(unit,"shield",1);else grantUpgrade(unit,"speed",1);closeModal();renderAll();continueResponses();},continueResponses);
       else continueResponses();
@@ -4829,6 +4844,25 @@
   // --- Deluxe Set 01 / Paint Pack 01 : cartes COMMAND ---
   // (les tests chargent les fonctions une à une : pas de constante partagée ici, on se fie au `team` de la carte)
   function dxInRange(unit,target,range){return E.distance(unit,target)<=range&&(E.distance(unit,target)<=1||E.hasLineOfSight(state,unit,target));}
+  // Déplacement d'une Garnison (White Base Support, Guerrilla Tactics) : jusqu'à 2 cases, à travers des cases libres,
+  // arrivée sur une case vide.
+  function dxGarrisonMoves(garrison){
+    const seen=new Set([E.key(garrison.q,garrison.r)]),queue=[[garrison.q,garrison.r,0]],out=[];
+    while(queue.length){
+      const [q,r,cost]=queue.shift();if(cost>=2)continue;
+      for(const [nq,nr] of E.neighbors(q,r)){
+        const k=E.key(nq,nr);if(seen.has(k)||!E.unitLandingHex(state,nq,nr))continue;
+        seen.add(k);queue.push([nq,nr,cost+1]);if(E.emptyHex(state,nq,nr))out.push({q:nq,r:nr});
+      }
+    }
+    return out;
+  }
+  function dxMoveGarrison(unit,label,score,after){
+    const movable=state.garrisons.filter(g=>g.team===unit.team&&dxGarrisonMoves(g).length);
+    exChoose(unit.team,movable,`${label.toUpperCase()} // CHOISIR UNE GARNISON`,garrison=>{
+      exSelectHex(unit,dxGarrisonMoves(garrison),`${label} : choisissez la nouvelle case de la Garnison (2 cases max)`,h=>{garrison.q=h.q;garrison.r=h.r;addLog(`${label} : une Garnison se déplace en ${h.q},${h.r}`);renderAll();after(garrison);},()=>after(garrison),h=>score(garrison,h));
+    },()=>{menuOpen=true;renderAll();},g=>`Garnison en ${g.q},${g.r}`,g=>Math.max(...dxGarrisonMoves(g).map(h=>score(g,h))));
+  }
   // Three Man Team : Unités RX-78-2 / RX-77-2 / RX-75 alliées ayant une arme de Chronologie 2 avec une cible.
   function dxThreeManOptions(team){
     return state.units.filter(u=>u.team===team&&u.zone==="board"&&["RX-78-2","RX-77-2","RX-75"].includes(u.model))
@@ -4844,6 +4878,7 @@
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
     if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
+    if(["white-base-support","guerrilla-tactics"].includes(card.id)&&!state.garrisons.some(g=>g.team===unit.team&&dxGarrisonMoves(g).length))return "Aucune Garnison alliée ne peut se déplacer";
     if(card.id==="three-pronged-assault"&&unit.id!=="rick-dom")return "Utilisable uniquement quand Rick Dom est actif";
     if(card.id==="three-man-team"&&!dxThreeManOptions(unit.team).length)return "Aucun Gundam, Guncannon ou Guntank allié ne peut attaquer avec une arme de Chronologie 2";
     if(card.id==="minefield-cascade"){
@@ -4895,6 +4930,35 @@
           renderAll();
         });
       });return;
+    }
+    if(card.id==="ball-reinforcements"||card.id==="oggo-reinforcements"){
+      markCommand(card);
+      const added=E.addReinforcement(state,card.id==="ball-reinforcements"?"ball":"oggo",unit.team);
+      addLog(added?`${card.name} : ${added.name} entre en réserve et jouera à la fin de la manche suivante`:`${card.name} : renfort indisponible`);done();return;
+    }
+    if(card.id==="guerrilla-tactics"){
+      markCommand(card);
+      const foesNear=h=>E.allEnemies(state,{team:unit.team}).filter(t=>t.q!==null&&t.q!==undefined&&(t.zone===undefined||t.zone==="board")&&E.distance(t,h)===1);
+      dxMoveGarrison(unit,"Guerrilla Tactics",(g,h)=>foesNear(h).length*10,garrison=>{
+        const victims=foesNear(garrison);
+        if(!victims.length){addLog("Guerrilla Tactics : aucun ennemi adjacent à la Garnison");done();return;}
+        exChoose(unit.team,victims,"GUERRILLA TACTICS // CIBLE",victim=>exDeal({team:garrison.team,name:"Garnison",q:garrison.q,r:garrison.r},victim,2,"Guerrilla Tactics",()=>{renderAll();done();}),done,v=>`${v.name||"Garnison"} · 2 Dégâts`,v=>(v.weapons?10:4)-(v.hp||1));
+      });
+      return;
+    }
+    if(card.id==="white-base-support"){
+      markCommand(card);
+      const alliesNear=h=>state.units.filter(a=>a.team===unit.team&&a.zone==="board"&&E.distance(a,h)===1);
+      dxMoveGarrison(unit,"White Base Support",(g,h)=>alliesNear(h).length*10,garrison=>{
+        const finish=()=>{
+          if((state.rescuedGarrisons?.[unit.team]||0)>=3&&state.tacticDecks[unit.team].length){state.hands[unit.team].push(state.tacticDecks[unit.team].shift());addLog("White Base Support : 3 Garnisons secourues ou plus — Pioche 1");}
+          done();
+        };
+        const rescuers=alliesNear(garrison);
+        if(!rescuers.length||!state.garrisons.includes(garrison)){addLog("White Base Support : aucune Unité alliée adjacente à la Garnison");finish();return;}
+        exChoose(unit.team,rescuers,"WHITE BASE SUPPORT // SECOURS",rescuer=>{if(!rescueGarrison(rescuer,1,false,null,finish,{onlyId:garrison.id}))finish();},finish,a=>`${a.name} secourt la Garnison`);
+      });
+      return;
     }
     if(card.id==="three-man-team"){
       markCommand(card);

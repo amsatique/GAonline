@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 132 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,132);assert.equal(new Set(cards.map(c=>c.card)).size,132);
+found('All 138 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,138);assert.equal(new Set(cards.map(c=>c.card)).size,138);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -973,4 +973,27 @@ found('Out-of-turn attack tactics: data, Signature ties, Last Shooting critical,
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
  // Paint Pack Guncannon Beam Rifle really damages adjacent enemies (full splash), unlike Cracker Grenade.
  assert.equal(D.units.find(u=>u.id==='pa-guncannon').weapons[1].splashFull,true);assert(!D.units.find(u=>u.id==='zaku-line').weapons.some(w=>w.splashFull));
+});
+found('DX01 tactics batch 5: reinforcements join and leave the game, Challenge range, card requirements',()=>{
+ const card=id=>D.tactics.find(c=>c.id===id);
+ for(const [id,unit] of [['bold-stand','gm'],['ball-reinforcements','ball'],['oggo-reinforcements','oggo']])assert.deepEqual(E.tacticRequirement(card(id)),{type:'signature',unit});
+ for(const id of ['colony-suppression','guerrilla-tactics'])assert.deepEqual(E.tacticRequirement(card(id)),{type:'trait',team:'trait-zeon'});
+ assert.deepEqual(E.tacticRequirement(card('white-base-support')),{type:'trait',team:'trait-ef'});
+ for(const id of ['bold-stand','colony-suppression','white-base-support','guerrilla-tactics','ball-reinforcements','oggo-reinforcements'])assert(fs.existsSync(base+card(id).card),id);
+ const a=['ball','gm','dx-gundam'],b=['oggo','zaku-i','rick-dom'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const prev=D.map;D.map=D.maps['sleeping-leviathan'];try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];s.currentTick=3;
+  // Reinforcement: official HP/VP, same weapons and Hover, acts at the end of the next round, last in the stack.
+  const r=E.addReinforcement(s,'ball','fed');assert(r);assert.equal(s.units.length,7);assert.deepEqual([r.hp,r.maxHp,r.vp,r.zone,r.nextAt,r.originalId,r.team],[5,5,5,'reserve',4,'ball','fed']);assert(r.reinforcement&&E.hasHover(r));assert.equal(r.weapons[0].id,'ball-180mm-cannon');
+  assert(s.units.every(u=>u===r||u.timelineSeq<r.timelineSeq));assert.equal(new Set(s.units.map(u=>u.id)).size,7);
+  const o=E.addReinforcement(s,'oggo','zeon');assert.deepEqual([o.hp,o.vp,o.team],[4,5,'zeon']);assert.equal(E.addReinforcement(s,'gm','fed'),null);
+  // Defeated reinforcement: VP awarded, then removed from the game instead of returning to the Reserve.
+  r.zone='board';r.q=3;r.r=3;r.hp=0;assert.equal(E.defeatUnit(s,r,'zeon'),true);assert.equal(s.vp.zeon,5);assert(r.removedFromGame);
+  E.chooseNextUnit(s);assert(!s.units.includes(r));assert(s.units.includes(o));assert.equal(s.units.length,7);
+  // Bold Stand widens GM's Challenge to Range 4.
+  const gm=s.units.find(x=>x.id==='gm'),dg=s.units.find(x=>x.id==='dx-gundam');gm.zone='board';gm.q=2;gm.r=2;dg.zone='board';dg.q=6;dg.r=2;
+  assert.equal(E.challengePairs(s,[dg],'fed',true).length,0);assert.deepEqual(E.challengePairs(s,[dg],'fed',false,4).filter(p=>p.unit.id==='gm').map(p=>p.defender.id),['dx-gundam']);
+ }finally{D.map=prev;}
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });

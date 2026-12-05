@@ -255,7 +255,7 @@
       response: { id: "fueled", name: "Fueled", text: "Après son déploiement, cette Unité gagne 1 Énergie", textEn: "Après le déploiement de cette Unité : elle gagne 1 Énergie." }
     },
     {
-      id: "oggo", traits: ["trait-zeon"], team: "dx01-zeon", name: "Oggo", model: "MP-02A", role: "Last Reserves", massProduced: true, hover: true,
+      id: "oggo", traits: ["trait-zeon"], team: "dx01-zeon", name: "Oggo", model: "MP-02A", role: "Last Reserves", massProduced: true, hover: true, reinforcementProfile: { hp: 4, vp: 5 },
       hp: 8, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u11-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u11.png",
       weapons: [
         { id: "oggo-120mm-machine-gun", name: "120mm Machine Gun", timeline: 2, range: 3, strength: 3, critical: "disarm" }
@@ -333,7 +333,7 @@
       response: { id: "basic-model", name: "Basic Model", text: "Quand cette Unité est détruite, sa pénalité de Chronologie est réduite de 1", textEn: "Quand cette Unité est détruite : elle subit 1 de pénalité de Chronologie en moins." }
     },
     {
-      id: "ball", traits: ["trait-ef"], team: "dx01-fed", name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true,
+      id: "ball", traits: ["trait-ef"], team: "dx01-fed", name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true, reinforcementProfile: { hp: 5, vp: 5 },
       hp: 10, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u05-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u05.png",
       weapons: [
         { id: "ball-180mm-cannon", name: "180mm Cannon", timeline: 2, range: 3, strength: 3, critical: "gainEnergy1" }
@@ -439,7 +439,14 @@
     { id: "zaku-ambush-tactics", team: "trait-zeon", name: "Zaku Ambush Tactics", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/dx01/dx01-t26-en.webp", text: "Après qu’un ennemi a terminé son déplacement à Portée 3 d’une Unité Zeon alliée, cette Unité alliée effectue une attaque contre lui" },
     { id: "last-shooting", team: "dx01-common", name: "Last Shooting", timing: "RESPONSE", trigger: "Quand Gundam devrait être détruit", card: "assets/cards/tactics/dx01/dx01-t01-en.webp", text: "Quand Gundam devrait être détruit par un attaquant, avant de retourner en réserve, il effectue cette attaque de Beam Rifle (Chronologie 0, Portée 4, Force 5) ; Critique : Dégâts +5", weapon:{id:"last-shooting-beam-rifle",name:"Last Shooting · Beam Rifle",timeline:0,range:4,strength:5,critical:"damage5",tacticAttack:true} },
     { id: "three-man-team", team: "trait-ef", name: "Three Man Team", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t08-en.webp", text: "Vos Gundam (RX-78-2), Guncannon (RX-77-2) et Guntank (RX-75) alliés peuvent chacun effectuer une attaque supplémentaire avec une arme de Chronologie 2, à Chronologie 1" },
-    { id: "three-pronged-assault", team: "dx01-common", name: "Three-Pronged Assault", timing: "ATTACK", unitOnly: "rick-dom", card: "assets/cards/tactics/dx01/dx01-t17-en.webp", text: "Rick Dom attaque avec Bazooka (Chronologie 2, Portée 3, Force 5) ; après les Dégâts de combat, chaque autre Unité alliée à Portée 3 de Rick Dom se déplace de 2 cases vers la cible, puis peut l’attaquer ; Critique : Dégâts +2", weapon:{id:"three-pronged-bazooka",name:"Three-Pronged Assault · Bazooka",timeline:2,range:3,strength:5,effect:"threePronged",critical:"damage2",tacticAttack:true} }
+    { id: "three-pronged-assault", team: "dx01-common", name: "Three-Pronged Assault", timing: "ATTACK", unitOnly: "rick-dom", card: "assets/cards/tactics/dx01/dx01-t17-en.webp", text: "Rick Dom attaque avec Bazooka (Chronologie 2, Portée 3, Force 5) ; après les Dégâts de combat, chaque autre Unité alliée à Portée 3 de Rick Dom se déplace de 2 cases vers la cible, puis peut l’attaquer ; Critique : Dégâts +2", weapon:{id:"three-pronged-bazooka",name:"Three-Pronged Assault · Bazooka",timeline:2,range:3,strength:5,effect:"threePronged",critical:"damage2",tacticAttack:true} },
+    // --- cinquième lot : Garnisons mobiles, renforts, Bold Stand, Colony Suppression ---
+    { id: "bold-stand", team: "dx01-common", name: "Bold Stand", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t04-en.webp", text: "GM peut utiliser Challenge sur une Unité à Portée 4 pour cette attaque. GM reçoit Dégâts -2 lors de cette attaque" },
+    { id: "colony-suppression", team: "trait-zeon", name: "Colony Suppression", timing: "RESPONSE", trigger: "Après des Dégâts hors combat", card: "assets/cards/tactics/dx01/dx01-t25-en.webp", text: "Après qu’une Unité ennemie a subi des Dégâts hors combat, elle subit Fracture et Ralenti" },
+    { id: "white-base-support", team: "trait-ef", name: "White Base Support", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t09-en.webp", text: "Une Garnison alliée se déplace de 2 cases. Puis, si elle est adjacente à une Unité alliée, cette Unité la secourt. Si vous avez secouru au moins 3 Garnisons, piochez 1 carte" },
+    { id: "guerrilla-tactics", team: "trait-zeon", name: "Guerrilla Tactics", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t22-en.webp", text: "Une Garnison alliée se déplace de 2 cases. Puis elle inflige 2 Dégâts à un ennemi adjacent" },
+    { id: "ball-reinforcements", team: "dx01-common", name: "Ball Reinforcements", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t05-en.webp", text: "Ajoutez un Ball de renfort (HP 5) à votre réserve ; son jeton de Chronologie est placé à la fin de la manche suivante. Une fois détruit, il est retiré du jeu" },
+    { id: "oggo-reinforcements", team: "dx01-common", name: "Oggo Reinforcements", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t20-en.webp", text: "Ajoutez un Oggo de renfort (HP 4) à votre réserve ; son jeton de Chronologie est placé à la fin de la manche suivante. Une fois détruit, il est retiré du jeu" }
   ];
 
   // English reading aids only; these fields do not participate in game rules.
@@ -1220,7 +1227,7 @@
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
       "crimson-execution": ["chars-zaku", "red-comet-zaku"],
       "dominion-of-zeong": "zeong",
-      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank", "veteran-swing": "zaku-i", "minefield-cascade": "zaku-minelayer", "cowardly-reflex": "dx-guncannon", "protective-shot": "pa-gundam", "last-shooting": "dx-gundam", "three-pronged-assault": "rick-dom",
+      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank", "veteran-swing": "zaku-i", "minefield-cascade": "zaku-minelayer", "cowardly-reflex": "dx-guncannon", "protective-shot": "pa-gundam", "last-shooting": "dx-gundam", "three-pronged-assault": "rick-dom", "bold-stand": "gm", "ball-reinforcements": "ball", "oggo-reinforcements": "oggo",
       "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
       "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"
     },

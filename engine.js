@@ -150,9 +150,9 @@
   function allEnemies(state,source){return [...livingEnemies(state,source),...(state.garrisons||[]).filter(g=>g.team!==source.team),...deployedRws(state).filter(r=>r.team!==source.team)];}
   function adjacentRws(state,team,target,type=null){return deployedRws(state,team).filter(r=>(!type||r.rwsType===type)&&distance(r,target)===1);}
   function blockingBitReduction(state,attacker,target){return attacker?.team!==target?.team?adjacentRws(state,target.team,target,"bit-stave").length:0;}
-  function challengePairs(state,defenders,team,onlyAerial=false){
+  function challengePairs(state,defenders,team,onlyAerial=false,range=2){
     const candidates=state.units.filter(u=>u.team===team&&u.zone==="board"&&!defenders.includes(u)&&(!onlyAerial||u.rwsType==="bit-stave"||u.challenge));
-    return candidates.flatMap(unit=>defenders.filter(d=>d.team===team&&(d.weapons?d.zone==="board":d.entityType==="rws"?d.zone==="board":state.garrisons.includes(d))&&distance(unit,d)<=2&&hasLineOfSight(state,unit,d)&&!baseAt(unit.q,unit.r)&&(!d.weapons?!featureTokenAt(state,unit.q,unit.r):true)).map(defender=>({unit,defender})));
+    return candidates.flatMap(unit=>defenders.filter(d=>d.team===team&&(d.weapons?d.zone==="board":d.entityType==="rws"?d.zone==="board":state.garrisons.includes(d))&&distance(unit,d)<=range&&hasLineOfSight(state,unit,d)&&!baseAt(unit.q,unit.r)&&(!d.weapons?!featureTokenAt(state,unit.q,unit.r):true)).map(defender=>({unit,defender})));
   }
   function swapChallenge(unit,defender){const q=unit.q,r=unit.r;unit.q=defender.q;unit.r=defender.r;defender.q=q;defender.r=r;}
 
@@ -634,7 +634,25 @@
     do{fed=Math.floor(rng()*10)+1;zeon=Math.floor(rng()*10)+1;rolls.push({fed,zeon});}while(fed===zeon);
     return state.initialInitiative={winner:fed>zeon?"fed":"zeon",rolls};
   }
+  // Renforts (livret p.49) : Unité supplémentaire ajoutée à la réserve en cours de partie ; son jeton de Chronologie
+  // est placé à la fin de la manche suivante. Détruite, elle est retirée du jeu (purge à la prochaine sélection).
+  function addReinforcement(state,baseId,team){
+    const base=DATA.units.find(u=>u.id===baseId);if(!base?.reinforcementProfile||!["fed","zeon"].includes(team))return null;
+    const seq=(state.reinforcementSeq=(state.reinforcementSeq||0)+1);
+    state.timelineSeqCounter=Math.max(state.timelineSeqCounter||0,...state.units.map(u=>u.timelineSeq||0))+1;
+    const unit={...base,hp:base.reinforcementProfile.hp,vp:base.reinforcementProfile.vp,maxHp:base.reinforcementProfile.hp,
+      id:`${baseId}-r${seq}`,originalId:baseId,name:`${base.name} (renfort)`,originalTeam:base.team,team,reinforcement:true,
+      zone:"reserve",q:null,r:null,energy:0,upgrades:{shield:0,speed:0,strength:0},inactiveShields:0,statuses:{slow:false,fracture:false,disarm:false},
+      nextAt:(state.currentTick||1)+1,timelineSeq:state.timelineSeqCounter,tempStrength:0,tempAccuracy:0,movementBonus:0,critFloorOverride:null,heroBeamSaberBonus:0,
+      progressiveRepeatUsed:false,destroyUpgradeAfterAttack:false,berserkActive:false,hackingPending:0,critBoost:false,nextAttackDiscount:0,lastShotBonus:false,
+      nextAttackCriticalOverdrive:false,rescuedGarrisons:0,hasDeployed:false};
+    state.units.push(unit);
+    state.log.unshift(`${unit.name} rejoint la réserve — Chronologie ${timelineSlot(unit.nextAt)}`);
+    return unit;
+  }
+  function purgeDefeatedReinforcements(state){for(let i=state.units.length-1;i>=0;i--)if(state.units[i].removedFromGame)state.units.splice(i,1);}
   function chooseNextUnit(state) {
+    purgeDefeatedReinforcements(state);
     const candidates = state.units.filter(unit => unit.nextAt === state.currentTick && !state.resolvedThisTick.has(unit.id));
     if (!candidates.length) return null;
     const preferredTeam=state.lastActivatedTeam==="fed"?"zeon":state.lastActivatedTeam==="zeon"?"fed":(new Set(candidates.map(u=>u.team)).size>1?rollInitialInitiative(state)?.winner:null);
@@ -986,6 +1004,7 @@
     }
     // DX01 « Basic Model » : 1 de pénalité de Chronologie en moins à la destruction.
     advanceUnitTimeline(state,unit,unit.basicModel?1:2);
+    if(unit.reinforcement){unit.removedFromGame=true;state.log.unshift(`${unit.name} est retiré du jeu`);}
     return true;
   }
 
@@ -1007,7 +1026,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
+  const api = { addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, redeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
