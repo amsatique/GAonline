@@ -676,6 +676,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   .slot-number { height: 19px; font-size: .58rem; }
   .board-wrap { overflow-x: auto; min-height: 560px; }
   #board { height: 560px; }
+  /* La vue en relief tient dans un cercle : pas besoin de défilement horizontal, le plateau prend la largeur de l'écran. */
+  #board.iso { min-width: 0; height: min(560px, 118vw); }
   .battlefield-head { height: auto; }
   .tactics-panel { grid-template-columns: 1fr; }
   .tactic-card { flex-basis: 104px; }
@@ -3065,3 +3067,21 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 #board .unit-node.iso-figure .unit-base { fill:rgba(2,8,14,.55); }
 #board .unit-figure { filter:brightness(1.18) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
 #board .unit-node.iso-figure.active .unit-figure { filter:drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+
+/* fr39 — tablettes et écrans larges : l'écran titre est une illustration verticale (9:16) ; sur un écran
+   en paysage, les bandes latérales reprennent l'illustration floutée au lieu de rester noires, et le choix
+   du scénario couvre tout l'écran (comme le choix d'équipe) au lieu de rester dans la colonne du titre. */
+.title-screen::before {
+  content:""; position:absolute; inset:-40px; z-index:0; pointer-events:none;
+  background:url("assets/title/title-screen.png") center/cover no-repeat;
+  filter:blur(28px) brightness(.42) saturate(1.2);
+}
+.title-stage { z-index:1; }
+.scenario-select { position:fixed; z-index:260; }
+@media (min-width:900px) {
+  .scenario-select-panel { width:min(980px,94%); }
+  .scenario-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .scenario-option { grid-template-columns:150px 1fr; }
+  .scenario-option > i { display:none; }
+  .scenario-preview { height:100px; }
+}
