@@ -928,7 +928,8 @@
   // Même plateau 15 colonnes (14 cases en colonnes paires, 13 en impaires). Règles standard :
   // Objectif 1 (centre-ville) = 8 PV, Objectifs 2–4 (périphérie) = 5 PV.
   // Niveaux relevés par luminosité des cases : immeubles gris = niveau 1, tours noires = niveau 2.
-  // `impassable` : terrain infranchissable (hors plateau pour le moteur : ni entrée, ni ligne de vue).
+  // `impassable` : terrain infranchissable (livret p.38) : traversable avec Hover seulement, arrêt interdit,
+  // ne bloque pas la ligne de vue.
   const lockdownFeatures = {
     bases: [{ q: 7, r: 0, team: "zeon" }, { q: 7, r: 12, team: "fed" }],
     garrisons: {

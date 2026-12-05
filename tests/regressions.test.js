@@ -737,7 +737,7 @@ found('Isvara Assault lands on and collects Energy or Upgrade tokens despite RWS
 found('Breast Fire five-hex pattern matches the printed custom diagram in all six rotations and AI',()=>{
  const c=harness({fed:'secret',zeon:'fed'}),u=c.unit('mazinger-z',5,5);c.load('twinBusterRawPattern');const w=u.weapons[1];for(let rotation=0;rotation<6;rotation++){const pattern=c.twinBusterRawPattern(u,rotation,w);assert.equal(pattern.length,5);assert.equal(new Set(pattern.map(h=>E.key(h.q,h.r))).size,5);assert.equal(pattern.filter(h=>E.distance(u,h)===1).length,2);}assert(/\["warEdge","breastFire"\]\.includes\(weapon\?\.aoe\)/.test(fs.readFileSync(base+'ai.js','utf8')));
 });
-found('Operation Lockdown: official token counts, objective values, impassable terrain blocks movement, LOS and causes push collisions',()=>{
+found('Operation Lockdown: official token counts, objective values, impassable terrain blocks movement (except Hover transit), not LOS, and causes push collisions',()=>{
  const previous=D.map;D.map=D.maps['operation-lockdown'];try{
   const s=E.setupGame(()=>.5),f=D.map.featureCoordinates;
   assert.equal(f.garrisons.fed.length,7);assert.equal(f.garrisons.zeon.length,7);assert.equal(f.upgrades.length,9);assert.equal(f.energy.length,2);assert.equal(D.map.impassable.length,9);
@@ -752,7 +752,12 @@ found('Operation Lockdown: official token counts, objective values, impassable t
   // Movement never enters a pillar; LOS through (7,3) is blocked; pushing into it is a terrain collision.
   s.garrisons=[];const u=s.units.find(x=>x.team==='fed');u.zone='board';u.q=7;u.r=4;
   const reach=E.reachable(s,u,6);for(const [q,r] of D.map.impassable)assert(!reach.has(E.key(q,r)));
-  assert.equal(E.hasLineOfSight(s,{q:7,r:4},{q:7,r:2}),false);assert.equal(E.hasLineOfSight(s,{q:6,r:4},{q:6,r:2}),true);
+  // Rulebook p.19/p.38: impassable terrain does not block LOS; only Hover may cross it, nobody may stop on it.
+  assert.equal(E.hasLineOfSight(s,{q:7,r:4},{q:7,r:2}),true);
+  const walker=E.reachable(s,u,2);assert(!walker.has(E.key(7,2)),'non-Hover unit cannot cross the pillar at 7,3');
+  u.ongoing={name:'Hover',text:''};u.hover=true;const hover=E.reachable(s,u,2);
+  if(E.hasHover?.(u)){assert(hover.has(E.key(7,2)),'Hover crosses the pillar');assert(!hover.has(E.key(7,3)),'Hover cannot stop on the pillar');}
+  u.hover=false;u.ongoing=null;
   const cube=E.oddqToCube?.(7,4),north=E.oddqToCube?.(7,3);if(cube&&north){const step=E.forcedPushStep(s,u,{x:north.x-cube.x,y:north.y-cube.y,z:north.z-cube.z});assert.equal(step.type,'collision');assert.equal(step.reason,'terrain');}
  }finally{D.map=previous;}
 });

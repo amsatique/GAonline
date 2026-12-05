@@ -26,6 +26,10 @@
     return team==="fed"?"blue":"red";
   }
 
+  function rawNeighbors(q, r) {
+    const dirs = q & 1 ? DIR_ODD : DIR_EVEN;
+    return dirs.map(([dq, dr]) => [q + dq, r + dr]);
+  }
   function neighbors(q, r) {
     const dirs = q & 1 ? DIR_ODD : DIR_EVEN;
     return dirs.map(([dq, dr]) => [q + dq, r + dr]).filter(([nq, nr]) => inBounds(nq, nr));
@@ -139,6 +143,9 @@
     const sameElevation = aElev === tElev;
     const inspectPath = path => {
       for (const hex of path.slice(1,-1)) {
+        // p.19/p.38 : le terrain infranchissable ne figure pas dans les cas de blocage de la
+        // ligne de vue (seuls l'élévation et les pièces ennemies bloquent). Case vide, niveau 0.
+        if(impassableAt(hex.q,hex.r))continue;
         if(!inBounds(hex.q,hex.r))return {clear:false,path,blocker:{...hex,type:"edge"}};
         const hexElevation=elevationAt(state,hex.q,hex.r);
         // p.20: terrain above both endpoints always blocks. If the endpoints are at
@@ -300,6 +307,16 @@
     while (queue.length) {
       const [q, r, cost] = queue.shift();
       if (cost >= effectiveAllowance) continue;
+      // p.38 : seule une Unité avec Hover peut traverser un terrain infranchissable,
+      // et aucune Unité ne peut y terminer son déplacement.
+      if (hovering) for (const [iq, ir] of rawNeighbors(q, r)) {
+        if (!impassableAt(iq, ir)) continue;
+        const ik = key(iq, ir), inext = cost + 1;
+        if (options.forbidden?.has(ik) || inext > effectiveAllowance) continue;
+        if (visited.has(ik) && visited.get(ik) <= inext) continue;
+        visited.set(ik, inext);
+        queue.push([iq, ir, inext]);
+      }
       for (const [nq, nr] of neighbors(q, r)) {
         const nk = key(nq, nr);
         if (options.forbidden?.has(nk)) continue;
