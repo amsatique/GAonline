@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Syntaxe de tous les scripts
+        run: for f in *.js tests/*.js; do node --check "$f"; done
       - run: node tests/regressions.test.js
 
   autoplay:

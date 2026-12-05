@@ -139,7 +139,7 @@
   const SIDE_COLORS = Object.freeze({ blue:"#36b7ff", red:"#ff405a" });
   function sidePalette(team) { return E.matchSidePalette(state?.factions||matchFactions,team); }
   function sideColor(team) { return SIDE_COLORS[sidePalette(team)]; }
-  function addLog(message) { state.log.unshift(message); state.log = state.log.slice(0, 14); if (typeof window !== "undefined" && window.__gaTrace) { window.__gaTrace.push(message); if (window.__gaTrace.length > 400) window.__gaTrace.shift(); } }
+  function addLog(message) { state.log.unshift(message); state.log = state.log.slice(0, 14); if (typeof window !== "undefined" && window.__gaTrace) { const used=/capacité de Commandement (.+)$/.exec(message); if (used) { const tally=(window.__gaAbilities ||= {}); tally[used[1]]=(tally[used[1]]||0)+1; } window.__gaTrace.push(message); if (window.__gaTrace.length > 400) window.__gaTrace.shift(); } }
   function totalUpgrades(unit) { return Object.values(unit.upgrades).reduce((a,b) => a+b, 0); }
   function getTactic(id,ownerTeam=null) {
     const card=D.tactics.find(item => item.id === id);
@@ -3407,15 +3407,15 @@
       nextReactor();return;
     }
     // DX01 — Cowardly Reflex (Signature du Guncannon « Bastion of Fire ») : après un déplacement ennemi à Portée 3, Guncannon se déplace de 3 cases.
-    const coward=reflexResolved||unit.entityType||!unit.weapons?null:state.units.find(g=>(g.originalId||g.id)==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&!isAiTeam(g.team)&&state.hands?.[g.team]?.includes("cowardly-reflex")&&responseCardReady(g.team,"cowardly-reflex")&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit))&&E.reachable(state,g,3).size>0);
+    const coward=reflexResolved||unit.entityType||!unit.weapons?null:state.units.find(g=>(g.originalId||g.id)==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&state.hands?.[g.team]?.includes("cowardly-reflex")&&responseCardReady(g.team,"cowardly-reflex")&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit))&&E.reachable(state,g,3).size>0);
     if(coward){
       clearAdvanceUndo(unit);
       const resume=()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,true,ambushResolved);
       openResponse([getTactic("cowardly-reflex",coward.team)],played=>{
         useResponse(played);closeModal();
         const started=startMoveFor(coward,3,0,"Cowardly Reflex",moved=>afterUnitMove(coward,"tactic",resume,moved),{allowStay:true,onCancel:resume});
-        if(!started)resume();
-      },resume,{movementType});
+        if(!started)resume();else if(isAiTeam(coward.team))scheduleAiResolveMode();
+      },resume,{movementType,cowardThreat:E.distance(coward,unit)<=2||coward.hp<=Math.ceil(coward.maxHp/2)});
       return;
     }
     // Attaques déclenchées par un déplacement ennemi à Portée 3 :
@@ -4475,10 +4475,17 @@
         if(!options.length){next();return;}
         exChoose(ally.team,options,`THREE-PRONGED ASSAULT // ${ally.name.toUpperCase()}`,option=>{dxOutOfTurnAttack(ally,defender,option.weapon,option.weapon.timeline,"Three-Pronged Assault",next);},next,option=>`${option.weapon.name} · TL ${option.weapon.timeline}`,option=>option.weapon.strength-option.weapon.timeline*.35);
       };
-      // L'IA ne déplace pas ses Unités ici : elle attaque depuis sa position si elle le peut.
-      if(isAiTeam(ally.team)){strike();return;}
+      // L'IA attaque depuis sa position si elle le peut ; sinon elle se rapproche vers une case d'où l'attaque devient possible.
+      if(isAiTeam(ally.team)&&dxAttackOptions(ally,defender).length){strike();return;}
       const started=startMoveFor(ally,2,0,`Three-Pronged Assault · ${ally.name}`,moved=>afterUnitMove(ally,"tactic",strike,moved),{allowStay:true,onCancel:strike,destinationFilter:h=>(h.q===ally.q&&h.r===ally.r)||E.distance(h,defender)<E.distance(ally,defender)});
-      if(!started)strike();
+      if(!started){strike();return;}
+      if(isAiTeam(ally.team)){
+        const origin={q:ally.q,r:ally.r};
+        const firing=[...mode.targets].find(key=>{const [q,r]=E.fromKey(key);ally.q=q;ally.r=r;const ok=dxAttackOptions(ally,defender).length>0;ally.q=origin.q;ally.r=origin.r;return ok;});
+        aiPreferredTargetKey=firing||null;
+        if(!firing){aiPerforming=true;try{completeMove(ally.q,ally.r);}finally{aiPerforming=false;}return;}
+        scheduleAiResolveMode();
+      }
     };
     next();
   }
@@ -5230,13 +5237,13 @@
     if(card.id==="federation-advance"){
       markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;unit.nextAttackStrength=(unit.nextAttackStrength||0)+2;
       addLog(`Federation Advance : la prochaine attaque de ${unit.name} gagne Force +2`);
-      const movers=isAiTeam(unit.team)?[]:state.units.filter(ally=>ally.team===unit.team&&ally.zone==="board"&&E.hasTrait(ally,"trait-ef"));
+      const movers=state.units.filter(ally=>ally.team===unit.team&&ally.zone==="board"&&E.hasTrait(ally,"trait-ef"));
       const next=()=>{
         const ally=movers.shift();
         if(!ally){menuOpen=true;renderAll();return;}
         if(ally.zone!=="board"){next();return;}
         const started=startMoveFor(ally,1,0,`Federation Advance · ${ally.name}`,moved=>afterUnitMove(ally,"tactic",next,moved),{allowStay:true,ignoreEngagement:true,ignoreElevation:true,ignoreWater:true,onCancel:next});
-        if(!started)next();
+        if(!started)next();else if(isAiTeam(ally.team))scheduleAiResolveMode();
       };
       next();return;
     }
@@ -5849,6 +5856,24 @@
       if(unit.zone==="board"&&(unit.originalId||unit.id)==="zaku-minelayer"&&unit.spaceMines>0&&canUseCommandAbility(unit,unit.command)&&E.fusionChargeDestinations(state,unit,"mine").length&&E.livingEnemies(state,unit).some(foe=>E.distance(unit,foe)<=6)){
         addLog("IA · utilise la capacité de Commandement Mine Cluster");useUnitAbility(unit,1);aiWaitForSettled(unit,takePrimary);return;
       }
+      // Mine Pack Thrusters : réserve vide, des mines alliées « mortes » (aucun ennemi autour) à reprendre en 1 pas.
+      if(unit.zone==="board"&&(unit.originalId||unit.id)==="zaku-minelayer"&&!(unit.spaceMines>0)&&canUseCommandAbility(unit,unit.command2)){
+        const foes=E.livingEnemies(state,unit);
+        const idle=(state.fusionCharges||[]).filter(c=>c.kind==="mine"&&c.team===unit.team&&c.ownerId===unit.id&&E.distance(unit,c)<=2&&!foes.some(f=>E.distance(f,c)<=2));
+        if(idle.length){
+          const anchors=(state.fusionCharges||[]).filter(c=>c.kind==="mine"&&c.team===unit.team&&c.ownerId===unit.id&&E.distance(unit,c)<=3);
+          const cells=[...E.reachable(state,unit,1).keys()].map(k=>{const [q,r]=E.fromKey(k);return {q,r};}).filter(h=>anchors.some(c=>E.distance(h,c)!==E.distance(unit,c)));
+          const gain=h=>idle.filter(c=>E.distance(h,c)<=1).length;
+          const best=[{q:unit.q,r:unit.r},...cells].sort((a,b)=>gain(b)-gain(a))[0];
+          if(gain(best)>0){
+            addLog("IA · utilise la capacité de Commandement Mine Pack Thrusters");
+            if(best.q!==unit.q||best.r!==unit.r)aiPreferredTargetKey=E.key(best.q,best.r);
+            useUnitAbility(unit,2);
+            if(mode?.type==="move"&&mode.unitId===unit.id&&best.q===unit.q&&best.r===unit.r){aiPerforming=true;try{completeMove(unit.q,unit.r);}finally{aiPerforming=false;}}
+            aiWaitForSettled(unit,takePrimary);return;
+          }
+        }
+      }
       if(unit.zone==="board"&&unit.fusionCharges>0&&!state.activation.fusionUsed&&E.fusionChargeDestinations(state,unit).length){
         addLog("IA · pose des Fusion Charges");useFusionCharges(unit,takePrimary);return;
       }
@@ -6135,7 +6160,12 @@
   if(autoplayMode()){
     window.__gaTrace=[];
     window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,
-      modal:document.querySelector("#game-modal.show")?.textContent?.slice(0,160)||null,units:(state?.units||[]).map(u=>`${u.id}@${u.zone}:${u.hp}`).join(" "),logSize:window.__gaTrace.length})};
+      modal:document.querySelector("#game-modal.show")?.textContent?.slice(0,160)||null,units:(state?.units||[]).map(u=>`${u.id}@${u.zone}:${u.hp}`).join(" "),logSize:window.__gaTrace.length}),
+      // Bilan d'une partie terminée pour le rapport d'équilibrage (tests/balance-report.js).
+      summary:()=>state?({scenario:state.scenarioId,winner:state.winner,vp:state.vp,phase:state.phase,
+        units:state.units.map(u=>({id:u.originalId||u.id,team:u.team,hp:u.hp,maxHp:u.maxHp,zone:u.zone})),
+        decks:Object.fromEntries(["fed","zeon"].map(t=>[t,[...new Set([...(state.tacticDecks?.[t]||[]),...(state.hands?.[t]||[]),...(state.retiredTactics?.[t]||[])])]])),
+        abilities:{...(window.__gaAbilities||{})},played:Object.fromEntries(["fed","zeon"].map(t=>[t,[...(state.retiredTactics?.[t]||[])]]))}):null};
   }
   // Version affichée (écran titre et barre du haut) : « Beta15.4 » + numéro de build lu dans l'URL des scripts.
   (()=>{

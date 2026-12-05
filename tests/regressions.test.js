@@ -1029,3 +1029,8 @@ found('Every official unit has its figurine for the relief view',()=>{
  assert(official.length>=25);for(const u of official){assert(u.figure,`${u.id} has no figurine`);assert(fs.existsSync(base+u.figure),u.figure);}
  const zeong=D.units.find(u=>u.id==='zeong');assert(fs.existsSync(base+zeong.headForm.figure));
 });
+found('AI plays Cowardly Reflex only when the Guncannon is threatened',()=>{
+ assert(AI.shouldUseResponse({id:'cowardly-reflex'},{cowardThreat:true}));
+ assert(!AI.shouldUseResponse({id:'cowardly-reflex'},{cowardThreat:false}));
+ assert(!AI.shouldUseResponse({id:'cowardly-reflex'},{}));
+});

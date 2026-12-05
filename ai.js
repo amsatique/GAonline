@@ -810,6 +810,8 @@
       if (effectiveDamage === 0) return false;
       return effectiveDamage >= 2 || effectiveDamage >= hp;
     }
+    // Cowardly Reflex : le Guncannon ne recule que si l'ennemi qui vient de bouger le menace vraiment.
+    if (card.id === "cowardly-reflex") return context.cowardThreat === true;
     if (card.id === "return-fire" || card.id === "counter-attack") return context.canAttack !== false;
     if (card.id === "shattered-formation") return context.attackerAlive !== false;
     if(card.id==="sacrificial-overload"){

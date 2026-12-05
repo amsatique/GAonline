@@ -5,8 +5,10 @@
 //     mcr.microsoft.com/playwright:v1.49.1-noble sh -c 'npm i --silent playwright@1.49.1 && node autoplay.js'
 //
 // Variables : GAMES (nombre de parties, défaut 10), URL (défaut http://host.docker.internal:8080/),
-// SEED (graine du tirage des équipes), SQUAD_A / SQUAD_B (ids d'Unités séparés par des virgules pour forcer une équipe).
+// SEED (graine du tirage des équipes), SQUAD_A / SQUAD_B (ids d'Unités séparés par des virgules pour forcer une équipe),
+// RESULTS (fichier JSON Lines où écrire le bilan de chaque partie terminée, lu par tests/balance-report.js).
 const { chromium } = require('playwright');
+const fs = require('fs');
 
 const GAMES = Number(process.env.GAMES || 10);
 const URL = (process.env.URL || 'http://host.docker.internal:8080/') + '?autoplay=1';
@@ -72,9 +74,10 @@ async function playOne(browser, index) {
     if (signature !== lastSignature) { lastSignature = signature; lastChange = elapsed; }
     else if (elapsed - lastChange > STALL_MS) { outcome = 'stalled'; break; }
   }
+  const summary = outcome === 'finished' ? await page.evaluate(() => window.__ga?.summary?.() || null).catch(() => null) : null;
   const trace = outcome === 'finished' ? [] : await page.evaluate(() => (window.__gaTrace || []).slice(-14)).catch(() => []);
   await page.close();
-  return { index, outcome, scenario, a, b, errors, snapshot, trace, minutes: Math.round(elapsed / 60000) };
+  return { index, outcome, scenario, a, b, errors, snapshot, trace, summary, minutes: Math.round(elapsed / 60000) };
 }
 
 (async () => {
@@ -87,6 +90,7 @@ async function playOne(browser, index) {
     catch (e) { result = { index: i, outcome: 'error', errors: ['harness: ' + e.message.split('\n')[0]], a: [], b: [], scenario: '?', trace: [], snapshot: null, minutes: 0 }; }
     summary[result.outcome]++;
     const head = `#${i} ${result.outcome.toUpperCase()} · ${result.scenario} · ${result.a.join(',')} vs ${result.b.join(',')} · ${result.minutes} min virtuelles`;
+    if (process.env.RESULTS) fs.appendFileSync(process.env.RESULTS, JSON.stringify({ index: i, outcome: result.outcome, scenario: result.scenario, a: result.a, b: result.b, errors: result.errors, minutes: result.minutes, summary: result.summary || null }) + '\n');
     if (result.outcome === 'finished') console.log(`${head} · ${result.snapshot.vp.fed}-${result.snapshot.vp.zeon}`);
     else {
       console.log(head);
