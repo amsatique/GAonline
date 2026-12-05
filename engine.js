@@ -685,6 +685,7 @@
     const criticalEffectsActive=result.criticals>0&&!result.criticalEffectsDisabled;
     if (weapon.critical === "damage1" && criticalEffectsActive) result.damage += 1;
     if (weapon.critical === "damage2" && criticalEffectsActive) result.damage += 2;
+    if (weapon.critical === "damage5" && criticalEffectsActive) result.damage += 5;
     if(criticalEffectsActive)result.damage+=upgradeCriticalDamage(attacker,weapon);
     if (weapon.critical === "criticalDamageUpTo4" && criticalEffectsActive) result.damage += Math.min(4,result.criticals);
     // Team/tactic effects that key off the rolled Critical result are not a printed

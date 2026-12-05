@@ -397,6 +397,23 @@
     exChoose(side,native,"Challenge",pair=>usePair(pair,done),tactic,p=>`${p.unit.name} → ${p.defender.name||"Garnison"}`,p=>p.unit.hp-p.defender.hp);
   }
   // DX01 Gundam — Newtype Reflexes (RESPONSE, Énergie 1) : après son jet d'attaque, place 2 dés sur Critique.
+  // Attaque hors de son tour (Protective Shot, Zaku Ambush Tactics, Last Shooting, Three-Pronged Assault) :
+  // `unit` attaque `target` avec `weapon`, hors de sa propre Activation, sur le modèle d'Iron-Blooded Tenacity.
+  // La cible est imposée ; `cost` est le coût de Chronologie payé par l'attaquant.
+  function dxOutOfTurnAttack(unit,target,weapon,cost,label,done=()=>{}){
+    if(!unit||unit.zone!=="board"||!target||target.zone!=="board"||usesSpecialAoeLine(weapon)||!E.legalWeaponTargets(state,unit,weapon).some(t=>t.id===target.id)){done(false);return false;}
+    if(cost>0)E.advanceUnitTimeline(state,unit,cost);
+    addLog(`${label} : ${unit.name} attaque ${target.name} avec ${weapon.name}${cost>0?` · Chronologie ${cost}`:""}`);
+    const started=beginAttackFor(unit,{...weapon},{free:true,required:true,onComplete:()=>done(true)});
+    if(!started){done(false);return false;}
+    if(mode?.type==="attack"){mode.targets=new Set([E.key(target.q,target.r)]);mode.hint=`${label} : confirmez l’attaque de ${unit.name} contre ${target.name}`;}
+    renderAll();
+    if(isAiTeam(unit.team))scheduleAiResolveMode();
+    return true;
+  }
+  function dxAttackOptions(unit,target){
+    return (unit?.weapons||[]).filter(w=>!usesSpecialAoeLine(w)&&E.legalWeaponTargets(state,unit,w).some(t=>t.id===target.id)).map(weapon=>({unit,weapon}));
+  }
   // DX01 — Veteran Swing (Signature de Zaku I) : 1 dé sur Critique, Dégâts de collision +1 pendant cette Activation.
   function dxVeteranSwing(attacker,defender,weapon,result,done){
     if(!result||result.veteranSwingOffered||attacker?.id!=="zaku-i"||!state.hands?.[attacker.team]?.includes("veteran-swing")||!responseCardReady(attacker.team,"veteran-swing")||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
@@ -677,6 +694,17 @@
 
   function resolveUnitDefeatWithTactics(unit,byTeam,onComplete=()=>{},attackSource=null) {
     if(!unit||unit.hp>0){onComplete(false);return false;}
+    // DX01 — Last Shooting (Signature du Gundam « Committed to the End ») : avant d'être détruit par un attaquant,
+    // Gundam effectue l'attaque de Beam Rifle de la carte contre lui.
+    const lastShooting=!unit.lastShootingPending&&unit.id==="dx-gundam"&&unit.zone==="board"&&attackSource?.weapons&&attackSource.zone==="board"&&attackSource.team!==unit.team&&!uniCombatBlocked(unit.team)&&!E.responsesBlocked(attackSource,[unit],unit.team)&&state.hands?.[unit.team]?.includes("last-shooting")&&responseCardReady(unit.team,"last-shooting")?getTactic("last-shooting",unit.team):null;
+    if(lastShooting&&E.legalWeaponTargets(state,unit,lastShooting.weapon).some(t=>t.id===attackSource.id)){
+      const finishDefeat=()=>{unit.lastShootingPending=false;const defeated=unit.hp<=0?E.defeatUnit(state,unit,byTeam):false;renderAll();onComplete(defeated);};
+      openResponse([lastShooting],played=>{
+        useResponse(played);closeModal();unit.lastShootingPending=true;
+        dxOutOfTurnAttack(unit,attackSource,lastShooting.weapon,0,"Last Shooting",finishDefeat);
+      },()=>{const defeated=E.defeatUnit(state,unit,byTeam);onComplete(defeated);});
+      return false;
+    }
     const canTenacity=!uniCombatBlocked(unit.team)&&!E.responsesBlocked(attackSource,[unit],unit.team)&&unit.id==="barbatos-lupus-rex"&&unit.zone==="board"&&responseCardReady(unit.team,"iron-blooded-tenacity");
     if(!canTenacity){
       const defeated=E.defeatUnit(state,unit,byTeam);
@@ -3094,7 +3122,7 @@
     menuOpen=true;menuView="main";renderAll();return true;
   }
 
-  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false, reactiveResolved=false, reflexResolved=false) {
+  function resolveMovementResponses(unit, movementType, afterEffects=null, movementOccurred=true, fusionResolved=false, reactiveResolved=false, reflexResolved=false, ambushResolved=false) {
     const continueMovement=()=>{if(afterEffects)afterEffects();};
     if(!unit||!movementOccurred||unit.zone!=="board"){continueMovement();return;}
     // Operation Gravedigger : une Fusion Charge ennemie explose quand l'Unité termine un déplacement dessus ou à côté.
@@ -3146,13 +3174,43 @@
     const coward=reflexResolved||unit.entityType||!unit.weapons?null:state.units.find(g=>g.id==="dx-guncannon"&&g.team!==unit.team&&g.zone==="board"&&!isAiTeam(g.team)&&state.hands?.[g.team]?.includes("cowardly-reflex")&&responseCardReady(g.team,"cowardly-reflex")&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit))&&E.reachable(state,g,3).size>0);
     if(coward){
       clearAdvanceUndo(unit);
-      const resume=()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,true);
+      const resume=()=>resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,true,ambushResolved);
       openResponse([getTactic("cowardly-reflex",coward.team)],played=>{
         useResponse(played);closeModal();
         const started=startMoveFor(coward,3,0,"Cowardly Reflex",moved=>afterUnitMove(coward,"tactic",resume,moved),{allowStay:true,onCancel:resume});
         if(!started)resume();
       },resume,{movementType});
       return;
+    }
+    // Attaques déclenchées par un déplacement ennemi à Portée 3 :
+    // Protective Shot (Signature du Gundam « Elite Mobile Suit », Beam Rifle à Chronologie 1) et Zaku Ambush Tactics (Unité Zeon alliée).
+    if(!ambushResolved&&!unit.entityType&&unit.weapons){
+      const foeTeam=unit.team==="fed"?"zeon":"fed",ambushes=[];
+      const near=g=>g.team===foeTeam&&g.zone==="board"&&E.distance(g,unit)<=3&&(E.distance(g,unit)<=1||E.hasLineOfSight(state,g,unit));
+      if(!uniCombatBlocked(foeTeam)&&!state.activation.tacticUsed[foeTeam]){
+        if(state.hands?.[foeTeam]?.includes("protective-shot")&&responseCardReady(foeTeam,"protective-shot")){
+          const gundam=state.units.find(g=>g.id==="pa-gundam"&&near(g)),rifle=gundam?.weapons.find(w=>w.id==="pa-gundam-beam-rifle");
+          if(gundam&&rifle&&E.legalWeaponTargets(state,gundam,rifle).some(t=>t.id===unit.id))ambushes.push({card:getTactic("protective-shot",foeTeam),options:[{unit:gundam,weapon:rifle}],cost:()=>1});
+        }
+        if(state.hands?.[foeTeam]?.includes("zaku-ambush-tactics")&&responseCardReady(foeTeam,"zaku-ambush-tactics")){
+          const options=state.units.filter(g=>near(g)&&E.hasTrait(g,"trait-zeon")).flatMap(g=>dxAttackOptions(g,unit));
+          if(options.length)ambushes.push({card:getTactic("zaku-ambush-tactics",foeTeam),options,cost:option=>option.weapon.timeline});
+        }
+      }
+      if(ambushes.length){
+        clearAdvanceUndo(unit);
+        const resume=()=>{
+          renderAll();
+          if(unit.zone==="reserve"&&finishDefeatedActiveActivation(unit,"Embuscade"))return;
+          resolveMovementResponses(unit,movementType,afterEffects,movementOccurred,true,true,true,true);
+        };
+        openResponse(ambushes.map(a=>a.card),played=>{
+          const ambush=ambushes.find(a=>a.card.id===played.id)||ambushes[0];
+          useResponse(played);closeModal();
+          exChoose(foeTeam,ambush.options,`${played.name.toUpperCase()} // CHOISIR L’ATTAQUE`,option=>{dxOutOfTurnAttack(option.unit,unit,option.weapon,ambush.cost(option),played.name,resume);},resume,option=>`${option.unit.name} · ${option.weapon.name} · TL ${ambush.cost(option)}`,option=>option.weapon.strength-ambush.cost(option)*.35);
+        },resume,{movementType});
+        return;
+      }
     }
     const enforcer=state.units.find(x=>(x.originalId||x.id)==="zaku-enforcer"&&x.team!==unit.team&&x.zone==="board");
     if (enforcer&&!uniCombatBlocked(enforcer.team)&&unit.team!==enforcer.team&&E.distance(unit,enforcer)===1&&inHand(enforcer.team,"iron-grip")&&!isUsed("iron-grip",enforcer.team)&&!state.activation.tacticUsed[enforcer.team]) {
@@ -3245,7 +3303,7 @@
     const normalHint=weapon.ignoreLos
       ?`${weapon.name} : IGNORE LA LIGNE DE VUE — choisissez une Unité ou une Garnison ennemie à Portée ${weapon.range}`
       :weapon.effect==="splash"
-      ? `${weapon.name} : choisissez la cible principale — après les Dégâts de combat, chaque ennemi adjacent à la cible subit 0 Dégât (Critique = 1)`
+      ? `${weapon.name} : choisissez la cible principale — ${weapon.splashFull?"chaque ennemi adjacent à la cible subit aussi les Dégâts de cette attaque":"après les Dégâts de combat, chaque ennemi adjacent à la cible subit 0 Dégât (Critique = 1)"}`
       : `${weapon.name} : choisissez une Unité ou une Garnison en rouge`;
     mode={type:"attack",unitId:unit.id,weapon,free:!!options.free,onDeclare:options.onDeclare,onComplete:options.onComplete,required:!!options.required,attackAgainPrompt:!!options.attackAgainPrompt,targets:new Set(targets.map(t=>E.key(t.q,t.r))),losBlockedTargets,losWarningKey:null,returnMenu:"weapons",hint:engaged.length?`${weapon.name} : ENGAGÉ — vous devez cibler une Unité ou une Garnison engagée avec cette Unité`:normalHint};
     menuOpen=true;
@@ -3453,7 +3511,7 @@
       if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));}
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
-      attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];
+      attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     const garrisonPresent=()=>garrison.entityType==="rws"?garrison.zone==="board":state.garrisons.some(item=>item.id===garrison.id);
@@ -3752,7 +3810,7 @@
       }
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
-      attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];
+      attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
       if(weapon.id==="oggo-120mm-machine-gun"){attacker.attackedWithMachineGun=true;attacker.machineGunTargetId=defender?.id??null;}
     }
     if(weapon.preAttack==="pull1"&&!committedOptions.pullResolved){
@@ -3974,7 +4032,7 @@
   }
 
   function planSplashDamage(attacker,target,weapon,result,reductions={}) {
-    const amount=weapon.critical==="splashDamage1"&&criticalEffectsActive(result)?1:0;
+    const amount=weapon.splashFull?Math.max(0,result?.damage||0):weapon.critical==="splashDamage1"&&criticalEffectsActive(result)?1:0;
     const adjacentUnits=splashUnitTargets(attacker,target,weapon);
     const adjacentGarrisons=state.garrisons.filter(garrison=>garrison.team!==attacker.team&&garrison.id!==target.id&&E.distance(garrison,target)===1);
     const adjacentRemote=E.deployedRws(state).filter(r=>r.team!==attacker.team&&r.id!==target.id&&E.distance(r,target)===1);
@@ -4144,6 +4202,29 @@
   // DX01 Rick Dom — Tri-Star Assault (RESPONSE, Énergie 1) : après les Dégâts de combat, si un ennemi
   // à Portée 4 a attaqué un autre allié, Rick Dom lui inflige 3 Dégâts.
   // DX01 Guncannon — Cowardly Shot (RESPONSE, Énergie 1) : après les Dégâts de combat, si elle a attaqué, la cible subit Ralenti.
+  // DX01 — Three-Pronged Assault (Signature de Rick Dom) : après les Dégâts de combat du Bazooka, chaque autre Unité alliée
+  // à Portée 3 de Rick Dom se déplace de 2 cases vers la cible, puis peut l'attaquer.
+  function dxThreeProngedAssault(attacker,defender,onComplete=()=>{}) {
+    if(attacker?.lastWeaponEffect!=="threePronged"){onComplete();return;}
+    attacker.lastWeaponEffect=null;
+    if(!defender?.weapons||defender.entityType||defender.zone!=="board"||attacker.zone!=="board"){onComplete();return;}
+    const allies=state.units.filter(a=>a.team===attacker.team&&a!==attacker&&a.zone==="board"&&E.distance(a,attacker)<=3&&(E.distance(a,attacker)<=1||E.hasLineOfSight(state,attacker,a)));
+    const next=()=>{
+      const ally=allies.shift();
+      if(!ally||defender.zone!=="board"){renderAll();onComplete();return;}
+      if(ally.zone!=="board"){next();return;}
+      const strike=()=>{
+        const options=ally.zone==="board"&&defender.zone==="board"?dxAttackOptions(ally,defender):[];
+        if(!options.length){next();return;}
+        exChoose(ally.team,options,`THREE-PRONGED ASSAULT // ${ally.name.toUpperCase()}`,option=>{dxOutOfTurnAttack(ally,defender,option.weapon,option.weapon.timeline,"Three-Pronged Assault",next);},next,option=>`${option.weapon.name} · TL ${option.weapon.timeline}`,option=>option.weapon.strength-option.weapon.timeline*.35);
+      };
+      // L'IA ne déplace pas ses Unités ici : elle attaque depuis sa position si elle le peut.
+      if(isAiTeam(ally.team)){strike();return;}
+      const started=startMoveFor(ally,2,0,`Three-Pronged Assault · ${ally.name}`,moved=>afterUnitMove(ally,"tactic",strike,moved),{allowStay:true,onCancel:strike,destinationFilter:h=>(h.q===ally.q&&h.r===ally.r)||E.distance(h,defender)<E.distance(ally,defender)});
+      if(!started)strike();
+    };
+    next();
+  }
   // PA01 — Sayla's Encouragement : une Unité alliée qui vient de subir des Dégâts gagne 2 Énergies.
   // (Déclenchée ici après les Dégâts d'une attaque ; les Dégâts hors combat ne l'ouvrent pas.)
   function dxSaylasEncouragement(attacker,defender,onComplete=()=>{}) {
@@ -4210,7 +4291,7 @@
 
   function openPostCombatResponses(windows,attacker,defender,index=0,onComplete=()=>{}) {
     const next=windows.slice(index).findIndex(responseWindow=>responseWindow.cards.length);
-    if(next<0){dxSaylasEncouragement(attacker,defender,()=>dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete))))));return;}
+    if(next<0){dxThreeProngedAssault(attacker,defender,()=>dxSaylasEncouragement(attacker,defender,()=>dxZeonFortification(attacker,()=>dxPaintPackPostCombat(attacker,defender,()=>dxCowardlyShot(attacker,defender,()=>dxArtillerySupport(attacker,defender,()=>offerTriStarAssault(attacker,defender,onComplete)))))));return;}
     const actualIndex=index+next; const responseWindow=windows[actualIndex];
     const continueQueue=()=>openPostCombatResponses(windows,attacker,defender,actualIndex+1,onComplete);
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
@@ -4748,6 +4829,11 @@
   // --- Deluxe Set 01 / Paint Pack 01 : cartes COMMAND ---
   // (les tests chargent les fonctions une à une : pas de constante partagée ici, on se fie au `team` de la carte)
   function dxInRange(unit,target,range){return E.distance(unit,target)<=range&&(E.distance(unit,target)<=1||E.hasLineOfSight(state,unit,target));}
+  // Three Man Team : Unités RX-78-2 / RX-77-2 / RX-75 alliées ayant une arme de Chronologie 2 avec une cible.
+  function dxThreeManOptions(team){
+    return state.units.filter(u=>u.team===team&&u.zone==="board"&&["RX-78-2","RX-77-2","RX-75"].includes(u.model))
+      .map(u=>({unit:u,weapons:u.weapons.filter(w=>w.timeline===2&&(usesSpecialAoeLine(w)||E.legalWeaponTargets(state,u,w).length))})).filter(entry=>entry.weapons.length);
+  }
   function dxCommandIssue(card,unit){
     if(!unit||unit.zone!=="board")return "L’Unité active doit être sur le plateau";
     const foes=E.livingEnemies(state,unit);
@@ -4758,6 +4844,8 @@
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
     if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
+    if(card.id==="three-pronged-assault"&&unit.id!=="rick-dom")return "Utilisable uniquement quand Rick Dom est actif";
+    if(card.id==="three-man-team"&&!dxThreeManOptions(unit.team).length)return "Aucun Gundam, Guncannon ou Guntank allié ne peut attaquer avec une arme de Chronologie 2";
     if(card.id==="minefield-cascade"){
       if(unit.id!=="zaku-minelayer")return "Utilisable uniquement quand Zaku Minelayer est actif";
       if(!(state.fusionCharges||[]).some(c=>c.kind==="mine"&&c.team===unit.team))return "Aucune Space Mine alliée sur le plateau";
@@ -4807,6 +4895,24 @@
           renderAll();
         });
       });return;
+    }
+    if(card.id==="three-man-team"){
+      markCommand(card);
+      const entries=dxThreeManOptions(unit.team);
+      const next=()=>{
+        const entry=entries.shift();
+        if(!entry){menuOpen=true;renderAll();return;}
+        if(entry.unit.zone!=="board"){next();return;}
+        const weapons=entry.weapons.filter(w=>usesSpecialAoeLine(w)||E.legalWeaponTargets(state,entry.unit,w).length);
+        if(!weapons.length){next();return;}
+        exChoose(unit.team,weapons,`THREE MAN TEAM // ${entry.unit.name.toUpperCase()}`,weapon=>{
+          E.advanceUnitTimeline(state,entry.unit,1);addLog(`Three Man Team : ${entry.unit.name} attaque avec ${weapon.name} · Chronologie 1`);
+          const started=beginAttackFor(entry.unit,{...weapon},{free:true,required:true,onComplete:next});
+          if(!started){next();return;}
+          renderAll();if(isAiTeam(entry.unit.team))scheduleAiResolveMode();
+        },next,weapon=>`${weapon.name} · Chronologie 1`,weapon=>weapon.strength);
+      };
+      next();return;
     }
     if(card.id==="federation-advance"){
       markCommand(card);unit.tempStrength=(unit.tempStrength||0)+2;

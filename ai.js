@@ -645,6 +645,7 @@
       "pin-down": 60,
       "dominion-of-zeong": 66,
       "all-in": 70,
+      "three-man-team": 76,
       "federation-advance": attacks.length ? 62 : -Infinity,
       "minefield-cascade": 68,
       "bulwark-siege": 60,
@@ -814,7 +815,7 @@
     }
     if(card.id==="breaking-blow")return (context.targets||1)>1||(context.targetUpgrades||0)>0||(context.breakingBlowValue||0)>=22;
     if(card.id==="limiter-release"||card.id==="linked-strike"||["federation-fire","underdog-strike","systematic-elimination","formative-strength"].includes(card.id))return context.attackBoostValue===undefined?true:context.attackBoostValue>=18;
-    if(["interference","veteran-swing","saylas-encouragement"].includes(card.id))return true;
+    if(["interference","veteran-swing","saylas-encouragement","protective-shot","zaku-ambush-tactics","last-shooting"].includes(card.id))return true;
     if(card.id==="interception")return (context.challengeGain||0)>=3;
     if(card.id==="bit-shield")return context.blockValue===undefined?((context.damage||0)>=2||(context.damage||0)>=(context.hp??Infinity)):context.blockValue>=18;
     if(card.id==="strikethrough")return context.strikethroughValue===undefined?(context.damage||0)>0:context.strikethroughValue>=18;

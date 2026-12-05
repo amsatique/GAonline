@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 127 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,127);assert.equal(new Set(cards.map(c=>c.card)).size,127);
+found('All 132 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,132);assert.equal(new Set(cards.map(c=>c.card)).size,132);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
@@ -953,4 +953,24 @@ found('DX01/PA01 tactics batch 3: requirements and data integrity',()=>{
  // Every official unit added so far gets a legal 9-card deck with all of its Signature cards.
  const official=D.units.filter(u=>['dx01-fed','dx01-zeon','pa01-fed'].includes(u.team)).map(u=>u.id);assert.equal(official.length,13);
  for(const id of official){const squad=[id,...official.filter(x=>x!==id).slice(0,2)],deck=E.buildCustomDeck(squad,()=>.5);assert.equal(deck.length,9);assert.equal(new Set(deck).size,9);for(const c of deck)assert(E.tacticAllowedForSquad(card(c),squad));}
+});
+found('Out-of-turn attack tactics: data, Signature ties, Last Shooting critical, full splash',()=>{
+ const card=id=>D.tactics.find(c=>c.id===id);
+ for(const [id,unit] of [['protective-shot','pa-gundam'],['last-shooting','dx-gundam'],['three-pronged-assault','rick-dom']])assert.deepEqual(E.tacticRequirement(card(id)),{type:'signature',unit});
+ assert.deepEqual(E.tacticRequirement(card('zaku-ambush-tactics')),{type:'trait',team:'trait-zeon'});assert.deepEqual(E.tacticRequirement(card('three-man-team')),{type:'trait',team:'trait-ef'});
+ for(const id of ['protective-shot','zaku-ambush-tactics','last-shooting','three-man-team','three-pronged-assault'])assert(fs.existsSync(base+card(id).card),id);
+ assert.deepEqual([card('last-shooting').weapon.timeline,card('last-shooting').weapon.range,card('last-shooting').weapon.strength,card('last-shooting').weapon.critical],[0,4,5,'damage5']);
+ const tp=card('three-pronged-assault');assert.equal(tp.timing,'ATTACK');assert.equal(tp.unitOnly,'rick-dom');assert.deepEqual([tp.weapon.timeline,tp.weapon.range,tp.weapon.strength,tp.weapon.critical],[2,3,5,'damage2']);
+ const a=['dx-gundam','gm','ball'],b=['zaku-i','rick-dom','oggo'];
+ const f={fed:E.registerCustomSquad('fed',a,E.buildCustomDeck(a,()=>.3)),zeon:E.registerCustomSquad('zeon',b,E.buildCustomDeck(b,()=>.7))};
+ const prev=D.map;D.map=D.maps['sleeping-leviathan'];try{
+  const s=E.setupGame(()=>.5,f);s.garrisons=[];const g=s.units.find(x=>x.id==='dx-gundam'),z=s.units.find(x=>x.id==='zaku-i');
+  g.zone='board';g.q=1;g.r=1;z.zone='board';z.q=1;z.r=0;
+  // Last Shooting: a Critical adds 5 damage on top of the hit.
+  const plain=E.attackResultFromDice(s,g,z,card('last-shooting').weapon,[1,1,1,1,1]),crit=E.attackResultFromDice(s,g,z,card('last-shooting').weapon,[10,1,1,1,1]);
+  assert.equal(plain.damage,0);assert(crit.damage>=6,`critical damage ${crit.damage}`);
+ }finally{D.map=prev;}
+ delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
+ // Paint Pack Guncannon Beam Rifle really damages adjacent enemies (full splash), unlike Cracker Grenade.
+ assert.equal(D.units.find(u=>u.id==='pa-guncannon').weapons[1].splashFull,true);assert(!D.units.find(u=>u.id==='zaku-line').weapons.some(w=>w.splashFull));
 });

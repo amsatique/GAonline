@@ -307,7 +307,7 @@
       hp: 12, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u02.png",
       weapons: [
         { id: "pa-guncannon-240mm", name: "240mm Low-Recoil Cannon", timeline: 2, range: "SP", strength: 3, aoe: "cannonFan", critical: "fracture", criticalTiming: "afterCombatDamage" },
-        { id: "pa-guncannon-beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 7, effect: "splash", critical: "damage1" }
+        { id: "pa-guncannon-beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 7, effect: "splash", splashFull: true, critical: "damage1" }
       ],
       response: { id: "stunning-shot", name: "Stunning Shot", energy: 1, text: "Après les Dégâts de combat, si cette Unité a attaqué, chaque cible recule de 1 sur la Chronologie", textEn: "Après les Dégâts de combat : si cette Unité a attaqué, chaque cible avance de 1 sur la Chronologie." },
       ongoing: { id: "firing-line", name: "Firing Line", text: "Si cette Unité ne s’est pas déplacée pendant cette Activation, ses attaques gagnent Précision +1 et Force +1", textEn: "Si cette Unité ne s’est pas déplacée pendant cette Activation, ses attaques gagnent Précision +1 et Force +1." }
@@ -433,7 +433,13 @@
     { id: "veteran-swing", team: "dx01-common", name: "Veteran Swing", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t16-en.webp", text: "Si Zaku I attaque, placez 1 dé sur Critique. Les Dégâts de collision qu’il inflige pendant cette Activation augmentent de 1" },
     { id: "federation-advance", team: "trait-ef", name: "Federation Advance", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t06-en.webp", text: "Chaque Unité Earth Federation alliée se déplace de 1 case en ignorant l’Engagement et les pénalités de terrain. La prochaine attaque de l’Unité active pendant cette Activation gagne Force +2" },
     { id: "minefield-cascade", team: "dx01-common", name: "Minefield Cascade", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t19-en.webp", text: "Jusqu’à 2 Space Mines alliées se déplacent de 1 case en ignorant les pénalités de terrain. Puis faites exploser autant de Space Mines alliées que vous voulez" },
-    { id: "cowardly-reflex", team: "dx01-common", name: "Cowardly Reflex", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/dx01/dx01-t02-en.webp", text: "Après qu’un ennemi a terminé son déplacement à Portée 3 de Guncannon, Guncannon se déplace de 3 cases" }
+    { id: "cowardly-reflex", team: "dx01-common", name: "Cowardly Reflex", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/dx01/dx01-t02-en.webp", text: "Après qu’un ennemi a terminé son déplacement à Portée 3 de Guncannon, Guncannon se déplace de 3 cases" },
+    // --- quatrième lot : attaques hors de son tour ---
+    { id: "protective-shot", team: "dx01-common", name: "Protective Shot", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/pa01/pa01-t01-en.webp", text: "Après qu’un ennemi a terminé son déplacement à Portée 3 de Gundam, Gundam effectue immédiatement contre lui une attaque de Beam Rifle à Chronologie 1" },
+    { id: "zaku-ambush-tactics", team: "trait-zeon", name: "Zaku Ambush Tactics", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/dx01/dx01-t26-en.webp", text: "Après qu’un ennemi a terminé son déplacement à Portée 3 d’une Unité Zeon alliée, cette Unité alliée effectue une attaque contre lui" },
+    { id: "last-shooting", team: "dx01-common", name: "Last Shooting", timing: "RESPONSE", trigger: "Quand Gundam devrait être détruit", card: "assets/cards/tactics/dx01/dx01-t01-en.webp", text: "Quand Gundam devrait être détruit par un attaquant, avant de retourner en réserve, il effectue cette attaque de Beam Rifle (Chronologie 0, Portée 4, Force 5) ; Critique : Dégâts +5", weapon:{id:"last-shooting-beam-rifle",name:"Last Shooting · Beam Rifle",timeline:0,range:4,strength:5,critical:"damage5",tacticAttack:true} },
+    { id: "three-man-team", team: "trait-ef", name: "Three Man Team", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t08-en.webp", text: "Vos Gundam (RX-78-2), Guncannon (RX-77-2) et Guntank (RX-75) alliés peuvent chacun effectuer une attaque supplémentaire avec une arme de Chronologie 2, à Chronologie 1" },
+    { id: "three-pronged-assault", team: "dx01-common", name: "Three-Pronged Assault", timing: "ATTACK", unitOnly: "rick-dom", card: "assets/cards/tactics/dx01/dx01-t17-en.webp", text: "Rick Dom attaque avec Bazooka (Chronologie 2, Portée 3, Force 5) ; après les Dégâts de combat, chaque autre Unité alliée à Portée 3 de Rick Dom se déplace de 2 cases vers la cible, puis peut l’attaquer ; Critique : Dégâts +2", weapon:{id:"three-pronged-bazooka",name:"Three-Pronged Assault · Bazooka",timeline:2,range:3,strength:5,effect:"threePronged",critical:"damage2",tacticAttack:true} }
   ];
 
   // English reading aids only; these fields do not participate in game rules.
@@ -1214,7 +1220,7 @@
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
       "crimson-execution": ["chars-zaku", "red-comet-zaku"],
       "dominion-of-zeong": "zeong",
-      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank", "veteran-swing": "zaku-i", "minefield-cascade": "zaku-minelayer", "cowardly-reflex": "dx-guncannon",
+      "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank", "veteran-swing": "zaku-i", "minefield-cascade": "zaku-minelayer", "cowardly-reflex": "dx-guncannon", "protective-shot": "pa-gundam", "last-shooting": "dx-gundam", "three-pronged-assault": "rick-dom",
       "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
       "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"
     },
