@@ -471,6 +471,19 @@
     "gfred": ["Gagnez Précision +1 pour cette Activation. Les résultats de 8 comptent aussi comme des Touches critiques.", "Ne subit aucun Dégât de collision lorsqu’elle est poussée ou attirée. Cette Unité peut tout de même être poussée ou attirée normalement.", "Après avoir résolu une attaque ayant obtenu au moins 1 Critique, vous pouvez vous déplacer d’1 case max."],
     "red-gundam": ["Lors d’un Sprint, vous pouvez vous déplacer d’1 case supplémentaire.", "Après un Sprint, choisissez 1 Unité ennemie adjacente et poussez-la d’1 case max. Ne peut pas cibler de Garnison."]
   };
+  // Figurines officielles (vue en relief) : image détourée de la figurine, par carte d'Unité.
+  // Les Unités de la démo réutilisent la figurine du même Mobile Suit quand elle existe.
+  const figureCards = {
+    "hero-gundam": "st01-u01", "wing-zero-ew": "st01-u02", "barbatos-lupus-rex": "st01-u03", "red-comet-zaku": "st01-u04", "gundam-epyon": "st01-u05", "gundam-vidar": "st01-u06",
+    "unicorn-gundam": "ex01-u01", "torohachi": "ex01-u02", "delta-plus": "ex01-u03", "aerial": "ex02-u01", "pharact": "ex02-u02", "darilbalde": "ex02-u03",
+    "dx-gundam": "dx01-u01", "dx-guncannon": "dx01-u02", "dx-guntank": "dx01-u03", "gm": "dx01-u04", "ball": "dx01-u05", "zaku-i": "dx01-u07", "rick-dom": "dx01-u08",
+    "zeong": "dx01-u09", "zaku-minelayer": "dx01-u10", "oggo": "dx01-u11", "pa-gundam": "pa01-u01", "pa-guncannon": "pa01-u02", "pa-guntank": "pa01-u03",
+    "gundam": "dx01-u01", "guncannon": "dx01-u02", "guntank": "dx01-u03", "chars-zaku": "st01-u04"
+  };
+  for (const unit of units) {
+    if (figureCards[unit.id]) unit.figure = `assets/figures/${figureCards[unit.id]}.webp`;
+    if (unit.headForm) unit.headForm.figure = "assets/figures/dx01-u09a.webp";
+  }
   for (const unit of units) {
     const abilities = [unit.command, unit.command2, unit.ongoing, unit.ongoing2, unit.response].filter(Boolean);
     abilities.forEach((ability, index) => { ability.textEn = abilityEnglish[unit.id]?.[index] ?? ability.textEn; });

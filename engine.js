@@ -990,7 +990,7 @@
   function zeongTransform(unit,toHead){
     const base=DATA.units.find(u=>u.id===(unit.originalId||unit.id));if(!base?.headForm)return false;
     const form=toHead?base.headForm:base;
-    unit.zeongHead=!!toHead;unit.name=form.name;unit.maxHp=form.hp;unit.hp=form.hp;unit.weapons=form.weapons;unit.card=form.card;unit.icon=form.icon;
+    unit.zeongHead=!!toHead;unit.name=form.name;unit.maxHp=form.hp;unit.hp=form.hp;unit.weapons=form.weapons;unit.card=form.card;unit.icon=form.icon;unit.figure=form.figure;
     return true;
   }
   function defeatUnit(state, unit, byTeam) {

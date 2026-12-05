@@ -49,7 +49,7 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 
 ## Vue en relief (isométrique)
 
-Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case selon son niveau ; les terrains infranchissables deviennent des piliers. On le fait tourner à tout moment en le **faisant glisser** horizontalement (souris ou doigt) ; un double-clic sur le fond remet l'orientation d'origine. L'angle est mémorisé (`ga.isoAngle`). C'est un post-traitement du plateau 2D (`applyIsoView` dans `game.js`) : les clics, surbrillances et effets restent ceux du rendu normal. Le choix est mémorisé dans le navigateur (`ga.isoView`). Limites : les lignes de vue et marqueurs de surcouche sont projetés au niveau du sol, et les Unités restent des pions ronds.
+Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case selon son niveau ; les terrains infranchissables deviennent des piliers. On le fait tourner à tout moment en le **faisant glisser** horizontalement (souris ou doigt) ; un double-clic sur le fond remet l'orientation d'origine. L'angle est mémorisé (`ga.isoAngle`). C'est un post-traitement du plateau 2D (`applyIsoView` dans `game.js`) : les clics, surbrillances et effets restent ceux du rendu normal. Le choix est mémorisé dans le navigateur (`ga.isoView`). Les Unités officielles y sont représentées par leur **figurine** (`assets/figures/<carte>.webp`, champ `figure` des Unités, détourée depuis la liste officielle) ; les Unités sans figurine (Secret, GQX, deux Zaku II de la démo) gardent le pion rond.
 
 ## Sauvegarde et tests automatiques
 

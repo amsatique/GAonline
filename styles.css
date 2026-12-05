@@ -3060,3 +3060,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   font-size:.8rem; font-weight:800; letter-spacing:.02em; line-height:1.2;
 }
 .faction-select-back.action-btn:hover, .faction-select-back.action-btn:focus-visible { border-color:#64d8ff; filter:brightness(1.2); }
+/* Vue en relief : figurines à la place des pions */
+#board .unit-node.iso-figure .unit-portrait { display:none; }
+#board .unit-node.iso-figure .unit-base { fill:rgba(2,8,14,.55); }
+#board .unit-figure { filter:brightness(1.18) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+#board .unit-node.iso-figure.active .unit-figure { filter:drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }

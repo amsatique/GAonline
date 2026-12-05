@@ -2135,6 +2135,24 @@
     const button=$("#iso-btn");if(button){button.setAttribute("aria-pressed",String(isoView));button.textContent=isoView?"2D":"3D";button.title=isoView?"Revenir à la vue de dessus":"Vue en relief (isométrique)";}
     renderAll();
   }
+  // Figurine debout à la place du pion rond : l'anneau du pion devient un socle aplati (couleur du camp,
+  // surbrillance de l'Unité active), le portrait est masqué, les marqueurs passent au-dessus de la figurine.
+  const ISO_FIGURE={height:80,width:92,foot:9};
+  function isoFigure(node,inner,cx,cy,tilt){
+    const unit=state.units.find(u=>u.id===node.dataset.unitId);if(!unit?.figure||node.classList.contains("rws-node"))return;
+    const ns="http://www.w3.org/2000/svg",{height,width,foot}=ISO_FIGURE;
+    node.classList.add("iso-figure");
+    const ring=inner.querySelector(".unit-base");
+    if(ring)ring.setAttribute("transform",`translate(${cx} ${cy+foot}) scale(1 ${tilt}) translate(${-cx} ${-cy})`);
+    for(const el of inner.querySelectorAll(".engaged-outline"))el.setAttribute("transform",`translate(${cx} ${cy+foot}) scale(1 ${tilt}) translate(${-cx} ${-cy})`);
+    const image=document.createElementNS(ns,"image");
+    image.setAttribute("class","unit-figure");image.setAttribute("href",assetPath(unit.figure));
+    image.setAttribute("x",(cx-width/2).toFixed(1));image.setAttribute("y",(cy+foot+4-height).toFixed(1));
+    image.setAttribute("width",String(width));image.setAttribute("height",String(height));image.setAttribute("preserveAspectRatio","xMidYMax meet");
+    if(ring)ring.after(image);else inner.appendChild(image);
+    for(const el of inner.querySelectorAll(".active-turn-marker,.engaged-persistent-badge,.weapon-badge,.carried-flag"))el.setAttribute("transform",`translate(0 ${-(height-34)})`+(el.getAttribute("transform")?` ${el.getAttribute("transform")}`:""));
+    for(const el of inner.querySelectorAll(".unit-hp-bg,.unit-hp,.unit-name"))el.setAttribute("transform",`translate(0 ${foot})`+(el.getAttribute("transform")?` ${el.getAttribute("transform")}`:""));
+  }
   function applyIsoView(size,x0,y0,dx,dy){
     const board=$("#board");if(!board)return;
     const ns="http://www.w3.org/2000/svg",{tilt,level}=ISO;
@@ -2192,6 +2210,7 @@
         const inner=document.createElementNS(ns,"g");inner.setAttribute("transform",move);
         while(node.firstChild)inner.appendChild(node.firstChild);node.appendChild(inner);
         node.dataset.isoDepth=String(depth);
+        isoFigure(node,inner,x,y,tilt);
       }else node.setAttribute("transform",move);
     }
     const unitsNodes=[...board.querySelectorAll(":scope > g.unit-node")].sort((a,b)=>Number(a.dataset.isoDepth)-Number(b.dataset.isoDepth));
