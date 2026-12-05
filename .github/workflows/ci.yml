@@ -1,0 +1,43 @@
+# Tests de non-régression + quelques parties IA contre IA à chaque push.
+name: CI
+
+on:
+  push:
+    branches: [fr, main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: Nombre de parties IA contre IA
+        default: "6"
+
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/regressions.test.js
+
+  autoplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire et lancer le jeu (image du déploiement)
+        run: |
+          docker build -t gaonline-ci .
+          docker run -d --name gaonline-ci -p 8080:80 gaonline-ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 1; done
+      - name: Parties IA contre IA
+        run: |
+          docker run --rm --network host -e GAMES="${{ github.event.inputs.games || '6' }}" -e URL=http://localhost:8080/ \
+            -v "$PWD/tests/autoplay.js":/w/autoplay.js:ro -w /w \
+            mcr.microsoft.com/playwright:v1.49.1-noble \
+            sh -c 'npm i --silent playwright@1.49.1 && node autoplay.js'
+      - name: Journal du serveur en cas d'échec
+        if: failure()
+        run: docker logs gaonline-ci | tail -50
