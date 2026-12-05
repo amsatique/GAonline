@@ -3102,3 +3102,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 @media (max-width:520px) { .cheat-grid { grid-template-columns:1fr; } }
 .title-extra-buttons { left:20%; width:60%; gap:2.5%; }
 .title-extra-btn { font-size:clamp(7px,1.45vh,13px); letter-spacing:.02em; padding:0 2px; white-space:nowrap; }
+
+/* fr42 — vue en relief : pendant le choix d'une cible, les figurines non ciblées s'effacent pour laisser voir les cases rouges */
+#board.iso.attack-mode .unit-node.iso-figure:not(.is-target) .unit-figure { opacity:.32; }
+#board.iso.attack-mode .unit-node.iso-figure.is-target .unit-figure { filter:drop-shadow(0 0 5px #ff405a) drop-shadow(0 0 10px rgba(255,64,90,.8)); }
+.command-menu .menu-warning strong, #command-menu .menu-warning strong { color:#ffb4bf; }

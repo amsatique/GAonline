@@ -2236,6 +2236,7 @@
   function renderBoard() {
     const size = 27, x0 = 72, y0 = 32, dx = size*1.5, dy = Math.sqrt(3)*size;
     $("#board")?.setAttribute("viewBox",`0 0 780 ${D.map.rows>13?680:650}`);
+    $("#board")?.classList.toggle("attack-mode",mode?.type==="attack"||mode?.type==="aoe-confirm");
     const active = activeUnit();
     const losMaximumRange=active?Math.max(0,...inspectionWeaponsFor(active).map(weaponRange)):0;
     const engagedTargets=active?E.engagedTargets(state,active):[];
@@ -2305,7 +2306,7 @@
       const losInspectable=losInspection.enabled&&active&&unit.team!==active.team&&E.distance(active,unit)<=losMaximumRange;
       const losBlocked=losInspectable&&blockedForEveryInRangeWeapon(active,unit);
       const losEngagementBlocked=losInspectable&&engagementBlockedForLosInspection(active,unit);
-      units += `<g class="unit-node ${unit.id===state.activeUnitId?"active":""} ${unit.id===state.justDeployedUnitId?"deploying":""} ${isEngaged?"engaged":""} ${mode?.type === "char-kick" && isTargetable(unit.q,unit.r) ? "char-kick-victim" : ""} ${losInspectable?"los-inspectable":""} ${losBlocked?"los-blocked-target":""} ${losEngagementBlocked?"los-engagement-target":""}" data-unit-id="${unit.id}" data-q="${unit.q}" data-r="${unit.r}">
+      units += `<g class="unit-node ${unit.id===state.activeUnitId?"active":""} ${(mode?.type==="attack"||mode?.type==="aoe-confirm")&&isTargetable(unit.q,unit.r)?"is-target":""} ${unit.id===state.justDeployedUnitId?"deploying":""} ${isEngaged?"engaged":""} ${mode?.type === "char-kick" && isTargetable(unit.q,unit.r) ? "char-kick-victim" : ""} ${losInspectable?"los-inspectable":""} ${losBlocked?"los-blocked-target":""} ${losEngagementBlocked?"los-engagement-target":""}" data-unit-id="${unit.id}" data-q="${unit.q}" data-r="${unit.r}">
         <circle class="unit-base ${teamClass}" cx="${cx}" cy="${cy}" r="20"></circle>
         ${isEngaged?`<circle class="engaged-outline" cx="${cx}" cy="${cy}" r="22.25"></circle>`:""}
         <image class="unit-portrait" href="${unit.icon}" x="${cx-18}" y="${cy-20}" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clip})"></image>
@@ -2424,6 +2425,7 @@
     menuOpen=true;renderAll();return true;
   }
 
+  let weaponMenuWarning="";
   function renderActions() {
     const unit=modeUnit(); const menu=$("#command-menu");
     menu.classList.toggle("char-kick-menu",mode?.type==="char-kick");
@@ -2531,7 +2533,9 @@
     const energizeMenu=item("Confirmer la recharge","+1 ÉNERGIE · TL2","confirm-energize")+item("‹ Retour","COMMANDEMENT","back");
     const menuLabel=menuView==="weapons"?"ARME":menuView==="energize"?"RECHARGE":"COMMANDEMENT";
     const menuItems=menuView==="weapons"?weapons:menuView==="energize"?energizeMenu:main;
-    menu.innerHTML=`<div class="command-caption"><span>${menuLabel}</span><span>${unit.weaponBadge||unit.model}</span></div><div class="command-list">${menuItems}</div>`;
+    const warning=menuView==="weapons"&&weaponMenuWarning?`<div class="dash-preview-note menu-warning"><strong>${esc(weaponMenuWarning)}</strong></div>`:"";
+    weaponMenuWarning="";
+    menu.innerHTML=`<div class="command-caption"><span>${menuLabel}</span><span>${unit.weaponBadge||unit.model}</span></div>${warning}<div class="command-list">${menuItems}</div>`;
     menu.querySelectorAll("[data-menu-action]").forEach(btn=>btn.addEventListener("click",()=>{
       if(isAiTeam(unit.team))return;
       const action=btn.dataset.menuAction;
@@ -2543,7 +2547,9 @@
       if(action.startsWith("weapon-")){
         const weapon=unit.weapons[Number(action.split("-")[1])];
         menuOpen=false;
-        if(movementDraft)commitMovementDraft(()=>beginAttack(weapon));else beginAttack(weapon);
+        // Aucune cible : le menu des armes reste ouvert et dit pourquoi, au lieu de se refermer sans rien montrer.
+        const start=()=>{if(!beginAttack(weapon)&&!mode&&unit.id===state.activeUnitId){weaponMenuWarning=state.log[0]||`${weapon.name} : aucune cible`;menuOpen=true;menuView="weapons";renderActions();}};
+        if(movementDraft)commitMovementDraft(start);else start();
         return;
       }
       if(action==="info"){showUnitCard(unit);return;}
