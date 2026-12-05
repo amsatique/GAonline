@@ -4,3 +4,6 @@ Dockerfile
 docker-compose.yml
 .dockerignore
 README.md
+.doco-cd.yaml
+.gitignore
+docs

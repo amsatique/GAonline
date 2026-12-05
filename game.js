@@ -21,6 +21,7 @@
   let humanTeam = null;
   let aiTeam = null;
   let matchFactions = { fed:"fed", zeon:"zeon" };
+  let pendingResume = null;
   let selectedScenarioId = D.map?.id || "sleeping-leviathan";
   let aiThinkingTimer = null;
   let aiBusy = false;
@@ -1122,6 +1123,14 @@
       }
       proceed(button.dataset.faction);
     }));
+    $("#title-resume")?.addEventListener("click",()=>{
+      const save=loadGameSnapshot();if(!save){refreshResumeButton();return;}
+      for(const [faction,squad] of Object.entries(save.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
+      selectedScenarioId=save.scenario;D.map=D.maps[selectedScenarioId];
+      setAiMode(save.matchAiMode);pendingResume=save;
+      launch(save.matchMode,save.matchFactions);
+    });
+    refreshResumeButton();
     scenarioButtons.forEach(button=>button.addEventListener("click",()=>{
       if(!pendingFactions)return;
       SFX.menuConfirm();
@@ -1551,6 +1560,7 @@
   }
 
   function returnToTitle() {
+    if(typeof refreshResumeButton==="function")setTimeout(refreshResumeButton,0);
     gameEpoch+=1;
     if(aiThinkingTimer){clearTimeout(aiThinkingTimer);aiThinkingTimer=null;}
     aiBusy=false;
@@ -1620,7 +1630,8 @@
     document.querySelectorAll(".attack-targeting-fx,.combat-shot-fx,.combat-impact-fx,.combat-explosion-fx,.bazooka-bonus-fx,.unit-state-fx").forEach(node=>node.remove());
     {const diceOverlay=$("#dice-roll-overlay");if(diceOverlay){releaseResolutionModalLock(diceOverlay);diceOverlay.classList.remove("show");}}
     closeModal();
-    state = E.setupGame(Math.random,matchFactions);
+    const resumed=pendingResume;pendingResume=null;
+    state = resumed?resumed.state:E.setupGame(Math.random,matchFactions);
     state.aiMode = matchMode==="ai"?matchAiMode:"normal";
     lastDice = null;
     mode = null;
@@ -1634,6 +1645,7 @@
     hidePhaseTransition();
     const boardEl=$("#board");
     boardEl?.setAttribute("aria-label",`Plateau ${D.map.name}`);
+    if(resumed){addLog("Partie reprise depuis la sauvegarde");renderAll();startActivation(!!resumed.first);return;}
     addLog(`Début de la mission ${D.map.name} — ${state.upgrades.length} Améliorations mystère tirées au hasard sur 15`);
     if(matchMode==="ai")addLog(`MODE · ${matchAiMode==="hard"?"DIFFICILE":"NORMAL"}`);
     renderAll();
@@ -1661,6 +1673,7 @@
   function startActivation(first = false) {
     state.uniCombatScopes=[];
     if (state.status !== "playing") return;
+    if(typeof saveGameSnapshot==="function")saveGameSnapshot(first);
     const unit = E.chooseNextUnit(state);
     if (!unit) return advanceTimeline();
     if(state.initialInitiative&&!state.initialInitiativeShown&&!state.lastActivatedTeam){
@@ -4018,6 +4031,12 @@
       const started=beginAttackFor(attacker,repeat,{free:true,required:true,attackAgainPrompt:true,onComplete});
       if(!started)onComplete();else if(isAiTeam(attacker.team))scheduleAiResolveMode();return;
     }
+    // Effet [After Combat Damage] qui ne dépend pas d'un Critique (Zaku Bazooka de Char's Zaku II : Sprint à Chronologie 0).
+    if(weapon.afterCombat==="dashTimeline0"&&!weapon.afterCombatDone&&attacker.zone==="board"){
+      weapon.afterCombatDone=true;
+      offerWeaponCriticalFollowUp(attacker,{...weapon,critical:"dashTimeline0",followUpLabel:weapon.name},{criticals:1,criticalEffectsDisabled:false},()=>resolveAfterCombatCriticalCore(attacker,defender,weapon,result,onComplete));
+      return;
+    }
     if(!criticalEffectsActive(result)||weapon.criticalTiming!=="afterCombatDamage"){onComplete();return;}
     if(weapon.critical==="gainStrength"){applyAttackerCritical(attacker,weapon,result);onComplete();return;}
     if(weapon.critical==="fracture"){
@@ -4036,7 +4055,7 @@
     }
     if(weapon.critical==="repeatAtTimeline0"&&!attacker.handgunRepeatUsed){
       attacker.handgunRepeatUsed=true;
-      addLog("Critique Handgun : 1 attaque supplémentaire au Handgun pour Chronologie 0");
+      addLog("Critique Handguns : 1 attaque supplémentaire aux Handguns pour Chronologie 0");
       const started=beginAttack(weapon,{free:true,required:true,attackAgainPrompt:true,onComplete});
       if(!started)onComplete();
       else if(isAiTeam(attacker.team))scheduleAiResolveMode();
@@ -4137,8 +4156,8 @@
   function offerWeaponCriticalFollowUp(attacker,weapon,result,onComplete=()=>{}) {
     if(!criticalEffectsActive(result)||attacker.zone!=="board"){onComplete();return;}
     if(["chars-zaku","red-comet-zaku"].includes(attacker.id)&&weapon.critical==="dashTimeline0"){
-      const criticalLabel=`Critique ${weapon.name}`;
-      addLog(`${criticalLabel} : Char’s Zaku II peut faire un Sprint pour Chronologie 0`);
+      const criticalLabel=weapon.followUpLabel||`Critique ${weapon.name}`;
+      addLog(`${criticalLabel} : Char’s Zaku II peut faire un Sprint pour Chronologie 0`);
       if(!isAiTeam(attacker.team)){
         const started=beginAdjustableCharDash(attacker,0,`${criticalLabel} Dash`,onComplete,{primaryAction:false,onCancel:onComplete});
         if(!started)onComplete();
@@ -5759,7 +5778,38 @@
     showUnits();
   }
 
+  // ---------------------------------------------------------------------------
+  // Sauvegarde automatique : l'état est enregistré dans le navigateur au début de chaque Activation
+  // (moment où aucune action n'est en cours). « Reprendre la partie » sur l'écran titre le recharge.
+  // ---------------------------------------------------------------------------
+  const SAVE_KEY="ga.save.v1";
+  function saveGameSnapshot(first=false){
+    if(!state||state.status!=="playing")return false;
+    const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
+    try{
+      localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,savedAt:Date.now(),first:!!first,matchMode,matchAiMode,matchFactions,scenario:selectedScenarioId,custom,state},
+        (key,value)=>value instanceof Set?{__set:[...value]}:value));
+      return true;
+    }catch{return false;}
+  }
+  function loadGameSnapshot(){
+    try{
+      const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+      const save=JSON.parse(raw,(key,value)=>value&&typeof value==="object"&&Array.isArray(value.__set)?new Set(value.__set):value);
+      if(save?.version!==1||!save.state?.units?.length||!D.maps?.[save.scenario]||save.state.status!=="playing")return null;
+      for(const faction of Object.values(save.matchFactions||{}))if(!D.teams[faction])return null;
+      return save;
+    }catch{return null;}
+  }
+  function clearGameSnapshot(){try{localStorage.removeItem(SAVE_KEY);}catch{}}
+  function refreshResumeButton(){
+    const button=$("#title-resume");if(!button)return;
+    const save=loadGameSnapshot();button.hidden=!save;
+    if(save){const date=new Date(save.savedAt).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});button.title=`${D.maps[save.scenario].name} · Phase ${save.state.phase} · sauvegardée le ${date}`;}
+  }
+
   function recordMatchResult(){
+    clearGameSnapshot();
     if(!state?.winner)return;
     const games=storeGet(STATS_KEY,[]);const list=Array.isArray(games)?games:[];
     list.push({date:Date.now(),mode:matchMode,aiMode:matchMode==="ai"?matchAiMode:null,scenario:selectedScenarioId,

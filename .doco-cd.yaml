@@ -1,0 +1,19 @@
+# Déploiement continu sur dev-server par doco-cd.
+#
+# doco-cd interroge ce dépôt (voir /home/doco-cd/poll.yaml sur le serveur) et redéploie à chaque
+# nouveau commit sur la branche suivie. Champs et valeurs par défaut :
+# https://doco.cd/latest/Deploy-Settings/
+
+# Nom du projet compose. Le conteneur s'appelle `gaonline` (container_name du docker-compose.yml).
+name: gaonline
+compose_files:
+  - docker-compose.yml
+
+# Le port publié vient de GAONLINE_PORT (8080 par défaut, déjà pris sur le serveur) : définir
+# GAONLINE_PORT=8130 dans /home/doco-cd/secrets.env, transmis à l'interpolation par PASS_ENV=true.
+
+git_depth: 1
+
+# L'image est construite sur le serveur (`build: .`) : nginx + fichiers statiques, quelques secondes.
+build:
+  force_image_pull: true

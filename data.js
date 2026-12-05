@@ -82,12 +82,12 @@
       ongoing2: { name: "Hover", text: "Ignore les effets du terrain pendant le déplacement" }
     },
     {
-      id: "gundam-vidar", team: "rival", name: "Gundam Vidar", model: "ASW-G-XX", role: "Hunter of the Guilty",
+      id: "gundam-vidar", team: "rival", name: "Gundam Vidar", model: "ASW-G-XX", role: "Cold Justice",
       hp: 13, vp: 7, tl: 1, card: "assets/cards/units/st01/unit-gundam-vidar-en.webp", portrait: "right",
       icon: "assets/icons/icon-gundam-vidar.png",
       weapons: [
-        { id: "vidar-handgun", name: "Handgun", timeline: 3, range: 2, strength: 3, critical: "repeatAtTimeline0", criticalTiming: "afterCombatDamage" },
-        { id: "buret-saber", name: "Buret Saber", timeline: 4, range: 1, strength: 8, critical: "damage2" }
+        { id: "vidar-handgun", name: "Handguns", timeline: 3, range: 2, strength: 3, critical: "repeatAtTimeline0", criticalTiming: "afterCombatDamage" },
+        { id: "buret-saber", name: "Burst Saber", timeline: 4, range: 1, strength: 8, critical: "damage2" }
       ],
       command: { id: "hunters-edge", name: "Hunter’s Edge", energy: 1, text: "Poussez une Unité ennemie adjacente de 2 cases max, puis infligez-lui 1 Dégât" },
       command2: { id: "alaya-type-e", name: "Alaya-Vijnana Type E System", energy: 0, text: "Si vous contrôlez au moins 2 Objectifs, gagnez Déplacement +2 et Force +1 pour cette Activation" }
@@ -109,22 +109,23 @@
       hp: 15, vp: 8, tl: 2, card: "assets/cards/units/st01/unit-hero-gundam-en.webp", portrait: "right",
       icon: "assets/icons/icon-hero-gundam.png",
       weapons: [
-        { id: "hero-vulcan", name: "Vulcan Cannons", timeline: 2, range: 2, strength: 3, critical: "extraDice2" },
+        { id: "hero-vulcan", name: "Vulcan Guns", timeline: 2, range: 2, strength: 3, critical: "extraDice2" },
         { id: "hero-beam-saber", name: "Beam Saber", timeline: 3, range: 1, strength: 6, effect: "disableAllShields", critical: "damage2" }
       ],
       command: { id: "frenzied-charge", name: "Frenzied Charge", energy: 1, text: "Déplacez-vous de 2 cases ; Beam Saber gagne Force +1 pour cette Activation par Garnison secourue par votre camp" },
       response: { name: "Escape from Side 7", text: "Après un Secours de Garnison réussi, gagnez 1 Énergie" }
     },
     {
-      id: "red-comet-zaku", traits: ["trait-zeon"], team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "The Red Comet",
+      id: "red-comet-zaku", traits: ["trait-zeon"], team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "Fast Encounter",
       hp: 12, vp: 7, tl: 2, card: "assets/cards/units/st01/unit-red-comet-zaku-en.webp", portrait: "right", weaponBadge: "AXE",
       icon: "assets/icons/icon-red-comet-zaku.png",
       weapons: [
         { id: "red-comet-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 4, critical: "fracture", criticalTiming: "afterCombatDamage" },
-        { id: "red-comet-bazooka", name: "Bazooka", timeline: 4, range: 4, strength: 7, critical: "dashTimeline0", criticalTiming: "afterCombatDamage" }
+        // Carte ST01-U04 : [After Combat Damage] Sprint supplémentaire à Chronologie 0 (à chaque attaque) ; Critique : Dégâts +2.
+        { id: "red-comet-bazooka", name: "Zaku Bazooka", timeline: 4, range: 4, strength: 7, afterCombat: "dashTimeline0", critical: "damage2" }
       ],
       command: { id: "checkmate", name: "Checkmate", energy: 1, text: "Gagnez Précision +2 pour cette Activation ; après l’attaque, détruisez 1 Amélioration sur la cible" },
-      ongoing: { name: "Three Times Faster", text: "Lors d’un Sprint, peut se déplacer d’1 case supplémentaire" },
+      ongoing: { name: "Three-Times Faster", text: "Lors d’un Sprint, peut se déplacer d’1 case supplémentaire" },
       response: { name: "Char Kick", text: "Après un Sprint, inflige 1 Dégât à une Unité ennemie ou une Garnison ennemie adjacente" }
     },
     {
@@ -133,7 +134,7 @@
       icon: "assets/icons/icon-gundam-epyon.png",
       weapons: [
         { id: "epyon-heat-rod", name: "Heat Rod", timeline: 2, range: 2, strength: 3, preAttack: "pull1", critical: "disarm" },
-        { id: "epyon-beam-sword", name: "Beam Sword", timeline: 3, range: 1, strength: 7, critical: "damage2" }
+        { id: "epyon-beam-sword", name: "Beam Sword", timeline: 3, range: 1, strength: 7, critical: "damage1" }
       ],
       command: { id: "no-escape", name: "No Escape", energy: 1, text: "Choisissez une Unité ennemie à Portée 2 : elle subit Ralenti" },
       ongoing: { name: "Exploit Weakness", text: "Gagne Force +2 en attaquant une Unité ennemie affectée par un statut négatif" },
@@ -1032,7 +1033,7 @@
     "name": "Grunt’s Guard",
     "timing": "RESPONSE",
     "card": "assets/cards/tactics/ex01/tactic-grunts-guard-en.webp",
-    "text": "1 défenseur subit Dégâts -4 si votre camp a moins de PV que l’attaquant",
+    "text": "1 défenseur subit Dégâts -4 lors de cette attaque s’il vaut moins de PV que l’attaquant",
     "textEn": "Un défenseur subit Dégâts -4 lors de cette attaque s’il rapporte moins de PV que l’attaquant.",
     "trigger": "Après le jet d’attaque"
   }
