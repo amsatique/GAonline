@@ -3202,3 +3202,51 @@ body.net-wait .net-badge em { color:#ffe08a; }
 
 /* Dés laissés affichés (Vulcan Guns) : les fenêtres de la suite de l'attaque passent au-dessus. */
 body.dice-kept #game-modal.show { z-index: 70; }
+
+/* Pense-bête : pas d'ombre portée sur les jetons et pastilles (iOS Safari ne dessine pas ces images filtrées
+   sous le fond flouté de la fenêtre). Abréviations dans une pastille texte. */
+.cheat-svg .feature-token, .cheat-svg .map-effect-badge { filter: none; }
+.cheat-abbr { display:grid; place-items:center; width:46px; height:34px; justify-self:center; border:1px solid #9ab8d5; border-radius:4px; background:#10263f; color:#fff; font:900 15px/1 monospace; letter-spacing:.04em; }
+
+/* Galerie de cartes (écran titre). */
+.extras-card.gallery-card-panel { width:min(1100px,96vw); max-height:94vh; display:flex; flex-direction:column; }
+.gallery-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 10px; }
+.gallery-tabs { display:flex; gap:6px; }
+.gallery-tabs .action-btn.selected { border-color:#5fd0ff; color:#fff; box-shadow:inset 0 -3px 0 #5fd0ff; }
+.gallery-filter { display:flex; align-items:center; gap:8px; color:#9ab8d5; font-size:.8rem; }
+.gallery-filter select { background:#0b1a2b; color:#fff; border:1px solid #9ab8d5; border-radius:4px; padding:5px 8px; font:inherit; max-width:60vw; }
+.gallery-scroll { overflow-y:auto; flex:1; min-height:0; padding-right:4px; }
+.gallery-scroll h3 { margin:14px 0 8px; color:#5fd0ff; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; }
+.gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+.gallery-card { display:flex; flex-direction:column; gap:5px; padding:6px; border:1px solid rgba(154,184,213,.35); border-radius:6px; background:rgba(16,38,63,.6); color:#dbeaff; cursor:pointer; text-align:center; font-size:.72rem; }
+.gallery-card:hover, .gallery-card:focus-visible { border-color:#5fd0ff; outline:none; }
+.gallery-card img { width:100%; aspect-ratio:63/88; object-fit:contain; border-radius:4px; background:#06101b; }
+.gallery-viewer { flex:1; min-height:0; display:grid; place-items:center; }
+.gallery-viewer img { max-width:100%; max-height:62vh; object-fit:contain; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.6); }
+@media (max-width:520px) { .gallery-grid { grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:7px; } .gallery-tools { flex-direction:column; align-items:stretch; } }
+
+/* Draft d'Unités. */
+.draft-select[hidden] { display:none !important; }
+.draft-sides { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0 10px; }
+.draft-side { padding:8px; border:1px solid rgba(154,184,213,.3); border-radius:6px; background:rgba(16,38,63,.5); }
+.draft-side.active { border-color:#ffd45a; box-shadow:0 0 0 1px #ffd45a inset; }
+.draft-side.fed b { color:#5fc4ff; } .draft-side.zeon b { color:#ff6f84; }
+.draft-side > b { display:block; font-size:.75rem; letter-spacing:.06em; margin-bottom:6px; }
+.draft-picks { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.draft-pick { display:flex; flex-direction:column; align-items:center; gap:3px; min-height:58px; padding:4px; border:1px dashed rgba(154,184,213,.35); border-radius:5px; color:#9ab8d5; font-size:.62rem; text-align:center; }
+.draft-pick img { width:34px; height:34px; object-fit:contain; }
+.draft-pick.empty { justify-content:center; font-size:1rem; }
+.draft-order i { display:inline-block; margin:0 2px; padding:1px 5px; border-radius:3px; font-style:normal; font-size:.7rem; background:#16304d; color:#9ab8d5; }
+.draft-order i.fed { color:#5fc4ff; } .draft-order i.zeon { color:#ff6f84; }
+.draft-order i.done { opacity:.4; text-decoration:line-through; }
+.draft-order i.now { background:#ffd45a; color:#06101b; }
+.draft-unit.taken { opacity:.35; }
+.draft-unit em { display:block; font-style:normal; font-size:.62rem; color:#ffd45a; }
+.draft-preview { position:fixed; inset:0; z-index:1100; display:grid; place-items:center; padding:12px; background:rgba(0,4,9,.88); }
+.draft-preview-card { display:flex; flex-direction:column; align-items:center; gap:10px; max-height:100%; }
+.draft-preview img { max-width:92vw; max-height:calc(100vh - 110px); border-radius:8px; object-fit:contain; }
+@media (max-width:520px) { .draft-sides { grid-template-columns:1fr; } }
+.gallery-grid.units { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
+.gallery-grid.units .gallery-card img { aspect-ratio:88/63; }
+.draft-preview .extras-actions { justify-content:center; flex-wrap:wrap; }
+@media (max-width:520px) { .gallery-grid.units { grid-template-columns:1fr 1fr; } }

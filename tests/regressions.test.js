@@ -693,6 +693,16 @@ found('HARD late phase preserves safe carrier tactics and weighs a legal Claimin
  const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=10;c.state.vp={fed:0,zeon:10};c.state.objectives=[{id:'o1',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.hands.fed=['claiming-vengeance'];const choice=AI.tacticAttacksFrom(c.state,a,D,E)[0];assert(choice.score>AI.chooseAttack(c.state,a,D,E).score);assert.notEqual(AI.strategicPrimary(c.state,a,choice,{q:1,r:0,score:1000},0,D,E),'dash');
  c.state.objectives=[{id:'o1',q:a.q,r:a.r,owner:a.team,carrierId:a.id,vp:5}];c.state.vp={fed:20,zeon:0};d.q=10;d.r=8;c.state.hands.fed=['thrust-boosters','armor-upgrade'];c.state.activation.advanced=true;assert.equal(AI.chooseCommandTactic(c.state,a,D,E),null);
 });
+found('Unit draft deck: 9 distinct cards, all legal for the drafted trio, signatures first, original team cards preferred',()=>{
+ const c=harness();c.load('draftDeck');
+ for(const [units,origin] of [[['gundam-vidar','wing-zero-ew','hero-gundam'],'rival'],[['gundam','guncannon','wing-zero-ew'],'fed'],[['gundam-epyon','red-comet-zaku','barbatos-lupus-rex'],'white-devil']]){
+  const ids=units;assert(ids.every(id=>D.units.some(u=>u.id===id)));
+  const deck=c.draftDeck(ids,origin);assert.equal(deck.length,9,origin);assert.equal(new Set(deck).size,9);
+  for(const id of deck)assert(E.tacticAllowedForSquad(D.tactics.find(card=>card.id===id),ids),id);
+  const sig=D.tactics.filter(card=>E.tacticRequirement(card).type==='signature'&&E.tacticAllowedForSquad(card,ids)).map(card=>card.id);
+  for(const id of sig.slice(0,9))assert(deck.includes(id),'signature '+id);
+ }
+});
 found('HARD default = NORMAL + tempo: same choices except a heavier Timeline cost on attacks; legacy groups only on request',()=>{
  const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.objectives=[];
  const normal=AI.attacksFrom(c.state,a,D,E);c.state.aiMode='hard';const hard=AI.attacksFrom(c.state,a,D,E);

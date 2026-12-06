@@ -46,6 +46,10 @@ Après le nombre de joueurs, le jeu demande à quoi jouer :
 - **Non officiel** : les équipes Secret (EVA-01, Mazinger Z, Mechazawa) et GQX, créées par l'auteur du jeu d'origine avec des cartes maison en thaï (`unofficial: true` dans `teams`).
 - **Démo** : les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï, `demo: true`). Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales.
 
+## Draft d'Unités
+
+Option « DRAFT » au choix de l'équipe adverse (1 joueur et 2 joueurs sur le même écran, pas en ligne) : les Unités des deux équipes choisies sont mises en commun, puis piochées à tour de rôle dans l'ordre J1, J2, J2, J1, J1, J2, jusqu'à 3 Unités chacun. Toucher une Unité affiche sa carte avec un bouton « Prendre ». Contre l'IA, elle pioche pour son camp (Unité la plus forte selon PV, HP et Force). Chaque équipe draftée devient une équipe libre ; son paquet Tactique de 9 cartes reprend les Signatures de ses Unités, puis les cartes de son équipe d'origine encore jouables, et se complète comme une équipe libre.
+
 ## Équipe libre
 
 Le choix d'équipe propose « Composer son équipe », selon les règles officielles (livret p. 39-40) :
@@ -70,7 +74,8 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 
 - **Application installable (PWA)** : « Ajouter à l'écran d'accueil » ouvre le jeu en plein écran. Le cache hors ligne (`sw.js`) n'est actif qu'en HTTPS ou sur `localhost` (exigence des navigateurs). Après la première ouverture, toutes les images et sons (~35 Mo) sont téléchargés en arrière-plan d'après `/asset-list.json` (chemin + empreinte, servi par `server.js`) ; aux mises à jour suivantes, seuls les fichiers modifiés sont retéléchargés. L'écran titre affiche « hors ligne ✓ » quand tout est prêt.
 - **Mode daltonien** (bouton ◐, ou dans le pense-bête) : le second camp passe en orange, et chaque camp reçoit une forme (contour plein / en tirets, ● / ◆) ; les cases attaquables sont hachurées.
-- **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet.
+- **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet, et les abréviations (HP, PV, TL, P, F, LDV), aussi expliquées dans la page « Lexique » du Guide.
+- **Cartes** (écran titre) : galerie de toutes les cartes Unité et Tactique, par équipe, avec agrandissement ; le bouton du bas télécharge toutes les cartes dans un ZIP.
 - **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action.
 
 ## Jouer hors ligne sur un réseau local (HTTPS avec un certificat maison)

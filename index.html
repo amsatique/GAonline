@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr58">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr59">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -24,7 +24,7 @@
       <i class="title-glint glint-zeon" aria-hidden="true"></i>
       <button id="title-one-player" class="title-hotspot title-one-player" type="button" aria-label="1 joueur — jouer contre l’IA"><span class="visually-hidden">1 JOUEUR</span></button>
       <button id="title-two-player" class="title-hotspot title-two-player" type="button" aria-label="2 joueurs — partie sur le même écran"><span class="visually-hidden">2 JOUEURS</span></button>
-      <button id="title-download-assets" class="title-hotspot title-download-assets" type="button">TÉLÉCHARGER LES CARTES</button>
+      <button id="title-download-assets" class="title-hotspot title-download-assets" type="button" aria-label="Voir toutes les cartes Unité et Tactique">CARTES</button>
       <button id="title-resume" class="title-extra-btn title-resume" type="button" hidden>REPRENDRE LA PARTIE</button>
       <div class="title-extra-buttons"><button id="title-guide" class="title-extra-btn" type="button">GUIDE</button><button id="title-cheat" class="title-extra-btn" type="button">PENSE-BÊTE</button><button id="title-stats" class="title-extra-btn" type="button">STATS</button></div>
       <div id="title-version" class="title-version" aria-label="Version du jeu"></div>
@@ -39,6 +39,13 @@
             <div class="ai-mode-buttons" role="group" aria-label="Mode de l’IA">
               <button type="button" class="ai-mode-option selected" data-ai-mode="normal" aria-pressed="true"><strong>NORMAL</strong><small>STANDARD</small></button>
               <button type="button" class="ai-mode-option" data-ai-mode="hard" aria-pressed="false"><strong>DIFFICILE</strong><small>TACTIQUE</small></button>
+            </div>
+          </div>
+          <div id="draft-select" class="ai-mode-select draft-select" aria-label="Composition des équipes" hidden>
+            <span class="ai-mode-label">UNITÉS</span>
+            <div class="ai-mode-buttons" role="group" aria-label="Draft d’Unités">
+              <button type="button" class="ai-mode-option selected" data-draft="off" aria-pressed="true"><strong>ÉQUIPES FIXES</strong><small>TELLES QUE CHOISIES</small></button>
+              <button type="button" class="ai-mode-option" data-draft="on" aria-pressed="false"><strong>DRAFT</strong><small>PIOCHE ALTERNÉE</small></button>
             </div>
           </div>
           <div id="faction-options-shell" class="faction-options-shell">
@@ -123,7 +130,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.jpg?v=beta15-4-fr58" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.jpg?v=beta15-4-fr59" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -216,12 +223,12 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr58"></script>
-  <script src="engine.js?v=beta15-4-fr58"></script>
-  <script src="ai.js?v=beta15-4-fr58"></script>
-  <script src="card-download.js?v=beta15-4-fr58"></script>
-  <script src="mapgen.js?v=beta15-4-fr58"></script>
-  <script src="game.js?v=beta15-4-fr58"></script>
+  <script src="data.js?v=beta15-4-fr59"></script>
+  <script src="engine.js?v=beta15-4-fr59"></script>
+  <script src="ai.js?v=beta15-4-fr59"></script>
+  <script src="card-download.js?v=beta15-4-fr59"></script>
+  <script src="mapgen.js?v=beta15-4-fr59"></script>
+  <script src="game.js?v=beta15-4-fr59"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {

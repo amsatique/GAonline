@@ -1024,7 +1024,7 @@
     const one=$("#title-one-player");
     const two=$("#title-two-player");
     const download=$("#title-download-assets");
-    download?.addEventListener("click",()=>window.GACardDownload.download(download,notice));
+    download?.addEventListener("click",()=>{SFX.menuConfirm?.();showCardGallery();});
     const factionSelect=$("#faction-select");
     const scenarioSelect=$("#scenario-select");
     const scenarioButtons=[...document.querySelectorAll("[data-scenario]")];
@@ -1054,6 +1054,12 @@
       aiModeButtons.forEach(button=>{const selected=button.dataset.aiMode===selectedAiMode;button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",selected?"true":"false");});
     };
     aiModeButtons.forEach(button=>button.addEventListener("click",()=>{SFX.menuConfirm();setAiMode(button.dataset.aiMode);}));
+    // Draft d'Unités (option) : après le choix des deux équipes, leurs Unités forment un pool commun pioché à tour de rôle.
+    let draftEnabled=false;
+    const draftSelect=$("#draft-select");
+    const draftButtons=[...factionSelect.querySelectorAll("[data-draft]")];
+    const setDraft=on=>{draftEnabled=!!on;draftButtons.forEach(button=>{const selected=(button.dataset.draft==="on")===draftEnabled;button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",selected?"true":"false");});};
+    draftButtons.forEach(button=>button.addEventListener("click",()=>{SFX.menuConfirm();setDraft(button.dataset.draft==="on");}));
     const setSecretRevealed=(revealed,{focus=false}={})=>{
       factionSelect.classList.toggle("secret-revealed",revealed);
       secretToggle?.setAttribute("aria-expanded",revealed?"true":"false");
@@ -1075,6 +1081,8 @@
       factionSelect.classList.toggle("opponent-step",step===2);
       const showAiMode=nextMode==="ai"&&step===2;
       if(aiModeSelect)aiModeSelect.hidden=!showAiMode;
+      // Le draft se fait sur un seul écran : pas en ligne (l'hôte compose les deux équipes).
+      if(draftSelect)draftSelect.hidden=!(step===2&&nextMode!=="online");
       // Deux camps ne peuvent pas aligner la même Unité, sauf celles qui gèrent le miroir (EX-01 / EX-02).
       const firstIds=step===2&&firstFaction?squadUnitIds(firstFaction):[];
       factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction!=="custom"&&squadUnitIds(button.dataset.faction).some(id=>firstIds.includes(id)&&!E.mirrorSafeUnit(id));});
@@ -1145,13 +1153,19 @@
       one.inert=true;if(download)download.inert=true;
       two.inert=true;
       firstFaction=null;
-      setAiMode("normal");
+      setAiMode("normal");setDraft(false);
       chooseEdition("ai");
     });
     factionButtons.forEach(button=>button.addEventListener("click",()=>{
       SFX.menuConfirm();
       const proceed=faction=>{
         if(!firstFaction){firstFaction=faction;showFactionStep(selectingMode,2);return;}
+        if(draftEnabled&&selectingMode!=="online"){
+          const mode=selectingMode,first=firstFaction;
+          factionSelect?.classList.remove("show");factionSelect?.setAttribute("aria-hidden","true");
+          openUnitDraft(mode,first,faction,factions=>showScenarioStep(mode,factions),()=>showFactionStep(mode,2));
+          return;
+        }
         showScenarioStep(selectingMode,{fed:firstFaction,zeon:faction});
       };
       if(button.dataset.faction==="custom"){
@@ -6148,6 +6162,7 @@
     {eyebrow:"QUI JOUE ?",title:"La Chronologie",body:`<p>La piste numérotée de <b>1 à 10</b> en haut de l’écran décide de l’ordre de jeu. L’Unité dont l’icône est la plus en retard sur la piste est la prochaine à s’activer, quelle que soit son équipe.</p><ul><li>Chaque action a un <b>coût de Chronologie</b> : il fait avancer l’icône de l’Unité. Une action coûteuse fait donc attendre plus longtemps avant la prochaine Activation.</li><li>Les Unités commencent <b>en réserve</b>. Quand la Chronologie les atteint, elles se déploient sur leur Base et doivent avancer pour en sortir.</li></ul>`},
     {eyebrow:"VOTRE TOUR",title:"Activer une Unité",body:`<p>Quand c’est à votre Unité, <b>cliquez sur son portrait</b> pour ouvrir son menu. Pendant une Activation, vous pouvez faire :</p><ul><li><b>1 Avancée</b> : jusqu’à 3 cases, sans coût de Chronologie. La Vitesse augmente cette distance, et monter d’un niveau de hauteur coûte 1 case de plus.</li><li><b>1 Action principale</b>, par exemple une Attaque avec l’une des armes de l’Unité.</li><li>Le <b>Sprint</b> déplace de 2 cases de plus, mais coûte 2 de Chronologie.</li></ul><p>Après une Avancée normale, le bouton <b>↶ Annuler le déplacement</b> permet de revenir en arrière tant que rien d’autre n’a été engagé.</p>`},
     {eyebrow:"COMBAT",title:"Attaquer",body:`<p>Choisissez une arme : sa <b>Portée</b> indique jusqu’où elle tire, et sa <b>Force</b> le nombre de dés lancés. La cible doit être en <b>ligne de vue</b> (bouton dédié pour l’afficher).</p><ul><li>Chaque dé est un d10 : <b>4–8 = Touche</b>, <b>9–10 = Critique</b>, qui déclenche l’effet spécial de l’arme.</li><li>Tirer depuis une hauteur donne Précision +1 ; tirer vers une hauteur, Précision -1.</li><li>Chaque <b>Bouclier</b> actif de la cible bloque 1 Dégât.</li></ul>`},
+    {eyebrow:"LEXIQUE",title:"Les abréviations",body:`<p>Sur les Unités (fiches, choix d’équipe) :</p><ul><li><b>HP</b> : points de structure. À 0, l’Unité est détruite et retourne en réserve.</li><li><b>PV</b> : points de victoire que gagne l’adversaire en la détruisant.</li><li><b>TL</b> (Chronologie) : la case de la Chronologie où l’Unité entre en jeu au début de la partie. Plus le chiffre est petit, plus elle arrive tôt.</li></ul><p>Sur les armes et les actions (menu de l’Unité) :</p><ul><li><b>P</b> (Portée) : distance maximale de la cible en cases. <b>P2</b> = jusqu’à 2 cases.</li><li><b>F</b> (Force) : nombre de dés d’attaque. <b>F3</b> = 3 dés.</li><li><b>TL</b> (coût de Chronologie) : de combien de cases l’icône de l’Unité avance sur la Chronologie après l’action. <b>TL2</b> = elle rejouera 2 cases plus tard.</li><li><b>LDV</b> : ligne de vue. <b>PRÉC</b> : Précision (modifie le résultat des dés). <b>C7</b> : Critique dès 7 au lieu de 9.</li></ul>`},
     {eyebrow:"RESSOURCES",title:"Énergie et Améliorations",body:`<p>Des jetons sont posés sur le plateau. Une Unité qui passe dessus les récupère.</p><ul><li><b>Énergie</b> : sert à payer les capacités de <b>Commandement</b> des Unités.</li><li><b>Améliorations</b> : Bouclier (bloque des Dégâts), Force (plus de dés), Vitesse (Avancée plus longue). Une <b>Amélioration mystère</b> n’est révélée qu’une fois ramassée.</li></ul><p>Cliquez sur une Unité pour voir sa carte, ses capacités et son état actuel.</p>`},
     {eyebrow:"CARTES",title:"Les cartes Tactique",body:`<p>Chaque équipe a une main de cartes Tactique, affichée en bas de l’écran, et en pioche de nouvelles à chaque Phase.</p><ul><li><b>Commandement</b> : se joue pendant l’Activation de l’une de vos Unités.</li><li><b>Attaque</b> : accompagne une attaque, et consomme aussi l’Action principale.</li><li><b>Réaction</b> : se joue en réponse à un moment précis, parfois pendant le tour adverse. Le jeu vous propose la carte quand c’est possible.</li></ul><p>Au plus <b>1 Tactique par Activation</b>. Cliquez sur une carte pour la lire avant de la jouer.</p>`},
     {eyebrow:"ASTUCES",title:"Pour bien démarrer",body:`<ul><li>Le <b>journal de combat</b> retrace tout ce qui s’est passé, jets de dés compris.</li><li><b>Cliquez sur une case</b> pour voir ce qu’elle contient et ses effets : relief, jeton, Garnison, Objectif, mine…</li><li>Commencez contre l’<b>IA en mode Normal</b> pour apprendre, puis passez en <b>Difficile</b>.</li><li>Le bouton <b>?</b> en haut de l’écran rouvre ce guide à tout moment.</li><li>Le bouton <b>3D</b> affiche le plateau en relief : <b>faites-le glisser</b> à gauche ou à droite pour le faire tourner ; double-cliquez sur le fond pour revenir à l’orientation d’origine.</li><li>Vos résultats sont enregistrés dans ce navigateur : consultez-les dans <b>Statistiques</b>.</li></ul>`}
@@ -6411,6 +6426,14 @@
         [badge("status","disarm","assets/tokens/disarm.png"),"Désarmement","À sa prochaine attaque, l’Unité relance ses Touches et l’effet Critique est annulé, puis Désarmement est retiré."],
         [badge("temporary","critical","C7"),"Effets temporaires","Pastilles texte (C7, TL−1, PRÉC+1…) : bonus valables pendant l’Activation ou pour la prochaine attaque. Survolez-les pour le détail."],
       ]],
+      ["Abréviations",[
+        [`<span class="cheat-abbr">HP</span>`,"Points de structure","À 0, l’Unité est détruite et retourne en réserve."],
+        [`<span class="cheat-abbr">PV</span>`,"Points de victoire","Sur une Unité : ce que gagne l’adversaire en la détruisant."],
+        [`<span class="cheat-abbr">TL</span>`,"Chronologie","Sur une Unité : case de la Chronologie où elle entre en jeu. Sur une arme ou une action : de combien de cases son icône avance sur la Chronologie (elle rejouera d’autant plus tard)."],
+        [`<span class="cheat-abbr">P</span>`,"Portée","Distance maximale de la cible, en cases (P2 = jusqu’à 2 cases)."],
+        [`<span class="cheat-abbr">F</span>`,"Force","Nombre de dés d’attaque (F3 = 3 dés)."],
+        [`<span class="cheat-abbr">LDV</span>`,"Ligne de vue","La cible doit être visible depuis l’attaquant (bouton dédié pour l’afficher)."],
+      ]],
       ["Couleurs pendant un tour",[
         [hex("elevation-0 map-sleeping-leviathan reachable"),"Case bleue","Destination possible pour le déplacement en cours."],
         [hex("elevation-0 map-sleeping-leviathan targetable"),"Case rouge vif","Cible attaquable avec l’arme choisie."],
@@ -6423,6 +6446,127 @@
     overlay.querySelector("[data-cb-toggle]")?.addEventListener("click",()=>{const scroll=overlay.querySelector(".cheat-scroll")?.scrollTop||0;setColorblindMode(!colorblindMode);showCheatSheet();const next=$("#extras-overlay .cheat-scroll");if(next)next.scrollTop=scroll;});
     overlay.querySelector(".extras-card").classList.add("cheat-card");
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+  }
+
+  // Draft d'Unités : les Unités des deux équipes choisies forment un pool commun ; Joueur 1 et Joueur 2 piochent
+  // à tour de rôle (1-2-2-1-1-2) jusqu'à 3 Unités chacun. Contre l'IA, elle pioche pour son camp. Chaque équipe
+  // draftée devient une équipe libre, avec un paquet Tactique légal pour ses Unités (cartes de son équipe d'origine
+  // en priorité, complétées comme pour une équipe libre).
+  const DRAFT_ORDER=["fed","zeon","zeon","fed","fed","zeon"];
+  function draftValue(unit){return (unit.vp||0)*10+(unit.hp||0)+Math.max(0,...(unit.weapons||[]).map(w=>w.strength||0))*2-(unit.tl||0);}
+  function draftDeck(unitIds,origin){
+    const custom=E.buildCustomDeck(unitIds),card=id=>D.tactics.find(c=>c.id===id);
+    const signatures=custom.filter(id=>E.tacticRequirement(card(id)).type==="signature");
+    const own=E.tacticCardIds(origin).filter(id=>card(id)&&E.tacticAllowedForSquad(card(id),unitIds));
+    return [...new Set([...signatures,...own,...custom])].slice(0,9);
+  }
+  function openUnitDraft(mode,fedFaction,zeonFaction,onDone,onCancel){
+    const pool=[...squadUnitIds(fedFaction).map(id=>({id,from:"fed"})),...squadUnitIds(zeonFaction).map(id=>({id,from:"zeon"}))].map((item,uid)=>({...item,uid}));
+    const picks={fed:[],zeon:[]},taken=new Map();
+    const origin={fed:fedFaction,zeon:zeonFaction};
+    let step=0,aiTimer=null;
+    const isAi=side=>mode==="ai"&&side==="zeon";
+    const who=side=>isAi(side)?"L’IA":side==="fed"?"Joueur 1":"Joueur 2";
+    const unitOf=id=>D.units.find(u=>u.id===id);
+    const legalFor=(side,item)=>!taken.has(item.uid)&&!(picks[side].includes(item.id)&&!E.massProducedUnit(item.id));
+    // Si le camp prévu ne peut rien prendre (doublon interdit), l'autre camp pioche à sa place.
+    const currentSide=()=>{const planned=DRAFT_ORDER[step];if(pool.some(item=>legalFor(planned,item)))return planned;const other=planned==="fed"?"zeon":"fed";return picks[other].length<3?other:planned;};
+    const finish=()=>{
+      const decks={fed:draftDeck(picks.fed,origin.fed),zeon:draftDeck(picks.zeon,origin.zeon)};
+      const factions={fed:E.registerCustomSquad("fed",picks.fed,decks.fed),zeon:E.registerCustomSquad("zeon",picks.zeon,decks.zeon)};
+      closeExtras();onDone(factions);
+    };
+    const pick=(side,item)=>{
+      if(!item||!legalFor(side,item))return;
+      SFX.menuConfirm?.();taken.set(item.uid,side);picks[side].push(item.id);step++;
+      if(step>=DRAFT_ORDER.length||picks.fed.length+picks.zeon.length>=6){render();setTimeout(finish,isAi("zeon")?500:250);return;}
+      render();
+    };
+    const render=()=>{
+      clearTimeout(aiTimer);
+      const done=step>=DRAFT_ORDER.length,side=done?null:currentSide();
+      const row=s=>`<div class="draft-side ${s}${side===s?" active":""}"><b>${who(s)} · équipe d’origine ${esc(factionLabel(origin[s]))}</b><div class="draft-picks">${[0,1,2].map(i=>{const u=unitOf(picks[s][i]);return u?`<span class="draft-pick"><img src="${assetPath(u.icon)}" alt=""><small>${esc(u.name)}</small></span>`:`<span class="draft-pick empty">?</span>`;}).join("")}</div></div>`;
+      const order=DRAFT_ORDER.map((s,i)=>`<i class="${s}${i<step?" done":i===step?" now":""}">${s==="fed"?"J1":mode==="ai"?"IA":"J2"}</i>`).join("");
+      const cards=pool.map(item=>{
+        const u=unitOf(item.id),free=!taken.has(item.uid),can=side&&!isAi(side)&&legalFor(side,item);
+        return `<button type="button" class="squad-unit draft-unit ${free?"":"taken"}" data-draft-unit="${item.uid}" ${can?"":"disabled"}><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">HP ${u.hp} · PV ${u.vp} · TL ${u.tl} · ${esc(factionLabel(origin[item.from]))}</small>${free?"":`<em>Prise par ${taken.get(item.uid)==="fed"?"J1":mode==="ai"?"l’IA":"J2"}</em>`}</span></button>`;
+      }).join("");
+      const overlay=openExtras(`<span class="eyebrow">DRAFT D’UNITÉS // CHOIX ${Math.min(step+1,6)} / 6</span><h2>${done?"Équipes complètes":isAi(side)?"L’IA choisit…":`${who(side)} : choisissez une Unité`}</h2>
+        <p class="squad-hint">Les Unités des deux équipes sont mises en commun. Ordre de pioche : <span class="draft-order">${order}</span> — 3 Unités chacun. Touchez une Unité pour voir sa carte, puis prenez-la.</p>
+        <div class="draft-sides">${row("fed")}${row("zeon")}</div>
+        <div class="squad-scroll"><div class="squad-grid">${cards}</div></div>
+        <div class="extras-actions"><button class="action-btn" data-draft-cancel>Retour au choix des équipes</button></div>`,"Draft d’Unités");
+      overlay.dataset.locked="1";
+      overlay.querySelector(".extras-card").classList.add("squad-card","draft-card");
+      overlay.querySelectorAll("[data-draft-unit]").forEach(button=>{
+        const item=pool[Number(button.dataset.draftUnit)];
+        button.addEventListener("click",()=>showUnitPreview(unitOf(item.id),()=>pick(currentSide(),item)));
+      });
+      overlay.querySelector("[data-draft-cancel]").addEventListener("click",()=>{clearTimeout(aiTimer);closeExtras();onCancel();});
+      if(side&&isAi(side)){
+        const options=pool.filter(item=>legalFor(side,item)).sort((a,b)=>draftValue(unitOf(b.id))-draftValue(unitOf(a.id)));
+        aiTimer=setTimeout(()=>pick(side,options[0]),700);
+      }
+    };
+    render();
+  }
+  // Carte d'une Unité en grand, avec « Prendre » pendant le draft.
+  function showUnitPreview(unit,onTake=null){
+    if(!unit)return;
+    const layer=document.createElement("div");layer.className="draft-preview";layer.setAttribute("role","dialog");layer.setAttribute("aria-label",unit.name);
+    layer.innerHTML=`<div class="draft-preview-card">${unit.card?`<img src="${assetPath(unit.card)}" alt="Carte ${esc(unit.name)}">`:`<h2>${esc(unit.name)}</h2>`}<div class="extras-actions"><button type="button" class="action-btn" data-preview-close>Retour</button>${onTake?`<button type="button" class="primary-btn" data-preview-take>Prendre ${esc(unit.name)}</button>`:""}</div></div>`;
+    const close=()=>layer.remove();
+    layer.addEventListener("click",event=>{if(event.target===layer)close();});
+    layer.querySelector("[data-preview-close]").addEventListener("click",close);
+    layer.querySelector("[data-preview-take]")?.addEventListener("click",()=>{close();onTake();});
+    document.body.appendChild(layer);(layer.querySelector("[data-preview-take]")||layer.querySelector("button")).focus();
+  }
+
+  // Galerie : toutes les cartes Unité et Tactique, par équipe, avec agrandissement. Le ZIP de toutes les cartes
+  // (ancien bouton de l'écran titre) reste disponible en bas de la galerie.
+  const GALLERY_GROUP_LABELS={"st01-common":"Communes · Starter 01","dx01-common":"Communes · Deluxe Set 01"};
+  let galleryState={tab:"units",group:"all",scroll:0};
+  function galleryItems(tab){
+    const list=(tab==="units"?D.units:D.tactics).filter(item=>typeof item.card==="string"&&item.card);
+    const order=[...new Set([...(D.factionOrder||[]),...(D.builderOrder||[]),...list.map(item=>item.team)])];
+    return list.slice().sort((a,b)=>order.indexOf(a.team)-order.indexOf(b.team));
+  }
+  function galleryGroupLabel(team){return GALLERY_GROUP_LABELS[team]||factionLabel(team);}
+  function showCardGallery(tab=galleryState.tab,group=galleryState.group){
+    galleryState={...galleryState,tab,group};
+    const all=galleryItems(tab),groups=[...new Set(all.map(item=>item.team))];
+    if(group!=="all"&&!groups.includes(group))group=galleryState.group="all";
+    const shown=all.filter(item=>group==="all"||item.team===group);
+    const count=t=>galleryItems(t).length;
+    const sections=groups.filter(team=>group==="all"||team===group).map(team=>`<h3>${esc(galleryGroupLabel(team))}</h3><div class="gallery-grid ${tab}">${shown.filter(item=>item.team===team).map(item=>`<button type="button" class="gallery-card" data-gallery-card="${esc(item.id)}"><img src="${assetPath(item.card)}" alt="" loading="lazy"><span>${esc(item.name)}</span></button>`).join("")}</div>`).join("");
+    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">CARTES // ${tab==="units"?"UNITÉS":"TACTIQUES"}</span><h2>Toutes les cartes</h2>
+      <div class="gallery-tools"><div class="gallery-tabs" role="group" aria-label="Type de cartes"><button type="button" class="action-btn ${tab==="units"?"selected":""}" data-gallery-tab="units" aria-pressed="${tab==="units"}">Unités (${count("units")})</button><button type="button" class="action-btn ${tab==="tactics"?"selected":""}" data-gallery-tab="tactics" aria-pressed="${tab==="tactics"}">Tactiques (${count("tactics")})</button></div>
+      <label class="gallery-filter">Équipe <select data-gallery-group><option value="all">Toutes</option>${groups.map(team=>`<option value="${esc(team)}" ${team===group?"selected":""}>${esc(galleryGroupLabel(team))}</option>`).join("")}</select></label></div>
+      <div class="gallery-scroll">${sections}</div>
+      <div class="extras-actions"><button class="action-btn" data-gallery-zip>Télécharger toutes les cartes (ZIP)</button><button class="primary-btn" data-extras-close>Fermer</button></div>`,"Cartes");
+    overlay.querySelector(".extras-card").classList.add("gallery-card-panel");
+    const scroller=overlay.querySelector(".gallery-scroll");
+    overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+    overlay.querySelectorAll("[data-gallery-tab]").forEach(button=>button.addEventListener("click",()=>{galleryState.scroll=0;showCardGallery(button.dataset.galleryTab,"all");}));
+    overlay.querySelector("[data-gallery-group]").addEventListener("change",event=>{galleryState.scroll=0;showCardGallery(tab,event.target.value);});
+    const zip=overlay.querySelector("[data-gallery-zip]");
+    zip.addEventListener("click",()=>window.GACardDownload?.download(zip,null));
+    overlay.querySelectorAll("[data-gallery-card]").forEach(button=>button.addEventListener("click",()=>{galleryState.scroll=scroller.scrollTop;showGalleryCard(shown,shown.findIndex(item=>item.id===button.dataset.galleryCard));}));
+    if(galleryState.scroll)scroller.scrollTop=galleryState.scroll;
+  }
+  function showGalleryCard(list,index){
+    const item=list[index];if(!item){showCardGallery();return;}
+    const tactic=!!item.timing,timingLabel={COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"};
+    const facts=tactic?`${timingLabel[item.timing]||item.timing} · ${esc(galleryGroupLabel(item.team))}`:`${esc(galleryGroupLabel(item.team))} · HP ${item.hp} · PV ${item.vp} · TL ${item.tl}`;
+    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">CARTES // ${index+1} / ${list.length}</span><h2>${esc(item.name)}</h2><p class="squad-hint">${facts}</p>
+      <div class="gallery-viewer"><img src="${assetPath(item.card)}" alt="Carte ${esc(item.name)}"></div>
+      <div class="extras-actions"><button class="action-btn" data-gallery-prev ${index===0?"disabled":""}>‹ Précédente</button><button class="action-btn" data-gallery-back>Retour à la galerie</button><button class="action-btn" data-gallery-next ${index===list.length-1?"disabled":""}>Suivante ›</button></div>`,"Carte");
+    overlay.querySelector(".extras-card").classList.add("gallery-card-panel");
+    overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
+    overlay.querySelector("[data-gallery-prev]").addEventListener("click",()=>showGalleryCard(list,index-1));
+    overlay.querySelector("[data-gallery-next]").addEventListener("click",()=>showGalleryCard(list,index+1));
+    overlay.querySelector("[data-gallery-back]").addEventListener("click",()=>showCardGallery());
+    overlay.onkeydown=event=>{if(event.key==="ArrowLeft"&&index>0)showGalleryCard(list,index-1);else if(event.key==="ArrowRight"&&index<list.length-1)showGalleryCard(list,index+1);};
   }
 
   // ---------------------------------------------------------------------------
@@ -6456,7 +6600,7 @@
     const showUnits=()=>{
       const body=groups.map(group=>`<h3>${esc(factionLabel(group.team))}</h3><div class="squad-grid">${group.units.map(unit=>{
         const blocked=taken.includes(unit.id),count=picked.filter(id=>id===unit.id).length,on=count>0;
-        return `<button type="button" class="squad-unit ${on?"selected":""}" data-squad-unit="${unit.id}" ${blocked?"disabled":""} aria-pressed="${on}"><img src="${assetPath(unit.icon)}" alt=""><span><b>${esc(unit.name)}${count>1?` ×${count}`:""}</b><small>${blocked?"Déjà dans l’équipe adverse":`HP ${unit.hp} · PV ${unit.vp} · TL ${unit.tl}${unit.massProduced?" · Mass Produced":""}`}</small></span></button>`;}).join("")}</div>`).join("");
+        return `<button type="button" class="squad-unit ${on?"selected":""}" data-squad-unit="${unit.id}" ${blocked?"disabled":""} aria-pressed="${on}"><img src="${assetPath(unit.icon)}" alt=""><span><b>${esc(unit.name)}${count>1?` ×${count}`:""}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">${blocked?"Déjà dans l’équipe adverse":`HP ${unit.hp} · PV ${unit.vp} · TL ${unit.tl}${unit.massProduced?" · Mass Produced":""}`}</small></span></button>`;}).join("")}</div>`).join("");
       const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // UNITÉS ${who.toUpperCase()}</span><h2>Choisissez ${size} Unités</h2><p class="squad-hint">N’importe quelles Unités, sans doublon — sauf les Unités <b>Mass Produced</b>, que vous pouvez prendre en plusieurs exemplaires en cliquant plusieurs fois dessus. Les cartes Tactique disponibles dépendront de votre équipe.</p><div class="squad-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-squad-random>Aléatoire</button><button class="primary-btn" data-squad-next ${picked.length===size?"":"disabled"}>Valider (${picked.length}/${size})</button></div>`,"Composition de l’équipe");
       overlay.querySelector(".extras-card").classList.add("squad-card");
       overlay.querySelectorAll("[data-squad-unit]").forEach(button=>button.addEventListener("click",()=>{
