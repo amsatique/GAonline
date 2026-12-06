@@ -799,7 +799,10 @@
       return ctx;
     }
 
+    // Son coupé : on ne crée ni ne relance le moteur audio. Sur iPhone, un moteur audio actif (même silencieux)
+    // prend la main sur le son du téléphone et coupe la musique des autres applis.
     function unlock() {
+      if (soundMuted) return null;
       const audio = ensure();
       if (audio?.state === "suspended") audio.resume().catch(()=>{});
       return audio;
@@ -889,9 +892,10 @@
     function setMuted(muted) {
       soundMuted=!!muted;
       if(master)master.gain.value=soundMuted?0:0.28;
+      if(soundMuted&&ctx&&ctx.state==="running")ctx.suspend().catch(()=>{});
     }
     function suspend(){if(ctx&&ctx.state==="running")ctx.suspend().catch(()=>{});}
-    function resume(){if(ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});}
+    function resume(){if(!soundMuted&&ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});}
     return { unlock, setMuted, suspend, resume, shot, hit, explosion, capture, upgrade, debuff, dash, objectiveScore, phaseShift, menuConfirm, menuDenied };
   })();
 
@@ -947,7 +951,7 @@
       start();
     }
     function setMuted(muted,{play=true}={}) {
-      tracks.forEach(track=>{track.muted=!!muted;});
+      tracks.forEach(track=>{track.muted=!!muted;if(muted)track.pause();});
       if(!muted&&play)start();
     }
     function getSelection(){ return selection; }
@@ -971,6 +975,7 @@
       return audio;
     }
     function start() {
+      if(soundMuted)return;
       const track=ensure();
       if(!track.paused)return;
       const promise=track.play();
@@ -981,7 +986,7 @@
       audio.pause();
       audio.currentTime=0;
     }
-    function setMuted(muted) { ensure().muted=!!muted; }
+    function setMuted(muted) { const track=ensure();track.muted=!!muted;if(muted)track.pause(); }
     let wasPlaying=false;
     function suspend(){wasPlaying=!!audio&&!audio.paused;if(wasPlaying)audio.pause();}
     function resume(){if(!wasPlaying||soundMuted)return;wasPlaying=false;const promise=audio.play();if(promise?.catch)promise.catch(()=>{});}
