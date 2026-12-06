@@ -73,6 +73,52 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 - **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet.
 - **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action.
 
+## Jouer hors ligne sur un réseau local (HTTPS avec un certificat maison)
+
+Sur un serveur domestique sans nom de domaine public, Let's Encrypt ne peut pas délivrer de certificat. Caddy peut alors signer le sien avec son autorité interne ; il suffit de faire confiance une fois à cette autorité sur chaque appareil. Dans les exemples, remplacez `gaonline.exemple.home` par le nom du serveur, et `8130` par le port du jeu.
+
+**Côté serveur (Caddyfile)** :
+
+```caddyfile
+{
+    # Pas de redirection forcée vers HTTPS : les autres sites restent en http://.
+    auto_https disable_redirects
+    skip_install_trust
+}
+
+http://gaonline.exemple.home {
+    # Certificat racine de l'autorité interne, à installer sur les appareils.
+    handle /certificat-maison.crt {
+        root * /data/caddy/pki/authorities/local
+        rewrite * /root.crt
+        header Content-Type application/x-x509-ca-cert
+        file_server
+    }
+    handle {
+        reverse_proxy localhost:8130
+    }
+}
+
+https://gaonline.exemple.home {
+    tls internal
+    reverse_proxy localhost:8130
+}
+```
+
+`auto_https off` empêcherait la création du certificat : utilisez `disable_redirects`. Le jeu en ligne (WebSocket) passe aussi par l'adresse https, sans réglage en plus.
+
+**Sur iPhone / iPad** (une fois par appareil, dans **Safari** — un autre navigateur ne sait pas installer le profil) :
+
+1. Ouvrir `http://gaonline.exemple.home/certificat-maison.crt` (en **http**), toucher **Autoriser** puis **Fermer**.
+2. **Réglages** → **Profil téléchargé** (en haut, sous votre nom ; sinon **Général → VPN et gestion de l'appareil**) → **Installer**, code de l'appareil, **Installer** à nouveau, **OK**.
+3. **Réglages → Général → Informations → Réglages des certificats** (tout en bas) : activer **Caddy Local Authority** et confirmer. Étape souvent oubliée : sans elle, Safari refuse le site.
+4. Ouvrir `https://gaonline.exemple.home` (en **https**, aucun avertissement ne doit apparaître), puis **Partager → Sur l'écran d'accueil → Ajouter**. Supprimer une éventuelle ancienne icône créée en http : elle ne fonctionnera jamais hors ligne.
+5. Lancer le jeu depuis la nouvelle icône, avec le réseau (en wifi de préférence) : l'écran titre affiche « hors ligne ✓ » une fois les ~35 Mo d'images et de sons téléchargés. Vérification : mode Avion, puis rouvrir le jeu.
+
+**Sur Android** : ouvrir le même lien `.crt`, puis **Paramètres → Sécurité → Chiffrement et identifiants → Installer un certificat → Certificat CA** (le chemin varie selon les marques), et ajouter le site à l'écran d'accueil depuis Chrome en https. **Sur ordinateur** : importer `root.crt` dans le trousseau du système (macOS : Trousseaux d'accès, « Toujours approuver » ; Windows : « Autorités de certification racines de confiance »).
+
+Le certificat racine de Caddy est valable dix ans ; les certificats du site sont renouvelés automatiquement, sans rien refaire sur les appareils. Si le volume de données de Caddy (`/data`) est supprimé, une nouvelle autorité est créée et il faut réinstaller le certificat partout.
+
 ## Sauvegarde et tests automatiques
 
 - **Sauvegarde** : l'état de la partie est enregistré dans le navigateur (`localStorage`, clé `ga.save.v1`) au début de chaque Activation ; « Reprendre la partie » sur l'écran titre le recharge. La sauvegarde est effacée quand la partie se termine.
