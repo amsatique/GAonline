@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("noteAttackDamage","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -1064,8 +1064,14 @@ found('AI plays Neutralize before the roll, and values On-Site Integration and S
  }finally{delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];}
 });
 found('Combat damage is recorded for post-attack effects (Sayla’s Encouragement, Crowd Control)',()=>{
- const c=harness();c.load('noteAttackDamage');const a={attackDamagedIds:[]};
+ const c=harness();c.load('noteAttackDamage','recordCombatStat');const a={attackDamagedIds:[]};
  c.noteAttackDamage(a,{id:'x'},{taken:2});c.noteAttackDamage(a,{id:'x'},{taken:1});c.noteAttackDamage(a,{id:'y'},{taken:0});
  assert.deepEqual([...a.attackDamagedIds],['x']);
  for(const site of ['noteAttackDamage(attacker,defender,applied)','noteAttackDamage(attacker,target,applied)','noteAttackDamage(returningUnit,returnTarget,applied)'])assert(src.includes(site),site);
+});
+found('Per-unit combat stats for the end-of-game image: damage dealt and kills',()=>{
+ const c=harness();c.load('noteAttackDamage','recordCombatStat');
+ const a={id:'a',weapons:[{}],attackDamagedIds:[]},t={id:'t',weapons:[{}],hp:2},g={id:'g',hp:0};
+ c.noteAttackDamage(a,t,{taken:3});t.hp=0;c.noteAttackDamage(a,t,{taken:2});c.noteAttackDamage(a,g,{taken:1});
+ assert.deepEqual({...c.state.unitStats.a},{damage:6,kills:1});
 });

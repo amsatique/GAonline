@@ -765,7 +765,7 @@
   function autoplayMode() { return typeof location !== "undefined" && /[?&]autoplay\b/.test(location.search || ""); }
   // Parties automatiques : niveau d'IA propre à chaque camp (?aiFed=hard&aiZeon=normal), pour comparer Difficile et Normale.
   function autoplayTeamMode(team){if(!autoplayMode())return null;const m=(location.search.match(new RegExp(`[?&]ai${team==="fed"?"Fed":"Zeon"}=(hard|normal)`))||[])[1];return m||null;}
-  function applyTeamAiMode(team){const m=autoplayTeamMode(team);if(m&&state)state.aiMode=m;}
+  function applyTeamAiMode(team){const m=autoplayTeamMode(team);if(m&&state){state.aiMode=m;const off=(location.search.match(/[?&]hardOff=([a-z,]+)/)||[])[1];state.hardOff=m==="hard"&&off?off.split(","):[];}}
   function isAiTeam(team) { return matchMode === "ai" && (team === aiTeam || autoplayMode()); }
   function isAiTurn() { return !!state?.activeUnitId && isAiTeam(activeUnit()?.team); }
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
@@ -4004,13 +4004,19 @@
 
 
   // Unités ayant subi des Dégâts de l'attaque en cours (Sayla's Encouragement, Crowd Control…).
-  function noteAttackDamage(attacker,target,applied){if(applied?.taken>0&&Array.isArray(attacker?.attackDamagedIds)&&target&&!attacker.attackDamagedIds.includes(target.id))attacker.attackDamagedIds.push(target.id);}
+  function noteAttackDamage(attacker,target,applied){recordCombatStat(attacker,target,applied);if(applied?.taken>0&&Array.isArray(attacker?.attackDamagedIds)&&target&&!attacker.attackDamagedIds.includes(target.id))attacker.attackDamagedIds.push(target.id);}
+  // Bilan par Unité pour l'image de fin de partie : Dégâts infligés en attaque et Unités ennemies détruites.
+  function recordCombatStat(attacker,target,applied){
+    if(!state||!attacker?.weapons||!target||!(applied?.taken>0))return;
+    const stats=(state.unitStats||={});const entry=(stats[attacker.id]||={damage:0,kills:0});
+    entry.damage+=applied.taken;if(target.weapons&&!target.entityType&&target.hp<=0)entry.kills+=1;
+  }
   function applyUnitDamagePending(source,target,amount,label,sourceType="direct") {
     if(sourceType==="collision"&&amount>0&&source?.veteranSwing){amount+=1;addLog("Veteran Swing : Dégâts de collision +1");}
     if(sourceType!=="attack"&&amount>0&&E.judgementOfZeonBonus(state,source,target)){amount+=1;addLog(`Judgement of Zeon : ${label} inflige 1 Dégât de plus`);}
     const to={q:target.q,r:target.r};
     const applied=E.applyDamage(target,amount,{sourceType});
-    if(sourceType==="attack"&&applied.taken>0&&Array.isArray(source?.attackDamagedIds)&&!source.attackDamagedIds.includes(target.id))source.attackDamagedIds.push(target.id);
+    if(sourceType==="attack")noteAttackDamage(source,target,applied);
     if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
     addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
     const scoringTeam=source?.team&&source.team!==target.team?source.team:(target.team==="fed"?"zeon":"fed");
@@ -5910,7 +5916,8 @@
     const dashAllowance=D.rules.dash.distance+dashBonus(unit);
     const dashReachable=E.reachable(state,unit,dashAllowance);
     const carrying=!!E.carriedObjective(state,unit);
-    const hardObjective=carrying?null:A.chooseObjectiveMove?.(state,unit,dashReachable.keys(),D,E)||null;
+    const hardPrimary=state.aiMode==="hard"&&!(state.hardOff||[]).includes("primary");
+    const hardObjective=carrying||(state.aiMode==="hard"&&!hardPrimary&&!E.supplyScenario(state))?null:A.chooseObjectiveMove?.(state,unit,dashReachable.keys(),D,E)||null;
     const strategy=state.aiMode==="hard"?A.strategicContext(state,unit.team,E):null;
     const lateObjective=state.aiMode==="hard"&&(state.round||1)>=8;
     const objectiveUrgency=lateObjective&&strategy?.posture==="attack"?24:0;
@@ -5932,9 +5939,9 @@
       aiWaitForSettled(unit,()=>aiFinishTurn(unit));
       return;
     }
-    const strategicDash=state.aiMode==="hard"?A.chooseMove(state,unit,dashReachable.keys(),D,E,false):null;
-    const strategicCurrent=state.aiMode==="hard"?A.positionScore(state,unit,unit.q,unit.r,D,E):0;
-    const strategyAction=state.aiMode==="hard"?A.strategicPrimary(state,unit,attack,strategicDash,strategicCurrent,D,E):null;
+    const strategicDash=hardPrimary?A.chooseMove(state,unit,dashReachable.keys(),D,E,false):null;
+    const strategicCurrent=hardPrimary?A.positionScore(state,unit,unit.q,unit.r,D,E):0;
+    const strategyAction=hardPrimary?A.strategicPrimary(state,unit,attack,strategicDash,strategicCurrent,D,E):null;
     if(strategyAction==="dash"&&!carrying&&strategicDash){
       const started=startMove(dashAllowance,D.rules.dash.timeline,"Dash",moved=>afterUnitMove(unit,"dash",null,moved),{primaryAction:true});
       if(started){
@@ -5958,8 +5965,8 @@
       }else beginChosenAttack();
       return;
     }
-    const dashChoice=state.aiMode==="hard"?strategicDash:A.chooseMove(state,unit,dashReachable.keys(),D,E,false);
-    const currentScore=state.aiMode==="hard"?strategicCurrent:A.positionScore(state,unit,unit.q,unit.r,D,E);
+    const dashChoice=hardPrimary?strategicDash:A.chooseMove(state,unit,dashReachable.keys(),D,E,false);
+    const currentScore=hardPrimary?strategicCurrent:A.positionScore(state,unit,unit.q,unit.r,D,E);
     // Dash costs real Timeline, so the AI only spends it when the destination is
     // materially better than staying put. Item pickups and objective pressure are
     // already reflected in positionScore and can justify the spend.
@@ -6221,6 +6228,9 @@
     const target=event.target;if(!(target instanceof Element))return;
     if(target.closest("#board-zoom,#extras-overlay,#hex-info,#net-badge,#tutorial-coach,#title-screen,.top-actions,#iso-btn,#sound-btn,#guide-btn,#cheat-btn,#cb-btn,#los-btn,#log-toggle,[data-timeline-unit-id]"))return;
     if($("#board")?.dataset.suppressClick)return;
+    // Fin de partie : l'image à partager se fabrique chez chacun, à partir de son propre état.
+    if(target.closest(".share-card"))return;
+    if(target.closest("#result-share")){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();showShareImage();return;}
     const mine=net.owner===humanTeam;
     const stop=()=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();};
     const card=target.closest("#tactic-hand [data-card]");
@@ -6471,7 +6481,75 @@
 
   function showResult() {
     const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div><div class="modal-actions"><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div><div class="modal-actions"><button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Image de fin de partie (1080 × 1350, format portrait des réseaux) : vainqueur, score, Unités et MVP.
+  // ---------------------------------------------------------------------------
+  function loadImage(src){return new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;});}
+  function resultMvp(){
+    const stats=state.unitStats||{};
+    return state.units.map(u=>({unit:u,damage:stats[u.id]?.damage||0,kills:stats[u.id]?.kills||0}))
+      .map(x=>({...x,score:x.damage+x.kills*6+(x.unit.team===state.winner?2:0)}))
+      .sort((a,b)=>b.score-a.score)[0];
+  }
+  async function buildResultImage(){
+    const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+    const font=(size,weight=700)=>`${weight} ${size}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+    const side={fed:sideColor("fed"),zeon:sideColor("zeon")};
+    const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#0b2236");bg.addColorStop(1,"#02070d");g.fillStyle=bg;g.fillRect(0,0,W,H);
+    g.strokeStyle="rgba(105,211,255,.35)";g.lineWidth=3;g.strokeRect(24,24,W-48,H-48);
+    const logo=await loadImage(assetPath("assets/app/icon-512.png"));
+    if(logo){g.save();g.beginPath();g.arc(W/2,150,95,0,Math.PI*2);g.clip();g.drawImage(logo,W/2-95,55,190,190);g.restore();g.strokeStyle="#69d3ff";g.lineWidth=4;g.beginPath();g.arc(W/2,150,95,0,Math.PI*2);g.stroke();}
+    g.textAlign="center";g.fillStyle="#9fdcff";g.font=font(30,800);g.fillText("GUNDAM ASSEMBLE ONLINE",W/2,292);
+    g.fillStyle="#9fb4c5";g.font=font(28,500);g.fillText(`${D.map?.name||""} · ${new Date().toLocaleDateString("fr-FR")}`,W/2,334);
+    g.fillStyle=side[state.winner];g.font=font(64,900);g.fillText(`VICTOIRE · ${teamMeta(state.winner).short}`,W/2,420);
+    // Score
+    g.font=font(120,900);g.fillStyle=side.fed;g.textAlign="right";g.fillText(String(state.vp.fed),W/2-50,560);
+    g.fillStyle=side.zeon;g.textAlign="left";g.fillText(String(state.vp.zeon),W/2+50,560);
+    g.fillStyle="#5d7486";g.textAlign="center";g.font=font(60,300);g.fillText("–",W/2,548);
+    g.font=font(30,700);g.fillStyle=side.fed;g.textAlign="right";g.fillText(teamName("fed"),W/2-50,604);
+    g.fillStyle=side.zeon;g.textAlign="left";g.fillText(teamName("zeon"),W/2+50,604);
+    // Unités
+    const mvp=resultMvp(),stats=state.unitStats||{};
+    const icons=await Promise.all(state.units.map(u=>loadImage(assetPath(u.icon))));
+    const columns={fed:state.units.map((u,i)=>[u,icons[i]]).filter(([u])=>u.team==="fed"),zeon:state.units.map((u,i)=>[u,icons[i]]).filter(([u])=>u.team==="zeon")};
+    for(const [team,x0] of [["fed",70],["zeon",W/2+20]]){
+      columns[team].forEach(([u,img],i)=>{
+        const y=700+i*160,isMvp=mvp?.unit===u&&mvp.score>0;
+        g.fillStyle=isMvp?"rgba(240,201,90,.14)":"rgba(255,255,255,.04)";g.fillRect(x0,y-10,W/2-90,130);
+        g.strokeStyle=isMvp?"#f0c95a":"rgba(154,184,213,.25)";g.lineWidth=isMvp?4:2;g.strokeRect(x0,y-10,W/2-90,130);
+        g.save();g.beginPath();g.arc(x0+65,y+55,48,0,Math.PI*2);g.fillStyle="#f5f7fa";g.fill();g.clip();if(img)g.drawImage(img,x0+17,y+7,96,96);g.restore();
+        g.strokeStyle=side[team];g.lineWidth=5;g.beginPath();g.arc(x0+65,y+55,48,0,Math.PI*2);g.stroke();
+        g.textAlign="left";g.fillStyle="#edf9ff";
+        // Le nom tient sur la carte : police réduite jusqu'à 20 px, puis sans le suffixe entre crochets, puis abrégé.
+        const room=W/2-90-140;let name=u.name,size=28;
+        const fits=()=>{g.font=font(size,800);return g.measureText(name).width<=room;};
+        while(!fits()&&size>20)size-=1;
+        if(!fits()){name=name.replace(/\s*\[[^\]]*\]$/,"");size=28;while(!fits()&&size>20)size-=1;}
+        while(!fits()&&name.length>4)name=name.slice(0,-2).trimEnd()+"…";
+        g.fillText(name,x0+130,y+40);
+        const s=stats[u.id]||{damage:0,kills:0};
+        g.fillStyle="#a9bfd1";g.font=font(24,500);g.fillText(`${s.damage} Dégât${s.damage>1?"s":""} · ${s.kills} destruction${s.kills>1?"s":""}`,x0+130,y+80);
+        if(isMvp){g.fillStyle="#f0c95a";g.font=font(24,900);g.fillText("★ MVP",x0+130,y+112);}
+      });
+    }
+    g.textAlign="center";g.fillStyle="#6f879a";g.font=font(24,500);
+    const how=matchMode==="ai"?`Contre l’IA ${matchAiMode==="hard"?"Difficile":"Normale"}`:matchMode==="online"?"Partie en ligne":"À deux sur le même écran";
+    g.fillText(`${how} · Phase ${state.phase} · ${state.units.filter(u=>u.team==="fed").length} contre ${state.units.filter(u=>u.team==="zeon").length}`,W/2,H-60);
+    return new Promise(resolve=>c.toBlob(blob=>resolve(blob),"image/png"));
+  }
+  async function showShareImage(){
+    const modal=ensureModal();
+    modal.innerHTML=`<div class="modal-card share-card"><button class="modal-close" aria-label="Fermer">×</button><span class="eyebrow">FIN DE PARTIE // IMAGE</span><h2>Image à partager</h2><p class="share-wait">Préparation…</p></div>`;
+    modal.classList.add("show");lockResolutionModal(modal,".modal-close");modal.querySelector(".modal-close").addEventListener("click",showResult);
+    const blob=await buildResultImage();if(!blob){modal.querySelector(".share-wait").textContent="Impossible de créer l’image";return;}
+    const name=`gundam-assemble-${new Date().toISOString().slice(0,10)}.png`,url=URL.createObjectURL(blob),file=new File([blob],name,{type:"image/png"});
+    const canShare=!!navigator.canShare?.({files:[file]});
+    modal.querySelector(".modal-card").innerHTML=`<button class="modal-close" aria-label="Fermer">×</button><span class="eyebrow">FIN DE PARTIE // IMAGE</span><h2>Image à partager</h2><img class="share-preview" src="${url}" alt="Récapitulatif de la partie"><div class="modal-actions">${canShare?'<button class="primary-btn" id="share-image">Partager</button>':""}<a class="${canShare?"action-btn":"primary-btn"}" id="download-image" href="${url}" download="${name}">Enregistrer l’image</a><button class="action-btn" id="share-back">Retour</button></div>`;
+    modal.querySelector(".modal-close").addEventListener("click",showResult);modal.querySelector("#share-back").addEventListener("click",showResult);
+    modal.querySelector("#share-image")?.addEventListener("click",()=>navigator.share({files:[file],title:"Gundam Assemble Online"}).catch(()=>{}));
   }
 
   function renderSoundButton() {
@@ -6541,7 +6619,7 @@
   });
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
   // « ?debug » : accès à l'état pour les scripts de test (placer des Unités, forcer un rendu). Sans effet sinon.
-  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),E,D};
+  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),showResult:()=>showResult(),E,D};
   if(autoplayMode()){
     window.__gaTrace=[];
     window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,

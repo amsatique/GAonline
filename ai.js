@@ -4,6 +4,8 @@
   const keyOf = (engine, item) => engine.key(item.q, item.r);
   const sumUpgrades = unit => Object.values(unit.upgrades || {}).reduce((sum, value) => sum + value, 0);
   const hardMode = state => state?.aiMode === "hard";
+  // Comportements propres au niveau Difficile, regroupés pour pouvoir les mesurer un par un (state.hardOff, parties automatiques).
+  const hardOn = (state, feature) => hardMode(state) && !(state.hardOff || []).includes(feature);
 
   // HARD only: use public board information, never the opponent's hand or future dice.
   function strategicContext(state, team, engine) {
@@ -293,7 +295,7 @@
     if (["repeatAtTimeline0","aerialRepeat"].includes(weapon.critical)) score += stats.criticalChance * (12 + stats.usefulDamage * 5);
     if (weapon.critical === "fractureRepeatTimeline0") score += stats.criticalChance * (18 + stats.usefulDamage * 5);
     if (weapon.critical === "extraDice2" && !unit.statuses?.disarm) score += 4; // damage expectation already includes the conditional dice
-    if(hardMode(state)&&!isGarrison){
+    if(hardOn(state,"target")&&!isGarrison){
       const strategy=strategicContext(state,unit.team,engine);
       const carrying=!!engine.carriedObjective(state,target);
       if(strategy.focus?.id===target.id)score+=Math.min(28,stats.usefulDamage*4+stats.killChance*12);
@@ -305,7 +307,7 @@
   }
 
   function applyHardGarrisonEfficiency(state, choices) {
-    if (!hardMode(state)) return;
+    if (!hardOn(state,"target")) return;
     const groups = new Map();
     for (const choice of choices) {
       if (!choice.isGarrison || !choice.target?.id) continue;
@@ -435,12 +437,12 @@
       unit.weapons=[card.weapon];
       attacksFrom(state,unit,data,engine).forEach(choice=>{
         // A finite card is a resource: require meaningful gain over a repeatable weapon.
-        let score=choice.score-(hardMode(state)?18:14);
+        let score=choice.score-(hardOn(state,"cards")?18:14);
         if(card.id==="claiming-vengeance"){
           const objectives=engine.objectiveCandidates(state,unit,choice.target);
           if(objectives.some(objective=>objective.owner&&objective.owner!==unit.team))score+=92;
           else if(objectives.some(objective=>!objective.owner))score+=70;
-          if(hardMode(state)&&objectives.length){const strategy=strategicContext(state,unit.team,engine);score+=strategy.urgency*(strategy.posture==="attack"?45:20);}
+          if(hardOn(state,"cards")&&objectives.length){const strategy=strategicContext(state,unit.team,engine);score+=strategy.urgency*(strategy.posture==="attack"?45:20);}
         }
         // Three-Pronged Assault : chaque allié à Portée 3 se rapproche de 2 cases puis peut attaquer la même cible.
         if(card.weapon?.effect==="threePronged"&&choice.target&&!choice.isGarrison){
@@ -454,7 +456,7 @@
             score+=Math.max(24,follow*.6);
           }
         }
-        if(hardMode(state)&&choice.isGarrison){
+        if(hardOn(state,"target")&&choice.isGarrison){
           const aoeTargetCount=(choice.aoeTargets||[]).length;
           const hitsEnemyUnit=(choice.aoeTargets||[]).some(id=>state.units.some(target=>target.id===id&&target.team!==unit.team));
           const multiTargetValue=aoeTargetCount>1;
@@ -496,7 +498,7 @@
       ...state,
       units: state.units.map(candidate => candidate.id === unit.id ? probe : candidate)
     };
-    const strategy=hardMode(state)?strategicContext(state,unit.team,engine):null;
+    const strategy=hardOn(state,"position")?strategicContext(state,unit.team,engine):null;
     let score = 0;
     if(engine.supplyScenario(state)){
       const carrying=engine.carriedObjective(state,unit);
@@ -515,7 +517,7 @@
       if (distance <= 1) score += (objective.owner === unit.team ? 25 : 72)*weight;
       score -= distance * (objective.owner === unit.team ? 0.4 : 1.8)*weight;
     }
-    if (hardMode(state)) {
+    if (hardOn(state,"position")) {
       // HARD mode treats a real capture/neutralize at end of Activation as a
       // strategic action, not merely another positional bonus. This also scales
       // toward the end of a Phase when each Objective is about to score.
@@ -575,12 +577,12 @@
     // If collecting an item is nearly as good as the absolute best destination,
     // take the free resource now. A clearly superior attack/objective position can
     // still override this bias, so the AI does not chase loot blindly.
-    if(pickup&&pickup.score>=best.score-(hardMode(state)&&strategicContext(state,unit.team,engine).posture==="defend"?3:18))return pickup;
+    if(pickup&&pickup.score>=best.score-(hardOn(state,"position")&&strategicContext(state,unit.team,engine).posture==="defend"?3:18))return pickup;
     return best;
   }
 
   function chooseObjectiveMove(state, unit, candidateKeys, data, engine) {
-    if (!hardMode(state) && !engine.supplyScenario(state)) return null;
+    if (!hardOn(state,"position") && !engine.supplyScenario(state)) return null;
     const current = objectiveOpportunityAt(state, unit, unit.q, unit.r, data, engine);
     const candidates = [...candidateKeys].map(value => {
       const [q, r] = engine.fromKey(value);
@@ -683,7 +685,7 @@
       "ghost-step": card.id==="ghost-step"?(()=>{const reachable=engine.reachable(state,unit,2);const current=positionScore(state,unit,unit.q,unit.r,data,engine);const best=chooseMove(state,unit,reachable.keys(),data,engine,false);return best&&best.score>=current+8?46+Math.min(24,best.score-current):-Infinity;})():-Infinity
     };
     let score=scores[card.id]??-Infinity;
-    if(hardMode(state)){
+    if(hardOn(state,"cards")){
       const strategy=strategicContext(state,unit.team,engine);
       const risk=exposureAt(state,unit,engine,strategy);
       const carrying=!!engine.carriedObjective(state,unit);
@@ -704,12 +706,12 @@
       .map(id => data.tactics.find(card => card.id === id))
       .filter(card=>card?.timing==="COMMAND"&&(!card.unitOnly||card.unitOnly===(unit.originalId||unit.id))&&isLegal(card))
       .map(card => ({ card, score: commandTacticScore(state, unit, card, data, engine) }))
-      .filter(choice => choice.score >= (hardMode(state)?52:50))
+      .filter(choice => choice.score >= (hardOn(state,"cards")?52:50))
       .sort((a, b) => b.score - a.score)[0]?.card || null;
   }
 
   function strategicPrimary(state,unit,attack,dashChoice,currentScore,data,engine){
-    if(!hardMode(state))return null;
+    if(!hardOn(state,"primary"))return null;
     const strategy=strategicContext(state,unit.team,engine);
     const carrying=!!engine.carriedObjective(state,unit);
     const risk=exposureAt(state,unit,engine,strategy);
