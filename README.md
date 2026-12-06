@@ -48,7 +48,7 @@ Après le nombre de joueurs, le jeu demande à quoi jouer :
 
 ## Draft d'Unités
 
-Option « DRAFT » au choix de l'équipe adverse (1 joueur et 2 joueurs sur le même écran, pas en ligne) : les Unités des deux équipes choisies sont mises en commun, puis piochées à tour de rôle dans l'ordre J1, J2, J2, J1, J1, J2, jusqu'à 3 Unités chacun. Toucher une Unité affiche sa carte avec un bouton « Prendre ». Contre l'IA, elle pioche pour son camp (Unité la plus forte selon PV, HP et Force). Chaque équipe draftée devient une équipe libre ; son paquet Tactique de 9 cartes reprend les Signatures de ses Unités, puis les cartes de son équipe d'origine encore jouables, et se complète comme une équipe libre.
+Option « DRAFT » au choix de l'équipe adverse (1 joueur, 2 joueurs sur le même écran ou en ligne) : les Unités des deux équipes choisies sont mises en commun, puis piochées à tour de rôle dans l'ordre J1, J2, J2, J1, J1, J2, jusqu'à 3 Unités chacun. Toucher une Unité affiche sa carte avec un bouton « Prendre ». Contre l'IA, elle pioche pour son camp (Unité la plus forte selon PV, HP et Force). En ligne, l'hôte choisit les deux équipes, puis chacun pioche sur son appareil : l'hôte fait tourner le draft, envoie son état à l'invité à chaque choix et vérifie ses choix ; si l'invité n'est pas encore là (ou se reconnecte), le draft l'attend et lui renvoie l'état complet. Chaque équipe draftée devient une équipe libre ; son paquet Tactique de 9 cartes reprend les Signatures de ses Unités, puis les cartes de son équipe d'origine encore jouables, et se complète comme une équipe libre.
 
 ## Équipe libre
 

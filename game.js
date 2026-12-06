@@ -1090,8 +1090,8 @@
       factionSelect.classList.toggle("opponent-step",step===2);
       const showAiMode=nextMode==="ai"&&step===2;
       if(aiModeSelect)aiModeSelect.hidden=!showAiMode;
-      // Le draft se fait sur un seul écran : pas en ligne (l'hôte compose les deux équipes).
-      if(draftSelect)draftSelect.hidden=!(step===2&&nextMode!=="online");
+      // En ligne, l'hôte choisit les deux équipes ; avec le draft, l'invité pioche ensuite ses Unités sur son appareil.
+      if(draftSelect)draftSelect.hidden=step!==2;
       // Deux camps ne peuvent pas aligner la même Unité, sauf celles qui gèrent le miroir (EX-01 / EX-02).
       const firstIds=step===2&&firstFaction?squadUnitIds(firstFaction):[];
       factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction!=="custom"&&squadUnitIds(button.dataset.faction).some(id=>firstIds.includes(id)&&!E.mirrorSafeUnit(id));});
@@ -1169,7 +1169,7 @@
       SFX.menuConfirm();
       const proceed=faction=>{
         if(!firstFaction){firstFaction=faction;showFactionStep(selectingMode,2);return;}
-        if(draftEnabled&&selectingMode!=="online"){
+        if(draftEnabled){
           const mode=selectingMode,first=firstFaction;
           factionSelect?.classList.remove("show");factionSelect?.setAttribute("aria-hidden","true");
           openUnitDraft(mode,first,faction,factions=>showScenarioStep(mode,factions),()=>showFactionStep(mode,2));
@@ -6216,7 +6216,8 @@
     if(msg.t==="created"){net.code=msg.code;net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="joined"){net.peer=!!msg.host;renderNetBadge();netRelay({kind:"hello"});net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="error"){const onError=net.onError;netLeave();onError?.(msg.message);return;}
-    if(msg.t==="peer-joined"){net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});return;}
+    if(msg.t==="peer-joined"){net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();return;}
+    if(msg.t==="peer-left"&&net.role==="host"&&netDraft){net.peer=false;renderNetBadge();netDraft.refresh();return;}
     if(msg.t==="peer-left"){net.peer=false;renderNetBadge();return;}
     if(msg.t==="relay"){if(net.role==="host")netHostInput(msg.data);else netGuestApply(msg.data);}
   }
@@ -6251,7 +6252,8 @@
   function netStartHost(){clearInterval(net.timer);document.body.classList.add("net-host");net.timer=setInterval(netHostTick,180);}
   // Clics de l'invité, exécutés chez l'hôte s'il a bien la main.
   function netHostInput(data){
-    if(data?.kind==="hello"){net.peer=true;net.last="";renderNetBadge();return;}
+    if(data?.kind==="hello"){net.peer=true;net.last="";renderNetBadge();netDraft?.refresh();return;}
+    if(data?.kind==="draft-pick"){netDraft?.guestPick(data.uid);return;}
     if(!state||state.status!=="playing"&&data?.kind!=="path")return;
     const guestTeam=humanTeam==="fed"?"zeon":"fed";
     if(netUiOwner()!==guestTeam)return;
@@ -6270,6 +6272,7 @@
     el.innerHTML=snap.html;el.className=snap.cls;
   }
   function netGuestApply(data){
+    if(["draft","draft-cancel","draft-done"].includes(data?.kind)){netGuestDraft(data);return;}
     if(data?.kind!=="snap")return;
     net.snapshot=data;if(data.owner!==net.owner){net.owner=data.owner;renderNetBadge();}
     for(const [faction,squad] of Object.entries(data.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
@@ -6469,55 +6472,92 @@
     const own=E.tacticCardIds(origin).filter(id=>card(id)&&E.tacticAllowedForSquad(card(id),unitIds));
     return [...new Set([...signatures,...own,...custom])].slice(0,9);
   }
+  // Affichage du draft, commun à l'hôte et à l'invité (en ligne, l'invité le reçoit de l'hôte et n'a pas la logique).
+  // d = {pool:[{uid,id,from}], picks:{fed,zeon}, takenBy:{uid:side}, step, side, legal:[uid], origin, mode, viewer, waiting}
+  function draftHtml(d){
+    const unitOf=id=>D.units.find(u=>u.id===id);
+    const online=d.mode==="online";
+    const who=side=>online?(side===d.viewer?"Vous":"Votre adversaire"):d.mode==="ai"&&side==="zeon"?"L’IA":side==="fed"?"Joueur 1":"Joueur 2";
+    const short=side=>online?(side===d.viewer?"VOUS":"ADV."):d.mode==="ai"&&side==="zeon"?"IA":side==="fed"?"J1":"J2";
+    const done=d.step>=DRAFT_ORDER.length,side=done?null:d.side;
+    const myTurn=side&&(online?side===d.viewer:!(d.mode==="ai"&&side==="zeon"));
+    const title=done?"Équipes complètes":d.waiting?"En attente de votre adversaire…":myTurn?(online?"À vous : choisissez une Unité":`${who(side)} : choisissez une Unité`):`${who(side)} choisit…`;
+    const row=s=>`<div class="draft-side ${s}${side===s?" active":""}"><b>${who(s)} · équipe d’origine ${esc(factionLabel(d.origin[s]))}</b><div class="draft-picks">${[0,1,2].map(i=>{const u=unitOf(d.picks[s][i]);return u?`<span class="draft-pick"><img src="${assetPath(u.icon)}" alt=""><small>${esc(u.name)}</small></span>`:`<span class="draft-pick empty">?</span>`;}).join("")}</div></div>`;
+    const order=DRAFT_ORDER.map((s,i)=>`<i class="${s}${i<d.step?" done":i===d.step?" now":""}">${short(s)}</i>`).join("");
+    const cards=d.pool.map(item=>{
+      const u=unitOf(item.id),by=d.takenBy[item.uid],can=myTurn&&!d.waiting&&d.legal.includes(item.uid);
+      return `<button type="button" class="squad-unit draft-unit ${by?"taken":""}" data-draft-unit="${item.uid}" ${can?"":"disabled"}><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">HP ${u.hp} · PV ${u.vp} · TL ${u.tl} · ${esc(factionLabel(d.origin[item.from]))}</small>${by?`<em>Prise par ${online?(by===d.viewer?"vous":"votre adversaire"):who(by)}</em>`:""}</span></button>`;
+    }).join("");
+    const waitNote=d.waiting?`<p class="net-error">Code de la partie : <b>${esc(net.code||"…")}</b> — le draft commence dès que votre adversaire a rejoint.</p>`:"";
+    return `<span class="eyebrow">DRAFT D’UNITÉS // CHOIX ${Math.min(d.step+1,6)} / 6</span><h2>${title}</h2>${waitNote}
+      <p class="squad-hint">Les Unités des deux équipes sont mises en commun. Ordre de pioche : <span class="draft-order">${order}</span> — 3 Unités chacun. Touchez une Unité pour voir sa carte, puis prenez-la.</p>
+      <div class="draft-sides">${row("fed")}${row("zeon")}</div>
+      <div class="squad-scroll"><div class="squad-grid">${cards}</div></div>
+      ${d.viewer==="zeon"&&online?"":`<div class="extras-actions"><button class="action-btn" data-draft-cancel>Retour au choix des équipes</button></div>`}`;
+  }
+  function showDraftOverlay(d,onTake,onCancel){
+    const scroll=$("#extras-overlay .squad-scroll")?.scrollTop||0;
+    const overlay=openExtras(draftHtml(d),"Draft d’Unités");
+    overlay.dataset.locked="1";
+    overlay.querySelector(".extras-card").classList.add("squad-card","draft-card");
+    const next=overlay.querySelector(".squad-scroll");if(next&&scroll)next.scrollTop=scroll;
+    overlay.querySelectorAll("[data-draft-unit]").forEach(button=>{
+      const item=d.pool[Number(button.dataset.draftUnit)];
+      button.addEventListener("click",()=>showUnitPreview(D.units.find(u=>u.id===item.id),()=>onTake(item.uid)));
+    });
+    overlay.querySelector("[data-draft-cancel]")?.addEventListener("click",()=>onCancel?.());
+  }
+  // Draft en cours chez l'hôte en ligne : reçoit les choix de l'invité et lui renvoie l'état.
+  let netDraft=null;
   function openUnitDraft(mode,fedFaction,zeonFaction,onDone,onCancel){
     const pool=[...squadUnitIds(fedFaction).map(id=>({id,from:"fed"})),...squadUnitIds(zeonFaction).map(id=>({id,from:"zeon"}))].map((item,uid)=>({...item,uid}));
-    const picks={fed:[],zeon:[]},taken=new Map();
+    const picks={fed:[],zeon:[]},takenBy={};
     const origin={fed:fedFaction,zeon:zeonFaction};
-    let step=0,aiTimer=null;
+    const online=mode==="online";
+    let step=0,aiTimer=null,closed=false;
     const isAi=side=>mode==="ai"&&side==="zeon";
-    const who=side=>isAi(side)?"L’IA":side==="fed"?"Joueur 1":"Joueur 2";
-    const unitOf=id=>D.units.find(u=>u.id===id);
-    const legalFor=(side,item)=>!taken.has(item.uid)&&!(picks[side].includes(item.id)&&!E.massProducedUnit(item.id));
+    const legalFor=(side,item)=>!takenBy[item.uid]&&!(picks[side].includes(item.id)&&!E.massProducedUnit(item.id));
     // Si le camp prévu ne peut rien prendre (doublon interdit), l'autre camp pioche à sa place.
     const currentSide=()=>{const planned=DRAFT_ORDER[step];if(pool.some(item=>legalFor(planned,item)))return planned;const other=planned==="fed"?"zeon":"fed";return picks[other].length<3?other:planned;};
+    const snapshot=viewer=>{const side=step<DRAFT_ORDER.length?currentSide():null;return {pool,picks,takenBy,step,side,legal:side?pool.filter(item=>legalFor(side,item)).map(item=>item.uid):[],origin,mode,viewer,waiting:online&&!net.peer};};
+    const broadcast=()=>{if(online&&net.peer)netRelay({kind:"draft",draft:snapshot("zeon")});};
+    const stop=()=>{closed=true;clearTimeout(aiTimer);if(netDraft?.owner===api)netDraft=null;};
     const finish=()=>{
       const decks={fed:draftDeck(picks.fed,origin.fed),zeon:draftDeck(picks.zeon,origin.zeon)};
       const factions={fed:E.registerCustomSquad("fed",picks.fed,decks.fed),zeon:E.registerCustomSquad("zeon",picks.zeon,decks.zeon)};
-      closeExtras();onDone(factions);
+      if(online)netRelay({kind:"draft-done",picks});
+      stop();closeExtras();onDone(factions);
     };
-    const pick=(side,item)=>{
-      if(!item||!legalFor(side,item))return;
-      SFX.menuConfirm?.();taken.set(item.uid,side);picks[side].push(item.id);step++;
-      if(step>=DRAFT_ORDER.length||picks.fed.length+picks.zeon.length>=6){render();setTimeout(finish,isAi("zeon")?500:250);return;}
+    const pick=(side,uid)=>{
+      const item=pool[uid];
+      if(closed||!item||step>=DRAFT_ORDER.length||currentSide()!==side||!legalFor(side,item))return;
+      SFX.menuConfirm?.();takenBy[uid]=side;picks[side].push(item.id);step++;
       render();
+      if(step>=DRAFT_ORDER.length)setTimeout(finish,isAi("zeon")?500:online?900:250);
     };
     const render=()=>{
+      if(closed)return;
       clearTimeout(aiTimer);
-      const done=step>=DRAFT_ORDER.length,side=done?null:currentSide();
-      const row=s=>`<div class="draft-side ${s}${side===s?" active":""}"><b>${who(s)} · équipe d’origine ${esc(factionLabel(origin[s]))}</b><div class="draft-picks">${[0,1,2].map(i=>{const u=unitOf(picks[s][i]);return u?`<span class="draft-pick"><img src="${assetPath(u.icon)}" alt=""><small>${esc(u.name)}</small></span>`:`<span class="draft-pick empty">?</span>`;}).join("")}</div></div>`;
-      const order=DRAFT_ORDER.map((s,i)=>`<i class="${s}${i<step?" done":i===step?" now":""}">${s==="fed"?"J1":mode==="ai"?"IA":"J2"}</i>`).join("");
-      const cards=pool.map(item=>{
-        const u=unitOf(item.id),free=!taken.has(item.uid),can=side&&!isAi(side)&&legalFor(side,item);
-        return `<button type="button" class="squad-unit draft-unit ${free?"":"taken"}" data-draft-unit="${item.uid}" ${can?"":"disabled"}><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">HP ${u.hp} · PV ${u.vp} · TL ${u.tl} · ${esc(factionLabel(origin[item.from]))}</small>${free?"":`<em>Prise par ${taken.get(item.uid)==="fed"?"J1":mode==="ai"?"l’IA":"J2"}</em>`}</span></button>`;
-      }).join("");
-      const overlay=openExtras(`<span class="eyebrow">DRAFT D’UNITÉS // CHOIX ${Math.min(step+1,6)} / 6</span><h2>${done?"Équipes complètes":isAi(side)?"L’IA choisit…":`${who(side)} : choisissez une Unité`}</h2>
-        <p class="squad-hint">Les Unités des deux équipes sont mises en commun. Ordre de pioche : <span class="draft-order">${order}</span> — 3 Unités chacun. Touchez une Unité pour voir sa carte, puis prenez-la.</p>
-        <div class="draft-sides">${row("fed")}${row("zeon")}</div>
-        <div class="squad-scroll"><div class="squad-grid">${cards}</div></div>
-        <div class="extras-actions"><button class="action-btn" data-draft-cancel>Retour au choix des équipes</button></div>`,"Draft d’Unités");
-      overlay.dataset.locked="1";
-      overlay.querySelector(".extras-card").classList.add("squad-card","draft-card");
-      overlay.querySelectorAll("[data-draft-unit]").forEach(button=>{
-        const item=pool[Number(button.dataset.draftUnit)];
-        button.addEventListener("click",()=>showUnitPreview(unitOf(item.id),()=>pick(currentSide(),item)));
-      });
-      overlay.querySelector("[data-draft-cancel]").addEventListener("click",()=>{clearTimeout(aiTimer);closeExtras();onCancel();});
+      const d=snapshot(online?"fed":null);
+      // Sur le même écran, le camp qui pioche est celui dont c'est le tour.
+      if(!online)d.viewer=d.side;
+      showDraftOverlay(d,uid=>pick(currentSide(),uid),()=>{if(online)netRelay({kind:"draft-cancel"});stop();closeExtras();onCancel();});
+      broadcast();
+      const side=d.side;
       if(side&&isAi(side)){
-        const options=pool.filter(item=>legalFor(side,item)).sort((a,b)=>draftValue(unitOf(b.id))-draftValue(unitOf(a.id)));
-        aiTimer=setTimeout(()=>pick(side,options[0]),700);
+        const options=pool.filter(item=>legalFor(side,item)).sort((a,b)=>draftValue(D.units.find(u=>u.id===b.id))-draftValue(D.units.find(u=>u.id===a.id)));
+        aiTimer=setTimeout(()=>pick(side,options[0]?.uid),700);
       }
     };
+    const api={guestPick:uid=>pick("zeon",Number(uid)),refresh:render};
+    if(online)netDraft={owner:api,...api};
     render();
+  }
+  // Invité en ligne : affiche le draft reçu de l'hôte et lui envoie ses choix.
+  function netGuestDraft(data){
+    if(data.kind==="draft"){showDraftOverlay(data.draft,uid=>netRelay({kind:"draft-pick",uid}),null);return;}
+    if(data.kind==="draft-cancel"){closeExtras();return;}
+    if(data.kind==="draft-done"){closeExtras();const board=$("#board");if(board&&!state)board.innerHTML=`<text x="390" y="320" text-anchor="middle" fill="#9fb4c5" font-size="18">Draft terminé — l’hôte choisit le terrain…</text>`;}
   }
   // Carte d'une Unité en grand, avec « Prendre » pendant le draft.
   function showUnitPreview(unit,onTake=null){
