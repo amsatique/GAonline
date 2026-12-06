@@ -3250,3 +3250,7 @@ body.dice-kept #game-modal.show { z-index: 70; }
 .gallery-grid.units .gallery-card img { aspect-ratio:88/63; }
 .draft-preview .extras-actions { justify-content:center; flex-wrap:wrap; }
 @media (max-width:520px) { .gallery-grid.units { grid-template-columns:1fr 1fr; } }
+
+/* Écran titre : bouton son (coupe musique et bruitages), au bout de la rangée Guide / Pense-bête / Stats. */
+.title-extra-btn.title-sound { flex:0 0 auto; aspect-ratio:1; padding:0; display:grid; place-items:center; font-size:clamp(12px,2.2vh,20px); line-height:1; }
+.title-sound[aria-pressed="true"] { border-color:#ff6f84; }

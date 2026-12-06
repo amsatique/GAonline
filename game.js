@@ -39,6 +39,7 @@
   let advanceUndo = null;
   let responseModalRestoreFocus = null;
   let soundMuted = false;
+  const MUTE_KEY = "ga.muted.v1"; // son coupé depuis l’écran titre ou le menu audio, mémorisé entre les visites
   let losInspection = { enabled:false };
   const AI_PACE = Object.freeze({ firstTurn: 1450, turnStart: 1200, target: 650, poll: 900, between: 620, finish: 820 });
   const AI_WATCHDOG_ATTEMPTS = 12;
@@ -945,9 +946,9 @@
       if(track)track.muted=soundMuted;
       start();
     }
-    function setMuted(muted) {
+    function setMuted(muted,{play=true}={}) {
       tracks.forEach(track=>{track.muted=!!muted;});
-      if(!muted)start();
+      if(!muted&&play)start();
     }
     function getSelection(){ return selection; }
     // Arrière-plan (autre app, écran verrouillé) : pause, puis reprise de la même piste au retour.
@@ -1035,6 +1036,9 @@
     };
     document.addEventListener("pointerdown",resumeTitleMusic,true);
     document.addEventListener("keydown",resumeTitleMusic,true);
+    if(storeGet(MUTE_KEY,false)){soundMuted=true;SFX.setMuted(true);TitleBGM.setMuted(true);BGM.setMuted(true,{play:false});}
+    renderTitleSoundButton();
+    $("#title-sound")?.addEventListener("click",event=>{event.stopPropagation();setAllSoundMuted(!soundMuted);if(!soundMuted)SFX.menuConfirm?.();});
     TitleBGM.start();
     let selectingMode=null;
     let firstFaction=null;
@@ -6788,6 +6792,7 @@
     modal.querySelector(".modal-close").addEventListener("click",closeModal);
     modal.querySelectorAll("[data-sound-choice]").forEach(button=>button.addEventListener("click",()=>{
       const choice=button.dataset.soundChoice;
+      storeSet(MUTE_KEY,choice==="off");
       if(choice==="off"){
         soundMuted=true;
         SFX.setMuted(true);
@@ -6806,9 +6811,24 @@
           BGM.select(choice);
         }
       }
-      renderSoundButton();
+      renderSoundButton();renderTitleSoundButton();
       closeModal();
     }));
+  }
+
+  // Écran titre : un bouton coupe ou remet tout le son (musique et bruitages). Le choix est mémorisé.
+  function setAllSoundMuted(muted){
+    soundMuted=!!muted;storeSet(MUTE_KEY,soundMuted);
+    SFX.setMuted(soundMuted);TitleBGM.setMuted(soundMuted);BGM.setMuted(soundMuted,{play:false});
+    if(!soundMuted&&document.body.classList.contains("title-active"))TitleBGM.start();
+    renderSoundButton();renderTitleSoundButton();
+  }
+  function renderTitleSoundButton(){
+    const button=$("#title-sound");if(!button)return;
+    button.textContent=soundMuted?"🔇":"🔊";
+    button.setAttribute("aria-pressed",String(soundMuted));
+    const label=soundMuted?"Son coupé — toucher pour le remettre":"Son activé — toucher pour le couper";
+    button.setAttribute("aria-label",label);button.title=label;
   }
 
   function renderLosButton() {
