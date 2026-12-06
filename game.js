@@ -2837,6 +2837,7 @@
     }
     if(diceAnimationTimer)clearTimeout(diceAnimationTimer);
     if(diceRollInterval)clearInterval(diceRollInterval);
+    document.body.classList.remove("dice-kept");
     const dice=result.dice.map((die,index)=>diceItemHtml(die,index)).join("");
     overlay.innerHTML=`<div class="dice-roll-card"><button type="button" class="dice-roll-close" aria-label="Fermer les résultats des dés" title="Fermer" disabled>×</button><span class="eyebrow">D10 // ${escapeFxText(label)}</span><h2 class="dice-roll-title">JET EN COURS…</h2><div class="animated-dice-grid">${dice}</div>${diceTargetLegendHtml(display)}${!sharedThreshold&&result.coraxAccuracy?`<div class="rws-dice-note">Hold In Position · Précision +${result.coraxAccuracy} (Corax)</div>`:""}<div class="dice-roll-summary" aria-live="polite">JET EN COURS</div><div class="dice-roll-actions"><button type="button" class="primary-btn dice-roll-ok" ${manualClose?"":"hidden"} disabled>OK</button></div></div>`;
     overlay.classList.add("show");
@@ -2852,7 +2853,9 @@
     const epoch=gameEpoch;
     let completed=false;
     const finish=()=>{
-      if(completed)return;
+      // Dés laissés affichés (Vulcan Guns en attente de leurs dés bonus) : le × les ferme vraiment ;
+      // le jet suivant les rouvrira (appendDiceRoll repart alors d'un affichage complet).
+      if(completed){if(options.keepOpen&&overlay.classList.contains("show")){releaseResolutionModalLock(overlay);overlay.classList.remove("show");document.body.classList.remove("dice-kept");}return;}
       completed=true;
       if(diceAnimationTimer){clearTimeout(diceAnimationTimer);diceAnimationTimer=null;}
       if(diceRollInterval){clearInterval(diceRollInterval);diceRollInterval=null;}
@@ -2881,6 +2884,9 @@
         if(epoch!==gameEpoch||completed)return;
         completed=true;
         if(!options.keepOpen){releaseResolutionModalLock(overlay);overlay.classList.remove("show");}
+        // Les dés restent affichés pendant la suite de l'attaque : une fenêtre ouverte entre-temps (Réaction,
+        // carte révélée par l'IA, choix de relance…) doit passer au-dessus, sinon personne ne peut la fermer.
+        else document.body.classList.add("dice-kept");
         diceAnimationTimer=null;
         onComplete();
       },holdTime);
@@ -2897,6 +2903,7 @@
     }
     if(diceAnimationTimer)clearTimeout(diceAnimationTimer);
     if(diceRollInterval)clearInterval(diceRollInterval);
+    document.body.classList.remove("dice-kept");
     const extra=result.dice.slice(startIndex);
     if(!extra.length){releaseResolutionModalLock(overlay);overlay.classList.remove("show");onComplete();return;}
     extra.forEach((die,offset)=>{

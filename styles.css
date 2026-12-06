@@ -3199,3 +3199,6 @@ body.net-wait .net-badge em { color:#ffe08a; }
 .hex.map-random.terrain-water.aoe-visible > polygon:first-child, .hex.map-random.terrain-minovsky.aoe-visible > polygon:first-child { fill:#7d3448; stroke:#ff9aa7; stroke-width:2.4; }
 .hex.map-random.terrain-water.selected > polygon:first-child, .hex.map-random.terrain-minovsky.selected > polygon:first-child { stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 7px #fff); }
 @media (max-width:560px) { .random-map-pick { grid-template-columns:112px 1fr; gap:10px; } }
+
+/* Dés laissés affichés (Vulcan Guns) : les fenêtres de la suite de l'attaque passent au-dessus. */
+body.dice-kept #game-modal.show { z-index: 70; }
