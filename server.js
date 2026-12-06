@@ -22,9 +22,29 @@ const TYPES = {
   ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
 };
 
+// Liste des images et sons, avec une empreinte du contenu de chacun : le service worker la lit pour tout
+// télécharger d'avance (mode hors ligne complet) et ne retélécharger que les fichiers qui ont changé.
+let assetList = null;
+function listAssets() {
+  if (assetList) return assetList;
+  const out = [], walk = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && TYPES[path.extname(entry.name).toLowerCase()] && !/\.txt$/i.test(entry.name)) {
+        out.push({ path: path.relative(ROOT, full).split(path.sep).join("/"), hash: crypto.createHash("sha1").update(fs.readFileSync(full)).digest("hex").slice(0, 12), size: fs.statSync(full).size });
+      }
+    }
+  };
+  try { walk(path.join(ROOT, "assets")); } catch { /* pas de dossier assets */ }
+  assetList = JSON.stringify(out.sort((a, b) => a.path.localeCompare(b.path)));
+  return assetList;
+}
+
 function serveStatic(req, res) {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }); res.end("ok"); return; }
+  if (url.pathname === "/asset-list.json") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache" }); res.end(listAssets()); return; }
   let rel = decodeURIComponent(url.pathname);
   if (rel.endsWith("/")) rel += "index.html";
   const file = path.resolve(ROOT, "." + rel);

@@ -68,7 +68,7 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 
 ## Application, accessibilité, aide
 
-- **Application installable (PWA)** : « Ajouter à l'écran d'accueil » ouvre le jeu en plein écran. Le cache hors ligne (`sw.js`) n'est actif qu'en HTTPS ou sur `localhost` (exigence des navigateurs).
+- **Application installable (PWA)** : « Ajouter à l'écran d'accueil » ouvre le jeu en plein écran. Le cache hors ligne (`sw.js`) n'est actif qu'en HTTPS ou sur `localhost` (exigence des navigateurs). Après la première ouverture, toutes les images et sons (~35 Mo) sont téléchargés en arrière-plan d'après `/asset-list.json` (chemin + empreinte, servi par `server.js`) ; aux mises à jour suivantes, seuls les fichiers modifiés sont retéléchargés. L'écran titre affiche « hors ligne ✓ » quand tout est prêt.
 - **Mode daltonien** (bouton ◐, ou dans le pense-bête) : le second camp passe en orange, et chaque camp reçoit une forme (contour plein / en tirets, ● / ◆) ; les cases attaquables sont hachurées.
 - **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet.
 - **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action.
