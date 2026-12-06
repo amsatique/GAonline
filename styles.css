@@ -3183,3 +3183,19 @@ body.net-wait .net-badge em { color:#ffe08a; }
 .share-card { width:min(560px,96vw); }
 .share-preview { display:block; width:100%; max-height:62dvh; object-fit:contain; margin:6px 0 12px; border:1px solid var(--line); border-radius:4px; background:#02070d; }
 .share-card .modal-actions a { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+
+/* fr55 — Cartes aléatoires */
+.scenario-option.random-map { display:block; padding:9px; cursor:default; }
+.random-map-pick { display:grid; grid-template-columns:138px 1fr; gap:13px; align-items:center; width:100%; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; }
+.random-preview { background:#07111b; display:flex; align-items:center; justify-content:center; }
+.random-preview svg { width:100%; height:100%; }
+.random-map-tools { display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-top:8px; color:#9fb4c5; font-size:.8rem; }
+.random-map-tools .action-btn { min-height:32px; padding:4px 10px; font-size:.78rem; }
+.random-map-tools input { width:84px; margin-left:4px; padding:5px 8px; background:#06111d; color:#fff; border:1px solid var(--line); border-radius:3px; font:700 .9rem monospace; }
+.hex.map-random.terrain-water > polygon:first-child { fill:#17688f; stroke:#67c9f2; stroke-width:1.55; }
+.hex.map-random.terrain-minovsky > polygon:first-child { fill:#0f5560; stroke:#4fe0cf; stroke-width:1.8; }
+.hex.map-random.terrain-water.reachable > polygon:first-child, .hex.map-random.terrain-minovsky.reachable > polygon:first-child { fill:#1685a9; stroke:#9aeeff; stroke-width:2.4; filter:drop-shadow(0 0 7px #26ccff); }
+.hex.map-random.terrain-water.targetable > polygon:first-child, .hex.map-random.terrain-minovsky.targetable > polygon:first-child,
+.hex.map-random.terrain-water.aoe-visible > polygon:first-child, .hex.map-random.terrain-minovsky.aoe-visible > polygon:first-child { fill:#7d3448; stroke:#ff9aa7; stroke-width:2.4; }
+.hex.map-random.terrain-water.selected > polygon:first-child, .hex.map-random.terrain-minovsky.selected > polygon:first-child { stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 7px #fff); }
+@media (max-width:560px) { .random-map-pick { grid-template-columns:112px 1fr; gap:10px; } }

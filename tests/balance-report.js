@@ -62,7 +62,7 @@ p('');
 p('| Scénario | Parties | Victoires J1 | PV moyens J1 / J2 | Durée virtuelle moy. |');
 p('|---|---:|---:|---:|---:|');
 const byScenario = {};
-for (const l of finished) (byScenario[l.summary.scenario] ||= []).push(l);
+for (const l of finished) (byScenario[/^random-/.test(l.summary.scenario) ? 'cartes aléatoires' : l.summary.scenario] ||= []).push(l);
 for (const [id, list] of Object.entries(byScenario).sort()) {
   const w = list.filter(l => l.summary.winner === 'fed').length;
   const avg = side => (list.reduce((s, l) => s + l.summary.vp[side], 0) / list.length).toFixed(1);

@@ -5,7 +5,7 @@
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = `gaonline-${VERSION}`;
 const CORE = ['./', 'manifest.webmanifest', 'assets/title/title-screen.png',
-  ...['styles.css', 'data.js', 'engine.js', 'ai.js', 'card-download.js', 'game.js'].map(file => `${file}?v=${VERSION}`)];
+  ...['styles.css', 'data.js', 'engine.js', 'ai.js', 'card-download.js', 'mapgen.js', 'game.js'].map(file => `${file}?v=${VERSION}`)];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));

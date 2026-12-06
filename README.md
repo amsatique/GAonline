@@ -34,6 +34,10 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 
 Un scénario est une entrée de `maps` dans `data.js` (coordonnées des jetons, niveaux, eau, `impassable`), plus un bouton dans `index.html` et un aperçu dans `assets/scenarios/`. Les fiches officielles servant de référence se rangent dans `docs/` (ignoré par git).
 
+## Cartes aléatoires
+
+Dans le choix du terrain, « Carte aléatoire » génère un plateau de 15 × 13 cases (`mapgen.js`) à partir d'un numéro : la même graine redonne toujours la même carte, ce qui permet de la rejouer ou de la partager (« ↻ Autre carte » ou saisie du numéro). On ne dessine qu'une moitié du plateau ; l'autre est son image par rotation de 180° autour du centre, donc les deux camps ont exactement la même carte. Quatre thèmes : Hauteurs, Lacs, Ruines (piliers infranchissables), Nébuleuse Minovsky. Une carte n'est retenue que si chaque Base peut atteindre l'autre Base, tous les Objectifs et toutes les Garnisons, et qu'un relief coupe le centre. Règles de Sleeping Leviathan : 4 Objectifs (5, 5, 8 et 8 PV), 7 Garnisons par camp. Les sauvegardes et les parties en ligne régénèrent la carte à partir de son numéro.
+
 ## Jeu officiel, non officiel et démo
 
 Après le nombre de joueurs, le jeu demande à quoi jouer :

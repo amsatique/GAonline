@@ -13,7 +13,7 @@ const fs = require('fs');
 
 const GAMES = Number(process.env.GAMES || 10);
 const URL = (process.env.URL || 'http://host.docker.internal:8080/') + '?autoplay=1' + (process.env.AI_FED ? `&aiFed=${process.env.AI_FED}` : '') + (process.env.AI_ZEON ? `&aiZeon=${process.env.AI_ZEON}` : '') + (process.env.HARD_OFF ? `&hardOff=${process.env.HARD_OFF}` : '');
-const SCENARIOS = ['sleeping-leviathan', 'azure-fang', 'operation-lockdown', 'operation-gravedigger'];
+const SCENARIOS = ['sleeping-leviathan', 'azure-fang', 'operation-lockdown', 'operation-gravedigger', 'random'];
 const STEP_MS = 400;          // temps virtuel avancé à chaque pas
 const STALL_MS = 240000;      // temps virtuel sans aucun changement avant de déclarer un blocage
 const MAX_MS = 3 * 3600000;   // durée virtuelle maximale d'une partie

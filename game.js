@@ -1099,6 +1099,7 @@
     };
     const showScenarioStep=(nextMode,factions)=>{
       selectingMode=nextMode;
+      if(!randomMapChoice)setRandomMapChoice(GA_MAPGEN.randomSeed());
       pendingFactions={...factions};
       factionSelect?.classList.remove("show","opponent-step","secret-revealed");
       factionSelect?.setAttribute("aria-hidden","true");
@@ -1165,7 +1166,7 @@
     $("#title-resume")?.addEventListener("click",()=>{
       const save=loadGameSnapshot();if(!save){refreshResumeButton();return;}
       for(const [faction,squad] of Object.entries(save.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
-      selectedScenarioId=save.scenario;D.map=D.maps[selectedScenarioId];
+      ensureMap(save.scenario);selectedScenarioId=save.scenario;D.map=D.maps[selectedScenarioId];
       setAiMode(save.matchAiMode);pendingResume=save;
       launch(save.matchMode,save.matchFactions);
     });
@@ -1173,6 +1174,7 @@
     scenarioButtons.forEach(button=>button.addEventListener("click",()=>{
       if(!pendingFactions)return;
       SFX.menuConfirm();
+      if(button.dataset.scenario==="random"&&randomMapChoice){D.maps[randomMapChoice.id]=randomMapChoice;selectedScenarioId=randomMapChoice.id;D.map=randomMapChoice;randomMapChoice=null;scenarioSelect?.classList.remove("show");scenarioSelect?.setAttribute("aria-hidden","true");launch(selectingMode,pendingFactions);return;}
       selectedScenarioId=D.maps?.[button.dataset.scenario]?button.dataset.scenario:"sleeping-leviathan";
       D.map=D.maps?.[selectedScenarioId]||D.map;
       scenarioSelect?.classList.remove("show");
@@ -2420,7 +2422,7 @@
       if(!E.inBounds(q,r))continue;
       const cx=x0+q*dx, cy=y0+(r+(q&1)*.5)*dy;
       const hex=state.board[E.key(q,r)];
-      const cls=["hex",`elevation-${hex.elevation}`,`map-${D.map.id}`];
+      const cls=["hex",`elevation-${hex.elevation}`,`map-${D.map.id}`];if(D.map.random)cls.push("map-random");
       if(hex.terrain==="water")cls.push("terrain-water");
       if(hex.terrain==="minovsky")cls.push("terrain-minovsky");
       if ((mode?.type === "move" || mode?.type === "ex-hex"||mode?.type==="uni-path") && mode.targets.has(E.key(q,r))) cls.push("reachable");
@@ -6112,7 +6114,7 @@
   function storeSet(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
   function esc(value){return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
   function factionLabel(id){return D.teams?.[id]?.name||id||"?";}
-  function scenarioLabel(id){return D.maps?.[id]?.name||id||"?";}
+  function scenarioLabel(id){return D.maps?.[id]?.name||(/^random-\d+$/.test(id||"")?`Carte aléatoire n°${id.slice(7)}`:id||"?");}
 
   function extrasOverlay(){
     let overlay=$("#extras-overlay");
@@ -6240,7 +6242,7 @@
     if(data?.kind!=="snap")return;
     net.snapshot=data;if(data.owner!==net.owner){net.owner=data.owner;renderNetBadge();}
     for(const [faction,squad] of Object.entries(data.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
-    matchFactions=data.factions;selectedScenarioId=data.scenario;if(D.maps?.[data.scenario])D.map=D.maps[data.scenario];
+    matchFactions=data.factions;selectedScenarioId=data.scenario;if(ensureMap(data.scenario))D.map=D.maps[data.scenario];
     const revive=value=>value==null?value:JSON.parse(JSON.stringify(value),netReviver);
     state=revive(data.state);mode=revive(data.mode);menuOpen=!!data.menuOpen;menuView=data.menuView||"main";movementDraft=revive(data.movementDraft);
     document.body.classList.toggle("net-wait",data.owner!==humanTeam);
@@ -6276,6 +6278,42 @@
       return;
     }
   },true);
+
+  // ---------------------------------------------------------------------------
+  // Cartes aléatoires (mapgen.js) : une carte par graine, régénérée à l'identique pour reprendre une sauvegarde
+  // ou chez le joueur invité d'une partie en ligne.
+  // ---------------------------------------------------------------------------
+  let randomMapChoice=null;
+  function ensureMap(id){
+    if(D.maps?.[id])return D.maps[id];
+    const seed=/^random-(\d+)$/.exec(id||"")?.[1];
+    if(seed==null||!window.GA_MAPGEN)return null;
+    try{D.maps[id]=GA_MAPGEN.generate(Number(seed));return D.maps[id];}catch{return null;}
+  }
+  function mapPreviewSvg(map){
+    const size=10,x0=12,y0=10,dx=size*1.5,dy=Math.sqrt(3)*size;
+    const set=list=>new Set((list||[]).map(([q,r])=>`${q},${r}`));
+    const e1=set(map.elevation1),e2=set(map.elevation2),water=set(map.water),pillar=set(map.impassable),mino=set(map.minovsky);
+    let cells="";
+    for(let q=0;q<map.cols;q++)for(let r=0;r<map.rows;r++){
+      const k=`${q},${r}`,cx=x0+q*dx,cy=y0+(r+(q&1)*.5)*dy;
+      const fill=pillar.has(k)?"#07090c":water.has(k)?"#17688f":mino.has(k)?"#0f5560":e2.has(k)?"#281f27":e1.has(k)?"#7c4d2c":"#49382e";
+      cells+=`<polygon points="${hexPoints(cx,cy,size-.6)}" fill="${fill}" stroke="rgba(235,207,171,.25)" stroke-width=".6"/>`;
+    }
+    const dot=([q,r],color,radius)=>`<circle cx="${x0+q*dx}" cy="${y0+(r+(q&1)*.5)*dy}" r="${radius}" fill="${color}"/>`;
+    const f=map.featureCoordinates;
+    const marks=[...f.objectives.map(p=>dot(p,"#ffd24f",4)),...f.garrisons.fed.map(p=>dot(p,"#36b7ff",2.6)),...f.garrisons.zeon.map(p=>dot(p,"#ff405a",2.6)),...f.bases.map(b=>dot([b.q,b.r],b.team==="fed"?"#36b7ff":"#ff405a",5))].join("");
+    const w=x0*2+(map.cols-1)*dx,h=y0*2+(map.rows-.5)*dy;
+    return `<svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${cells}${marks}</svg>`;
+  }
+  function setRandomMapChoice(seed){
+    try{randomMapChoice=GA_MAPGEN.generate(seed);}catch{randomMapChoice=GA_MAPGEN.generate(GA_MAPGEN.randomSeed());}
+    const preview=$("#random-map-preview");if(preview)preview.innerHTML=mapPreviewSvg(randomMapChoice);
+    const theme=$("#random-map-theme");if(theme)theme.textContent=`CONTRÔLE DE ZONE · ${randomMapChoice.themeName.toUpperCase()}`;
+    const input=$("#random-map-seed");if(input&&document.activeElement!==input)input.value=String(randomMapChoice.seed);
+  }
+  $("#random-map-reroll")?.addEventListener("click",()=>{SFX.menuConfirm?.();setRandomMapChoice(GA_MAPGEN.randomSeed());});
+  $("#random-map-seed")?.addEventListener("input",event=>{const v=event.target.value.replace(/\D/g,"").slice(0,6);event.target.value=v;if(v)setRandomMapChoice(Number(v));});
 
   // ---------------------------------------------------------------------------
   // Partie d'entraînement : une vraie partie contre l'IA, préparée pour que le Gundam du joueur joue en premier
@@ -6450,7 +6488,7 @@
     try{
       const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
       const save=JSON.parse(raw,(key,value)=>value&&typeof value==="object"&&Array.isArray(value.__set)?new Set(value.__set):value);
-      if(save?.version!==1||!save.state?.units?.length||!D.maps?.[save.scenario]||save.state.status!=="playing")return null;
+      if(save?.version!==1||!save.state?.units?.length||!ensureMap(save.scenario)||save.state.status!=="playing")return null;
       for(const faction of Object.values(save.matchFactions||{}))if(!D.teams[faction])return null;
       return save;
     }catch{return null;}
