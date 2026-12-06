@@ -1,0 +1,274 @@
+# Gundam Assemble — Online
+
+[Version française](README.md) · English
+
+A browser version of the *Gundam Assemble* board game (Beta15 RC build). It supports:
+
+- **Players:** 1 player against the AI (Normal or Hard), or 2 players on the same screen or online.
+- **Teams:** ready-made teams, a free squad, or a unit draft.
+- **Maps:** the official scenarios or random maps.
+- **Offline:** playable without a network once installed.
+
+This branch (`fr`) is **translated into French**: the interface, the battle log, the game vocabulary and the card texts. Button names quoted below are the French labels you will see on screen. Official card images are in English; unofficial and demo cards are in Thai. Each card's translated text appears in a panel next to its image.
+
+The game is plain HTML and vanilla JavaScript, with no dependencies and no build step. `server.js` is a dependency-free Node script that serves the files and relays online games. Any static file server is enough for solo or same-screen play.
+
+## Layout
+
+| File / folder | Purpose |
+|---|---|
+| `index.html` | Entry point (title screen, team selection, board) |
+| `game.js` | UI, board rendering, turn flow |
+| `engine.js` | Rules engine (setup, movement, combat, damage…) |
+| `ai.js` | Computer opponent |
+| `data.js` | Data: units, tactic cards, scenarios |
+| `mapgen.js` | Random map generator |
+| `server.js` | Dependency-free Node server: serves the game and relays online games (WebSocket `/ws`) |
+| `sw.js`, `manifest.webmanifest` | Installable app (PWA) and offline cache |
+| `card-download.js` | ZIP of every card, built in the browser (button at the bottom of the "CARTES" gallery) |
+| `styles.css` | Styles |
+| `assets/` | Images (cards, tokens, icons, scenarios) and sounds |
+| `tests/` | Regression tests, automated games, balance report (Node.js) |
+| `.github/workflows/ci.yml` | CI: syntax check, tests and a few AI-vs-AI games on every push |
+
+## Scenarios
+
+| Scenario | Source | Feature |
+|---|---|---|
+| Sleeping Leviathan | Starter Set 01 | Objective control (5/5/8/8 VP) |
+| Azure Fang | Starter Set 01 | Flags to pick up, water |
+| Operation Lockdown | Deluxe Set 01 | Objective control (8/5/5/5 VP), impassable terrain |
+| Operation Gravedigger | Deluxe Set 01 | Objectives (5/8/8 VP), Minovsky Particles, Fusion Charges |
+
+A scenario is an entry in `maps` in `data.js` (token coordinates, levels, water, `impassable`), plus a button in `index.html` and a preview in `assets/scenarios/`. The official scenario sheets used as reference go in `docs/`, which is ignored by git.
+
+## Random maps
+
+On the map screen, "Carte aléatoire" (random map) generates a 15 × 13 board (`mapgen.js`) from a number.
+
+- **Seeds:** the same seed always gives the same map, so a map can be replayed or shared ("↻ Autre carte" for a new one, or type the number).
+- **Symmetry:** only half the board is drawn. The other half is its 180° rotation around the centre, so both sides get exactly the same map.
+- **Themes:** Heights, Lakes, Ruins (impassable pillars) and Minovsky Nebula.
+- **Checks:** a map is kept only if each Base can reach the other Base and every Objective and Garrison, and if some terrain cuts across the centre.
+- **Rules:** as in Sleeping Leviathan, with 4 Objectives (5, 5, 8 and 8 VP) and 7 Garrisons per side.
+- **Saves and online games** regenerate the map from its number.
+
+## Official, unofficial and demo content
+
+After choosing the number of players, the game asks what to play:
+
+- **Official game:** the Bandai boxes (Starter Set, EX-01, EX-02, Deluxe Set, Paint Pack), with the official English cards, as ready-made teams or a free squad. Only these units are offered in the free squad builder (`builderOrder` in `data.js`).
+- **Unofficial:** the Secret (EVA-01, Mazinger Z, Mechazawa) and GQX teams. The original game's author created them with home-made Thai cards (`unofficial: true` in `teams`).
+- **Demo:** the two Federation / Zeon teams from the original demo set (`DM01` cards, in Thai, `demo: true`). Bandai later changed the names and effects of these cards, sometimes keeping the artwork, so they are not interchangeable with the final cards.
+
+## Unit draft
+
+The "DRAFT" option appears when choosing the second team, in every mode: 1 player, 2 players on one screen, or online.
+
+1. The units of both chosen teams go into a shared pool.
+2. Players pick in turn, in the order P1, P2, P2, P1, P1, P2, until each has 3 units. Tapping a unit shows its card with a "Prendre" (take) button.
+3. Against the AI, the AI picks for its side, taking the strongest unit by VP, HP and Strength.
+
+Online, the host chooses both teams and each player then picks on their own device. The host runs the draft: it sends the state to the guest after every pick and validates the guest's picks. If the guest has not joined yet, or is reconnecting, the draft waits and then sends the full state again.
+
+Drafted teams are stored separately (`draft-fed` / `draft-zeon`), so the free squads they came from are left untouched. Each 9-card tactic deck takes the Signature cards of its units first, then the still-legal cards of its original team, and is completed like a free squad's deck.
+
+## Free squad
+
+Team selection offers "Composer son équipe" (build your squad), following the official rules (rulebook p. 39-40):
+
+- **Any 3 units** from the official boxes, without duplicates. *Mass Produced* units (GM, Ball, Zaku I, Rick Dom, Oggo, Torohachi) are the exception and can be taken several times.
+- **9 tactic cards** from those allowed for the squad. A Signature card requires its unit (`tacticSignatures` in `data.js`), and a trait card requires at least one unit with that trait; the other cards are unrestricted. A legal deck is suggested by default.
+- **Instances:** a unit taken several times, or present on both sides, gets an instance id (`gm-fed`, `gm-fed-2`…) and keeps its card id in `originalId`. Abilities must therefore test `unit.originalId || unit.id`. The 6 Starter Set units, which the original code identifies by `id`, cannot be on both sides yet.
+
+## Board zoom and panning
+
+- **Zoom:** pinch with two fingers (or Ctrl + mouse wheel, or a trackpad pinch). The + / − / ⤢ buttons at the top right of the board do the same.
+- **Pan:** once zoomed in, drag to move around: one finger or the mouse in 2D; two fingers or Shift + drag in the 3D view, where one finger always rotates the board.
+- **Reset:** double-click the background to return to the whole board.
+- **Combat camera:** in the 3D view, the camera moves closer to the attacker and its target during each attack, then returns to the previous view, unless the player zoomed in themselves.
+- **Share image:** at the end of a game, "Image à partager" creates a summary image (winner, score, units, MVP) to save or share.
+- **Phones:** the 2D board fits the screen width.
+
+## 3D (isometric) view
+
+The "3D" button in the top bar tilts the board and extrudes each hex according to its level; impassable terrain becomes pillars.
+
+- **Rotation:** drag horizontally with the mouse or a finger to rotate the board at any time. Double-click the background to restore the original orientation.
+- **Saved settings:** the angle is saved in `ga.isoAngle` and the on/off choice in `ga.isoView`.
+- **How it works:** this is a post-process of the 2D board (`applyIsoView` in `game.js`), so clicks, highlights and effects stay those of the normal rendering.
+- **Figures:** official units are shown as their **figure** (`assets/figures/<card>.webp`, unit field `figure`, cut out from the official list). Units without a figure keep the round token: Secret, GQX, and two of the demo Zaku IIs.
+
+## Online multiplayer
+
+"2 JOUEURS" (2 players) offers three choices: play on the same screen, **create an online game**, or **join** one with a 4-letter code.
+
+- **Who does what:** player 1 (the host) chooses the teams and the map. The host's browser runs the game and sends the state to player 2, whose clicks are sent back to the host.
+- **Turns:** each screen locks when the other player must decide (their turn, or a Response from their side). At the end of the game, both players can use the result screen freely.
+- **Server:** `server.js` only relays messages within a room and knows nothing of the rules.
+- **No saves:** online games are not saved. If the host reloads the page the game is lost; the guest can come back with the same code from the same browser tab.
+
+Protections:
+
+- **Reserved seats:** when a player creates or joins a room, the server gives them a secret token. After a disconnection (network change, guest page reload), only that token can reclaim the seat, so someone who guesses the code cannot take a disconnected player's place. A player who returns with their token also replaces an old connection that has not yet been detected as dead.
+- **Server limits:**
+  - a malformed request gets a 400 error instead of crashing the server;
+  - one room per connection, at most 1000 rooms and 400 connections;
+  - 20 wrong codes in a row close the connection;
+  - a message cannot exceed 4 MB, even when split into fragments;
+  - a ping every 30 s frees dead connections.
+- **Guest:** nothing the host sends is executed. Mirrored dialog HTML loses scripts, event handlers and `javascript:` links, and state strings lose the characters `<`, `>`, `"`, `'` and `` ` ``. The guest never receives the host's hand or the draw order, only the number of cards in each.
+
+## App, accessibility, help
+
+- **Installable app (PWA):** "Add to Home Screen" opens the game full screen.
+  - The offline cache (`sw.js`) only works over HTTPS or on `localhost`, as browsers require.
+  - After the first visit, every image and sound (~35 MB) downloads in the background from `/asset-list.json` (path and content hash, served by `server.js`). After that, only changed files are downloaded again.
+  - The title screen shows "hors ligne ✓" (offline ✓) once everything is ready.
+- **Colour-blind mode** (◐ button, or from the cheat sheet): the second side turns orange, each side gets a shape (solid or dashed outline, ● or ◆), and attackable hexes are hatched.
+- **Sound:** the speaker button on the title screen mutes music and effects, like the in-game audio menu. The choice is saved in `ga.muted.v1`. While muted the game starts no audio at all, so music from another app keeps playing on iPhone.
+- **Cheat sheet** (title screen, or the ⬡ button in game): every board symbol with its effect, plus the abbreviations (HP, PV = VP, TL, P, F, LDV = LOS). The "Lexique" page of the Guide also explains them.
+- **Cards** ("CARTES" on the title screen): a gallery of every unit and tactic card, by team, with a zoomed view. The button at the bottom downloads all cards as a ZIP.
+- **Training game** (from the Guide): a prepared game against the AI, with a panel that guides each action.
+
+## Offline play on a home network (HTTPS with a home-made certificate)
+
+On a home server without a public domain name, Let's Encrypt cannot issue a certificate. Instead, Caddy can sign its own with its internal authority; each device then needs to trust that authority once. In the examples, replace `gaonline.example.home` with the server's name and `8130` with the game's port.
+
+**Server side (Caddyfile):**
+
+```caddyfile
+{
+    # No forced redirect to HTTPS: other sites stay on http://.
+    auto_https disable_redirects
+    skip_install_trust
+}
+
+http://gaonline.example.home {
+    # Root certificate of the internal authority, to install on devices.
+    handle /certificat-maison.crt {
+        root * /data/caddy/pki/authorities/local
+        rewrite * /root.crt
+        header Content-Type application/x-x509-ca-cert
+        file_server
+    }
+    handle {
+        reverse_proxy localhost:8130
+    }
+}
+
+https://gaonline.example.home {
+    tls internal
+    reverse_proxy localhost:8130
+}
+```
+
+`auto_https off` would prevent the certificate from being created, so use `disable_redirects`. Online play (WebSocket) also goes through the https address, with no extra setting.
+
+**On iPhone / iPad** (once per device, in **Safari**: other browsers cannot install the profile):
+
+1. Open `http://gaonline.example.home/certificat-maison.crt` (over **http**), tap **Allow**, then **Close**.
+2. **Settings** → **Profile Downloaded** (at the top, under your name; otherwise **General → VPN & Device Management**) → **Install**, enter the device passcode, **Install** again, **Done**.
+3. **Settings → General → About → Certificate Trust Settings** (at the very bottom): enable **Caddy Local Authority** and confirm. This step is often forgotten, and without it Safari refuses the site.
+4. Open `https://gaonline.example.home` (over **https**; no warning should appear), then **Share → Add to Home Screen → Add**. Delete any older icon created over http, because it will never work offline.
+5. Launch the game from the new icon while online (preferably on Wi-Fi). The title screen shows "hors ligne ✓" once the ~35 MB of images and sounds have downloaded. To check, turn on Airplane mode and reopen the game.
+
+**On Android:** open the same `.crt` link, then go to **Settings → Security → Encryption & credentials → Install a certificate → CA certificate** (the path varies by brand). Then add the site to the home screen from Chrome over https.
+
+**On a computer:** import `root.crt` into the system keychain. On macOS, use Keychain Access and set it to "Always Trust"; on Windows, add it to "Trusted Root Certification Authorities".
+
+Caddy's root certificate is valid for ten years, and the site certificates renew automatically with nothing to redo on the devices. If Caddy's data volume (`/data`) is deleted, a new authority is created and the certificate must be installed again everywhere.
+
+## Saves and automated tests
+
+- **Saves:** the game state is stored in the browser (`localStorage`, key `ga.save.v1`) at the start of each Activation. "Reprendre la partie" (resume) on the title screen reloads it, and the save is cleared when the game ends.
+- **Balance report:** with `RESULTS=file.jsonl`, `tests/autoplay.js` records a summary of each game (teams, decks, cards played, kills). `node tests/balance-report.js file.jsonl` then computes win rates by side, scenario, unit and card, and flags anything that looks like a bug (a card never played…).
+- **Automated games:** with `?autoplay` in the URL, the AI plays both sides of a 1-player game. `tests/autoplay.js` uses this to run complete games in accelerated time, with random free squads and scenarios, and reports crashes and stalls. The command is at the top of the file.
+- **AI levels:** Hard is Normal plus mainly one setting, `tempo`: it penalises the Timeline cost of each attack more heavily.
+  - Two older differences remain in `game.js` (`aiTakePrimary`). Outside supply scenarios, Hard skips the Normal AI's objective-capture Dash. From round 8 on, it presses for Objectives harder when it needs to attack.
+  - With this code, Hard wins 56.7 % of 240 games against Normal (95 % CI: 50–63 %).
+  - A test bench compares other settings: `AI_FED=hard AI_ZEON=normal AI_TWEAK=a,b node tests/autoplay.js` (URL `?aiTweak=a,b`) plays a Hard AI made of Normal plus exactly those settings. `node tests/balance-report.js` then summarises the comparison.
+  - Available settings: `tempo`, `obj`, `rescue`, `lookahead`, the old groups `primary`, `cards`, `target` and `position`, and `dumb`, a random AI used as a baseline that wins 1 game in 80.
+
+## Deluxe Set 01 and Paint Pack 01
+
+Official content added from the cards and the rulebook, playable through the free squad.
+
+- **Units:**
+  - Deluxe Set 01: Gundam "Committed to the End", Guncannon "Bastion of Fire", Guntank "Long-Range Support", GM, Ball, Zaku I, Rick Dom, Oggo, Zeong (with its Zeong Head form) and Zaku Minelayer (with its 6 Space Mines).
+  - Paint Pack 01 (pool team `pa01-fed`): Gundam "Elite Mobile Suit", Guncannon "In Position" and Guntank "Battlefield Bombarder".
+  - The Deluxe Set units belong to the pool teams `dx01-fed` / `dx01-zeon` (`builderOnly`, no preset trio). Every unit carries its official trait (`traits: ["trait-ef"]` or `["trait-zeon"]`).
+- **Tactic cards (39):**
+  - Signatures: All In, Bulwark Siege, Dig In, Veteran Swing, Minefield Cascade, Cowardly Reflex, Protective Shot, Last Shooting, Three-Pronged Assault and Dominion of Zeong (Zeong's Signature).
+  - Also: Interference, Sayla’s Encouragement, Federation Advance, Zaku Ambush Tactics, Three Man Team, Bold Stand, Colony Suppression, White Base Support, Guerrilla Tactics, Ball Reinforcements, Oggo Reinforcements, Patch System, Focus, Shoulder Bash, Contest Ground, Breaker Sweep, Clean Shot, Pin Down, Federation Fire, Underdog Strike, Systematic Elimination, Formation Defense, Federation Shield, Zeonic Devotion, Through the Debris, Formative Strength, Defensive Matrix, Zeon Fortification and Counter Attack.
+  - `team: "dx01-common"` means no requirement; `trait-ef` / `trait-zeon` means at least one unit with that trait.
+- **Known rules deviation:** Oggo's "Saturated Fire" is played as a second Machine Gun attack at Timeline 0 against another enemy, with a separate roll, instead of one roll applied to two targets.
+- **Out-of-turn attacks:** `dxOutOfTurnAttack` (game.js) makes a unit attack outside its own Activation against a set target, on the model of Iron-Blooded Tenacity. Protective Shot, Zaku Ambush Tactics, Last Shooting and Three-Pronged Assault use it.
+- **Reinforcements:** `E.addReinforcement` adds a unit to the reserve during the game, using the card's `reinforcementProfile` (DX01-U05A / U11A). Once destroyed, it is removed from the game.
+- **Still to do:**
+  - the ships (White Base, Musai);
+  - 5 vs 5 play;
+  - the 6 cards specific to the Operation Star One scenario: Hyperspeed, Amuro’s Guidance, N Field Assault, Casval’s Vengeance, Kycilia’s Final Stand and N Field Defense.
+
+Unit abilities must never test the side's faction (`state.factions`): in a free squad, a unit can be in any team. Test for the presence of the unit or the card instead.
+
+## Run locally with Docker
+
+```bash
+docker compose up -d --build
+```
+
+Then open <http://localhost:8080>.
+
+To change the port:
+
+```bash
+GAONLINE_PORT=9000 docker compose up -d --build
+```
+
+To stop:
+
+```bash
+docker compose down
+```
+
+After changing the code, run `docker compose up -d --build` again: the files are copied into the image, not mounted.
+
+## Run without Docker
+
+```bash
+PORT=8080 node server.js
+```
+
+Any static server (`python3 -m http.server 8080`…) is enough for solo or same-screen play; only online play needs `server.js`. Opening `index.html` directly over `file://` also works, but the card ZIP in the gallery needs a real HTTP server because it uses `fetch`.
+
+## French translation
+
+The original Thai and English text was replaced directly in the code; there is no i18n system. When adding or updating content, stay consistent with the glossary and conventions in the [French README](README.md#traduction-française). The main rules:
+
+- **Kept in English:**
+  - proper names (units, weapons, tactic cards, abilities, teams, scenarios);
+  - `HP`, because `PV` already means victory points.
+- **Code keys must not be translated.** Some values are both displayed and compared in the code:
+  - `timing: "COMMAND" | "ATTACK" | "RESPONSE"`;
+  - upgrade types (`shield`, `speed`, `strength`);
+  - movement labels (`"Advance"`, `"Dash"`, `"Critical Rescue"`, tested with `label===` or `/dash/i`).
+
+  They stay in English in the data and go through a small lookup table for display.
+- **Typography:** use a non-breaking space before `:` and the typographic apostrophe `’`. The ASCII apostrophe `'` breaks JS strings delimited by apostrophes.
+- **Card text:** `data.js` holds two texts per card. `text` is the rules summary. `textEn` is the faithful translation of the printed text, which is now in French despite the field name. A card's window shows `textEn` first.
+- **Tests:** a few tests check displayed labels (`VOIR · CONFIRMER`, `AUCUNE CASE LÉGALE`, `LdV BLOQUÉE`…). If you change a label, update `tests/regressions.test.js`.
+
+## Tests
+
+The regression tests run under Node.js:
+
+```bash
+node tests/regressions.test.js
+```
+
+Without Node installed locally:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app node:22-alpine node tests/regressions.test.js
+```

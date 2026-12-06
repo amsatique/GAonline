@@ -1,10 +1,12 @@
 # Gundam Assemble — Online
 
-Version navigateur du jeu de plateau *Gundam Assemble* (build Beta15 RC) : 1 joueur contre l'IA (modes Normal / Hard) ou 2 joueurs en hot-seat sur le même écran.
+Français · [English version](README.en.md)
 
-Cette version est **traduite en français** (branche `fr`) : interface, journal de combat, vocabulaire de jeu et texte des cartes. Les images des cartes restent celles de l'édition thaïe ; leur texte traduit s'affiche dans un encadré à côté de l'image.
+Version navigateur du jeu de plateau *Gundam Assemble* (build Beta15 RC) : 1 joueur contre l'IA (Normale ou Difficile), ou 2 joueurs sur le même écran ou en ligne. Équipes toutes faites, équipe libre ou draft d'Unités ; scénarios officiels ou cartes aléatoires ; jouable hors ligne une fois installé.
 
-Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance, aucun build) : il suffit de servir les fichiers via un serveur HTTP.
+Cette version est **traduite en français** (branche `fr`) : interface, journal de combat, vocabulaire de jeu et texte des cartes. Les images des cartes officielles sont en anglais, celles des équipes non officielles et de démo en thaï ; le texte traduit de chaque carte s'affiche dans un encadré à côté de l'image.
+
+Le jeu est en HTML + JavaScript vanilla, sans dépendance ni build. `server.js` (Node, sans dépendance non plus) sert les fichiers et relaie les parties en ligne ; un simple serveur statique suffit pour jouer seul ou sur le même écran.
 
 ## Structure
 
@@ -14,10 +16,11 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 | `game.js` | UI, rendu du plateau, déroulement des tours |
 | `engine.js` | Moteur de règles (setup, déplacement, combat, dégâts…) |
 | `ai.js` | IA adverse |
-| `data.js` | Données : unités, cartes Tactic, scénarios |
+| `data.js` | Données : unités, cartes Tactique, scénarios |
+| `mapgen.js` | Générateur de cartes aléatoires |
 | `server.js` | Serveur Node sans dépendance : sert le jeu et relaie les parties en ligne (WebSocket `/ws`) |
 | `sw.js`, `manifest.webmanifest` | Application installable (PWA) et cache hors ligne |
-| `card-download.js` | Bouton « DOWNLOAD ASSETS » : génère un ZIP des cartes côté navigateur |
+| `card-download.js` | ZIP de toutes les cartes, généré dans le navigateur (bouton du bas de la galerie « CARTES ») |
 | `styles.css` | Styles |
 | `assets/` | Images (cartes, tokens, icônes, scénarios), sons |
 | `tests/` | Tests de non-régression, parties automatiques, rapport d'équilibrage (Node.js) |
@@ -48,7 +51,7 @@ Après le nombre de joueurs, le jeu demande à quoi jouer :
 
 ## Draft d'Unités
 
-Option « DRAFT » au choix de l'équipe adverse (1 joueur, 2 joueurs sur le même écran ou en ligne) : les Unités des deux équipes choisies sont mises en commun, puis piochées à tour de rôle dans l'ordre J1, J2, J2, J1, J1, J2, jusqu'à 3 Unités chacun. Toucher une Unité affiche sa carte avec un bouton « Prendre ». Contre l'IA, elle pioche pour son camp (Unité la plus forte selon PV, HP et Force). En ligne, l'hôte choisit les deux équipes, puis chacun pioche sur son appareil : l'hôte fait tourner le draft, envoie son état à l'invité à chaque choix et vérifie ses choix ; si l'invité n'est pas encore là (ou se reconnecte), le draft l'attend et lui renvoie l'état complet. Chaque équipe draftée devient une équipe libre ; son paquet Tactique de 9 cartes reprend les Signatures de ses Unités, puis les cartes de son équipe d'origine encore jouables, et se complète comme une équipe libre.
+Option « DRAFT » au choix de l'équipe adverse (1 joueur, 2 joueurs sur le même écran ou en ligne) : les Unités des deux équipes choisies sont mises en commun, puis piochées à tour de rôle dans l'ordre J1, J2, J2, J1, J1, J2, jusqu'à 3 Unités chacun. Toucher une Unité affiche sa carte avec un bouton « Prendre ». Contre l'IA, elle pioche pour son camp (Unité la plus forte selon PV, HP et Force). En ligne, l'hôte choisit les deux équipes, puis chacun pioche sur son appareil : l'hôte fait tourner le draft, envoie son état à l'invité à chaque choix et vérifie ses choix ; si l'invité n'est pas encore là (ou se reconnecte), le draft l'attend et lui renvoie l'état complet. Les équipes draftées sont enregistrées à part (`draft-fed` / `draft-zeon`), sans toucher aux équipes libres dont elles viennent ; chaque paquet Tactique de 9 cartes reprend les Signatures de ses Unités, puis les cartes de son équipe d'origine encore jouables, et se complète comme une équipe libre.
 
 ## Équipe libre
 
@@ -68,12 +71,19 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 
 ## Multijoueur en ligne
 
-« 2 PLAYER » propose de jouer sur le même écran, de **créer une partie en ligne** ou d'en **rejoindre** une avec un code de 4 lettres. Le joueur 1 (hôte) choisit les équipes et le terrain ; son navigateur fait tourner la partie et envoie l'état au joueur 2, dont les clics sont renvoyés à l'hôte. Chaque écran se bloque quand c'est à l'autre de décider (son tour ou une Réaction de son camp), et chacun ne voit que sa main. `server.js` ne fait que relayer les messages d'un salon ; il ne connaît pas les règles. Les parties en ligne ne sont pas sauvegardées : si l'hôte recharge sa page, la partie est perdue (l'invité, lui, peut revenir avec le même code).
+« 2 JOUEURS » propose de jouer sur le même écran, de **créer une partie en ligne** ou d'en **rejoindre** une avec un code de 4 lettres. Le joueur 1 (hôte) choisit les équipes et le terrain ; son navigateur fait tourner la partie et envoie l'état au joueur 2, dont les clics sont renvoyés à l'hôte. Chaque écran se bloque quand c'est à l'autre de décider (son tour ou une Réaction de son camp) ; en fin de partie, chacun utilise librement l'écran de résultat. `server.js` ne fait que relayer les messages d'un salon ; il ne connaît pas les règles. Les parties en ligne ne sont pas sauvegardées : si l'hôte recharge sa page, la partie est perdue (l'invité, lui, peut revenir avec le même code depuis le même onglet).
+
+Protections :
+
+- **Places réservées** : à la création et à l'arrivée, le serveur remet à chaque joueur un jeton secret. Après une coupure (changement de réseau, page rechargée par l'invité), seul ce jeton permet de reprendre la place : quelqu'un qui devine le code ne peut pas s'installer à la place d'un joueur déconnecté. Un joueur qui revient avec son jeton remplace aussi une ancienne connexion pas encore détectée comme morte.
+- **Serveur** : une requête malformée reçoit une erreur 400 au lieu de faire tomber le serveur. Un seul salon par connexion, au plus 1000 salons et 400 connexions. 20 codes faux d'affilée coupent la connexion. Un message ne dépasse pas 4 Mo, même découpé en plusieurs morceaux. Un ping toutes les 30 s libère les connexions mortes.
+- **Invité** : rien de ce que l'hôte envoie n'est exécuté. Le HTML recopié des fenêtres perd scripts, gestionnaires d'événements et liens `javascript:`, et les textes de l'état perdent les caractères `<`, `>`, `"`, `'` et `` ` ``. L'invité ne reçoit ni la main de l'hôte ni l'ordre des pioches, seulement leur nombre de cartes.
 
 ## Application, accessibilité, aide
 
 - **Application installable (PWA)** : « Ajouter à l'écran d'accueil » ouvre le jeu en plein écran. Le cache hors ligne (`sw.js`) n'est actif qu'en HTTPS ou sur `localhost` (exigence des navigateurs). Après la première ouverture, toutes les images et sons (~35 Mo) sont téléchargés en arrière-plan d'après `/asset-list.json` (chemin + empreinte, servi par `server.js`) ; aux mises à jour suivantes, seuls les fichiers modifiés sont retéléchargés. L'écran titre affiche « hors ligne ✓ » quand tout est prêt.
 - **Mode daltonien** (bouton ◐, ou dans le pense-bête) : le second camp passe en orange, et chaque camp reçoit une forme (contour plein / en tirets, ● / ◆) ; les cases attaquables sont hachurées.
+- **Son** : le bouton haut-parleur de l'écran titre coupe musique et effets, comme le menu audio en partie ; le choix est mémorisé (`ga.muted.v1`). Son coupé, le jeu ne démarre aucun son : la musique d'une autre application (iPhone) n'est pas interrompue.
 - **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet, et les abréviations (HP, PV, TL, P, F, LDV), aussi expliquées dans la page « Lexique » du Guide.
 - **Cartes** (écran titre) : galerie de toutes les cartes Unité et Tactique, par équipe, avec agrandissement ; le bouton du bas télécharge toutes les cartes dans un ZIP.
 - **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action.
@@ -129,7 +139,7 @@ Le certificat racine de Caddy est valable dix ans ; les certificats du site sont
 - **Sauvegarde** : l'état de la partie est enregistré dans le navigateur (`localStorage`, clé `ga.save.v1`) au début de chaque Activation ; « Reprendre la partie » sur l'écran titre le recharge. La sauvegarde est effacée quand la partie se termine.
 - **Rapport d'équilibrage** : avec `RESULTS=fichier.jsonl`, `tests/autoplay.js` enregistre le bilan de chaque partie (équipes, paquets, cartes jouées, destructions) ; `node tests/balance-report.js fichier.jsonl` en tire les taux de victoire par camp, scénario, Unité et carte, et signale ce qui ressemble à un bug (carte jamais jouée…).
 - **Parties automatiques** : avec `?autoplay` dans l'adresse, l'IA joue les deux camps d'une partie 1 joueur. `tests/autoplay.js` s'en sert pour enchaîner des parties complètes en temps accéléré (équipes libres et scénarios tirés au hasard) et signaler plantages et blocages ; la commande est en tête du fichier.
-- **Niveaux d'IA** : la Difficile est la Normale avec une seule différence, mesurée : elle juge plus sévèrement le coût en Chronologie de chaque attaque (réglage `tempo`). Contre la Normale, elle gagne 56,7 % de 240 parties (IC 95 % : 50–63 %). Un banc d'essai permet de comparer d'autres réglages : `AI_FED=hard AI_ZEON=normal AI_TWEAK=a,b node tests/autoplay.js` (URL `?aiTweak=a,b`) fait jouer une Difficile = Normale + exactement ces réglages (`tempo`, `obj`, `rescue`, `lookahead`, les anciens groupes `primary`, `cards`, `target`, `position`, et `dumb`, une IA au hasard qui sert d'étalon : 1 victoire sur 80). `node tests/balance-report.js` résume alors la comparaison.
+- **Niveaux d'IA** : la Difficile est la Normale avec surtout un réglage, `tempo` : elle juge plus sévèrement le coût en Chronologie de chaque attaque. Deux écarts plus anciens restent dans `game.js` (`aiTakePrimary`) : hors scénario de ravitaillement, elle ne fait pas le Sprint de capture d'Objectif de la Normale, et à partir de la Manche 8 elle presse davantage les Objectifs quand elle doit attaquer. Avec ce code, elle gagne 56,7 % de 240 parties contre la Normale (IC 95 % : 50–63 %). Un banc d'essai permet de comparer d'autres réglages : `AI_FED=hard AI_ZEON=normal AI_TWEAK=a,b node tests/autoplay.js` (URL `?aiTweak=a,b`) fait jouer une Difficile = Normale + exactement ces réglages (`tempo`, `obj`, `rescue`, `lookahead`, les anciens groupes `primary`, `cards`, `target`, `position`, et `dumb`, une IA au hasard qui sert d'étalon : 1 victoire sur 80). `node tests/balance-report.js` résume alors la comparaison.
 
 ## Deluxe Set 01 et Paint Pack 01
 
@@ -172,7 +182,7 @@ Après une modification du code, relancer `docker compose up -d --build` (les fi
 PORT=8080 node server.js
 ```
 
-N'importe quel serveur statique (`python3 -m http.server 8080`…) suffit pour jouer seul ou à deux sur le même écran ; seul le jeu en ligne a besoin de `server.js`. Ouvrir directement `index.html` en `file://` fonctionne aussi, mais le bouton « DOWNLOAD ASSETS » nécessite un vrai serveur HTTP (il utilise `fetch`).
+N'importe quel serveur statique (`python3 -m http.server 8080`…) suffit pour jouer seul ou à deux sur le même écran ; seul le jeu en ligne a besoin de `server.js`. Ouvrir directement `index.html` en `file://` fonctionne aussi, mais le ZIP des cartes de la galerie nécessite un vrai serveur HTTP (il utilise `fetch`).
 
 ## Traduction française
 
