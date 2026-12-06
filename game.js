@@ -4054,16 +4054,6 @@
     return {damage,destroyed,q,r};
   }
 
-  function damageUnit(source,target,amount,label,sourceType="direct") {
-    const to={q:target.q,r:target.r};
-    const applied=E.applyDamage(target,amount,{sourceType});
-    if(applied.blocked)addLog(`${label} : le Bouclier de ${target.name} bloque ${applied.blocked} Dégâts`);
-    addLog(`${label} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
-    const scoringTeam=source?.team&&source.team!==target.team?source.team:(target.team==="fed"?"zeon":"fed");
-    const defeated=E.defeatUnit(state,target,scoringTeam);
-    if(applied.taken>0)playDamageFeedback({to,targetUnitId:target.id,destroyed:defeated});
-    return {...applied,defeated,to};
-  }
 
 
   // Unités ayant subi des Dégâts de l'attaque en cours (Sayla's Encouragement, Crowd Control…).
@@ -5950,7 +5940,6 @@
     return null;
   }
 
-  function aiAbilityScore(unit) { return aiAbilityChoice(unit)?.score??-Infinity; }
 
   function aiUseAbility(unit,onComplete,chainDepth=0) {
     const choice=aiAbilityChoice(unit);

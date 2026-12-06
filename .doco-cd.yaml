@@ -14,6 +14,6 @@ compose_files:
 
 git_depth: 1
 
-# L'image est construite sur le serveur (`build: .`) : nginx + fichiers statiques, quelques secondes.
+# L'image est construite sur le serveur (`build: .`) : Node (server.js) + fichiers statiques, quelques secondes.
 build:
   force_image_pull: true

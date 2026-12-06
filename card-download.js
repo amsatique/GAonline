@@ -1,4 +1,4 @@
-/* Generate a standards-compliant, uncompressed ZIP of the currently registered Thai cards. */
+/* ZIP non compressé (format standard) de toutes les cartes du jeu : bouton « Télécharger toutes les cartes (ZIP) » de la galerie. */
 (function(root){
   "use strict";
   const encoder=new TextEncoder();
@@ -21,7 +21,7 @@
     return new Blob([...chunks,...central,end],{type:'application/zip'});
   }
   async function download(button,notice){
-    if(button.disabled)return;button.disabled=true;
+    if(button.disabled)return;button.disabled=true;const label=button.textContent;
     const paths=cardPaths(root.GA_DATA),entries=[];
     function status(text,error=false){button.textContent=text; if(notice){notice.textContent=error?text:'';notice.classList.toggle('show',error);notice.classList.toggle('warning',error);}}
     try{
@@ -33,10 +33,9 @@
         const valid=path.endsWith('.webp')?String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP':path.endsWith('.jpg')?bytes[0]===255&&bytes[1]===216:path.endsWith('.png')?bytes[0]===137&&bytes[1]===80:true;if(!valid)throw new Error(`Invalid card data: ${path}`);
         entries.push({name:archiveName(path),bytes});
       }
-      status('CRÉATION DU ZIP');const blob=buildZip(entries),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Gundam-Assemble-Cartes-Thai.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-      status('TÉLÉCHARGER LES CARTES');
+      status('CRÉATION DU ZIP');const blob=buildZip(entries),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Gundam-Assemble-Cartes.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(error){console.error(error);status(location.protocol==='file:'?'TÉLÉCHARGEMENT IMPOSSIBLE EN LOCAL (JEU HÉBERGÉ REQUIS)':'ÉCHEC DU TÉLÉCHARGEMENT — RÉESSAYEZ',true);}
-    finally{button.disabled=false;button.textContent='TÉLÉCHARGER LES CARTES';}
+    finally{button.disabled=false;button.textContent=label;}
   }
   const api={cardPaths,archiveName,buildZip,crc32,download};root.GACardDownload=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

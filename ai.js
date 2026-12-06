@@ -278,10 +278,6 @@
     return { dice, accuracy, critFloor, expectedIncoming, expectedTaken, usefulDamage, killChance, criticalChance, fractureChance, activeShields:effectiveActiveShields };
   }
 
-  function expectedAttackDamage(state, unit, target, weapon, engine) {
-    return attackOutcomeStats(state, unit, target, weapon, engine).expectedIncoming;
-  }
-
   function attackScore(state, unit, target, weapon, engine, isGarrison = false) {
     const stats = attackOutcomeStats(state, unit, target, weapon, engine);
     const vp = isGarrison ? 2 : (target.vp || 0);

@@ -19,7 +19,7 @@ Le jeu est entièrement statique (HTML + JavaScript vanilla, aucune dépendance,
 | `sw.js`, `manifest.webmanifest` | Application installable (PWA) et cache hors ligne |
 | `card-download.js` | Bouton « DOWNLOAD ASSETS » : génère un ZIP des cartes côté navigateur |
 | `styles.css` | Styles |
-| `assets/` | Images (cartes, tokens, icônes, scénarios), sons, notes de version (`assets/README.txt`) |
+| `assets/` | Images (cartes, tokens, icônes, scénarios), sons |
 | `tests/` | Tests de non-régression, parties automatiques, rapport d'équilibrage (Node.js) |
 | `.github/workflows/ci.yml` | CI : syntaxe, tests et quelques parties IA contre IA à chaque push |
 

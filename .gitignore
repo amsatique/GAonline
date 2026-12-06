@@ -1,1 +1,5 @@
 docs/
+# Bilans des parties automatiques (RESULTS=…) et fichiers locaux
+*.jsonl
+node_modules/
+.env
