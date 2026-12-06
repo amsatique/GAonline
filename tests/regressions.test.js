@@ -667,41 +667,50 @@ found('AI conserves Limiter Release against a nearly certain ordinary kill',()=>
 // HARD strategic layer: board-visible projected scoring, no changes to NORMAL.
 found('HARD projects both sides phase VP, including Leviathan weighted flags and no loose supply VP',()=>{
  const c=azureHarness({fed:'rival',zeon:'white-devil'}),u=c.unit('gundam-vidar',0,1),d=c.unit('hero-gundam',0,3);
- E.pickupObjective(c.state,u);E.pickupObjective(c.state,d);c.state.vp={fed:20,zeon:10};c.state.phase=2;c.state.round=9;c.state.aiMode='hard';
+ E.pickupObjective(c.state,u);E.pickupObjective(c.state,d);c.state.vp={fed:20,zeon:10};c.state.phase=2;c.state.round=9;c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];
  let p=AI.strategicContext(c.state,'fed',E);assert.equal(p.projected.fed,25);assert.equal(p.projected.zeon,15);assert.equal(p.posture,'defend');assert.equal(p.remaining,1);assert(p.urgency>.8);
  E.dropObjective(c.state,u);p=AI.strategicContext(c.state,'fed',E);assert.equal(p.projected.fed,20);assert.equal(p.posture,'defend');
  c.state.scenarioId='sleeping-leviathan';c.state.objectives[0].owner='zeon';c.state.objectives[0].vp=8;c.state.objectives[1].vp=5;c.state.vp={fed:12,zeon:12};p=AI.strategicContext(c.state,'fed',E);assert.equal(p.projected.zeon,25);assert.equal(p.posture,'attack');
 });
 found('HARD all crates carried and no garrisons: trailing Vidar closes on enemy carriers; leading distant noncarrier need not chase',()=>{
  const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',10,8),b=c.unit('wing-zero-ew',12,9);
- c.state.objectives=[{id:'o1',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5},{id:'o2',q:b.q,r:b.r,owner:b.team,carrierId:b.id,vp:5}];c.state.aiMode='hard';c.state.phase=2;c.state.round=8;c.state.vp={fed:0,zeon:10};
+ c.state.objectives=[{id:'o1',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5},{id:'o2',q:b.q,r:b.r,owner:b.team,carrierId:b.id,vp:5}];c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=8;c.state.vp={fed:0,zeon:10};
  const reachable=E.reachable(c.state,a,3);let best=AI.chooseMove(c.state,a,reachable.keys(),D,E,true);assert(E.distance(best,d)<E.distance(a,d));
  c.state.vp={fed:30,zeon:0};best=AI.chooseMove(c.state,a,reachable.keys(),D,E,true);assert.equal(best.q,a.q);assert.equal(best.r,a.r);
 });
 found('HARD leading supply carrier chooses retreat over moving closer to enemy; no dash dropping the flag',()=>{
  const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',4,4),d=c.unit('hero-gundam',4,7);
- c.state.objectives=[{id:'o1',q:a.q,r:a.r,owner:a.team,carrierId:a.id,vp:5}];c.state.aiMode='hard';c.state.phase=2;c.state.round=9;c.state.vp={fed:15,zeon:0};
+ c.state.objectives=[{id:'o1',q:a.q,r:a.r,owner:a.team,carrierId:a.id,vp:5}];c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=9;c.state.vp={fed:15,zeon:0};
  const best=AI.chooseMove(c.state,a,E.reachable(c.state,a,3).keys(),D,E,true);assert(E.distance(best,d)>E.distance(a,d));
  assert.notEqual(AI.strategicPrimary(c.state,a,null,{q:1,r:1,score:1000},0,D,E),'dash');
 });
 found('HARD focus target is shared and favors weakened enemy, prioritizes enemy carrier when trailing',()=>{
  const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',4,4),ally=c.unit('gundam-epyon',3,4),d=c.unit('hero-gundam',4,5,1),b=c.unit('wing-zero-ew',5,5);
- c.state.aiMode='hard';c.state.phase=2;c.state.round=9;c.state.objectives=[];c.state.vp={fed:0,zeon:10};assert.equal(AI.strategicContext(c.state,a.team,E).focus.id,d.id);assert.equal(AI.chooseAttack(c.state,a,D,E).target.id,d.id);
+ c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=9;c.state.objectives=[];c.state.vp={fed:0,zeon:10};assert.equal(AI.strategicContext(c.state,a.team,E).focus.id,d.id);assert.equal(AI.chooseAttack(c.state,a,D,E).target.id,d.id);
  d.hp=d.maxHp;c.state.objectives=[{id:'o1',q:b.q,r:b.r,owner:b.team,carrierId:b.id,vp:5}];assert.equal(AI.strategicContext(c.state,ally.team,E).focus.id,b.id);
 });
 found('HARD late phase preserves safe carrier tactics and weighs a legal Claiming Vengeance steal',()=>{
- const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.aiMode='hard';c.state.phase=2;c.state.round=10;c.state.vp={fed:0,zeon:10};c.state.objectives=[{id:'o1',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.hands.fed=['claiming-vengeance'];const choice=AI.tacticAttacksFrom(c.state,a,D,E)[0];assert(choice.score>AI.chooseAttack(c.state,a,D,E).score);assert.notEqual(AI.strategicPrimary(c.state,a,choice,{q:1,r:0,score:1000},0,D,E),'dash');
+ const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=10;c.state.vp={fed:0,zeon:10};c.state.objectives=[{id:'o1',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.hands.fed=['claiming-vengeance'];const choice=AI.tacticAttacksFrom(c.state,a,D,E)[0];assert(choice.score>AI.chooseAttack(c.state,a,D,E).score);assert.notEqual(AI.strategicPrimary(c.state,a,choice,{q:1,r:0,score:1000},0,D,E),'dash');
  c.state.objectives=[{id:'o1',q:a.q,r:a.r,owner:a.team,carrierId:a.id,vp:5}];c.state.vp={fed:20,zeon:0};d.q=10;d.r=8;c.state.hands.fed=['thrust-boosters','armor-upgrade'];c.state.activation.advanced=true;assert.equal(AI.chooseCommandTactic(c.state,a,D,E),null);
 });
+found('HARD default = NORMAL + tempo: same choices except a heavier Timeline cost on attacks; legacy groups only on request',()=>{
+ const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.objectives=[];
+ const normal=AI.attacksFrom(c.state,a,D,E);c.state.aiMode='hard';const hard=AI.attacksFrom(c.state,a,D,E);
+ assert(normal.length&&normal.length===hard.length);
+ for(const h of hard){const n=normal.find(x=>x.weapon.id===h.weapon.id&&x.target.id===h.target.id);assert(n);assert(Math.abs((n.score-h.score)-h.weapon.timeline*4)<1e-6,h.weapon.id);}
+ assert(AI.hardOn(c.state,'tempo'));for(const f of ['primary','cards','target','position','lookahead','dumb'])assert(!AI.hardOn(c.state,f),f);
+ c.state.aiTweaks=['target'];assert(AI.hardOn(c.state,'target')&&!AI.hardOn(c.state,'tempo'));
+ c.state.aiMode='normal';assert(!AI.hardOn(c.state,'tempo'));
+});
 found('HARD primary can reposition instead of low-value attack but respects a high-value finish; NORMAL opts out',()=>{
- const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.aiMode='hard';c.state.objectives=[];const dash={q:1,r:0,score:100};
+ const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.objectives=[];const dash={q:1,r:0,score:100};
  assert.equal(AI.strategicPrimary(c.state,a,{score:10,killChance:0,target:d},dash,0,D,E),'dash');assert.equal(AI.strategicPrimary(c.state,a,{score:10,killChance:.9,target:d},dash,0,D,E),null);c.state.aiMode='normal';assert.equal(AI.strategicPrimary(c.state,a,{score:10,killChance:0,target:d},dash,0,D,E),null);
 });
 found('HARD actual primary chooses Energize instead of dropping a safe carried crate',()=>{
- const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,1),d=c.unit('hero-gundam',10,8);E.pickupObjective(c.state,a);c.state.objectives=[c.state.objectives[0],{id:'o2',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.aiMode='hard';c.state.phase=2;c.state.round=9;c.state.vp={fed:30,zeon:0};c.state.activeUnitId=a.id;c.A=AI;c.dashBonus=()=>0;c.AI_PACE={between:0};c.scheduleAiCallback=cb=>cb();let acted=null;c.handleAction=x=>acted=x;c.aiFinishTurn=()=>{};c.startMove=()=>{throw Error('carrier must not Dash');};c.load('aiTakePrimary');c.aiTakePrimary(a);assert.equal(acted,'energize');assert(E.carriedObjective(c.state,a));
+ const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',0,1),d=c.unit('hero-gundam',10,8);E.pickupObjective(c.state,a);c.state.objectives=[c.state.objectives[0],{id:'o2',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=9;c.state.vp={fed:30,zeon:0};c.state.activeUnitId=a.id;c.A=AI;c.dashBonus=()=>0;c.AI_PACE={between:0};c.scheduleAiCallback=cb=>cb();let acted=null;c.handleAction=x=>acted=x;c.aiFinishTurn=()=>{};c.startMove=()=>{throw Error('carrier must not Dash');};c.load('aiTakePrimary');c.aiTakePrimary(a);assert.equal(acted,'energize');assert(E.carriedObjective(c.state,a));
 });
 found('HARD coordination assigns a nearby unladen ally to threatened carrier; choice uses no private hand',()=>{
- const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',4,4),escort=c.unit('gundam-epyon',3,2),d=c.unit('hero-gundam',4,8);c.state.objectives=[{id:'o1',q:a.q,r:a.r,owner:a.team,carrierId:a.id,vp:5},{id:'o2',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.aiMode='hard';c.state.phase=2;c.state.round=8;c.state.vp={fed:20,zeon:0};
+ const c=azureHarness({fed:'rival',zeon:'white-devil'}),a=c.unit('gundam-vidar',4,4),escort=c.unit('gundam-epyon',3,2),d=c.unit('hero-gundam',4,8);c.state.objectives=[{id:'o1',q:a.q,r:a.r,owner:a.team,carrierId:a.id,vp:5},{id:'o2',q:d.q,r:d.r,owner:d.team,carrierId:d.id,vp:5}];c.state.aiMode='hard';c.state.aiTweaks=['primary','cards','target','position'];c.state.phase=2;c.state.round=8;c.state.vp={fed:20,zeon:0};
  const opts=E.reachable(c.state,escort,3);const best=AI.chooseMove(c.state,escort,opts.keys(),D,E,true);assert(E.distance(best,a)<=E.distance(escort,a));
  const before=JSON.stringify(best);Object.defineProperty(c.state.hands,'zeon',{get(){throw Error('AI read opponent hand');}});assert.equal(JSON.stringify(AI.chooseMove(c.state,escort,opts.keys(),D,E,true)),before);
 });

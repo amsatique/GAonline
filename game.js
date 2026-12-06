@@ -765,7 +765,7 @@
   function autoplayMode() { return typeof location !== "undefined" && /[?&]autoplay\b/.test(location.search || ""); }
   // Parties automatiques : niveau d'IA propre à chaque camp (?aiFed=hard&aiZeon=normal), pour comparer Difficile et Normale.
   function autoplayTeamMode(team){if(!autoplayMode())return null;const m=(location.search.match(new RegExp(`[?&]ai${team==="fed"?"Fed":"Zeon"}=(hard|normal)`))||[])[1];return m||null;}
-  function applyTeamAiMode(team){const m=autoplayTeamMode(team);if(m&&state){state.aiMode=m;const off=(location.search.match(/[?&]hardOff=([a-z,]+)/)||[])[1];state.hardOff=m==="hard"&&off?off.split(","):[];}}
+  function applyTeamAiMode(team){const m=autoplayTeamMode(team);if(m&&state){state.aiMode=m;const off=(location.search.match(/[?&]hardOff=([a-z,]+)/)||[])[1];state.hardOff=m==="hard"&&off?off.split(","):[];const k=Number((location.search.match(/[?&]hardK=([0-9.]+)/)||[])[1]);if(Number.isFinite(k)&&k>0)state.hardK=k;const tw=(location.search.match(/[?&]aiTweak=([a-z,]+)/)||[])[1];state.aiTweaks=m==="hard"&&tw?tw.split(","):[];}}
   function isAiTeam(team) { return matchMode === "ai" && (team === aiTeam || autoplayMode()); }
   function isAiTurn() { return !!state?.activeUnitId && isAiTeam(activeUnit()?.team); }
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
@@ -5947,7 +5947,7 @@
     const dashAllowance=D.rules.dash.distance+dashBonus(unit);
     const dashReachable=E.reachable(state,unit,dashAllowance);
     const carrying=!!E.carriedObjective(state,unit);
-    const hardPrimary=state.aiMode==="hard"&&!(state.hardOff||[]).includes("primary");
+    const hardPrimary=A.hardOn(state,"primary");
     const hardObjective=carrying||(state.aiMode==="hard"&&!hardPrimary&&!E.supplyScenario(state))?null:A.chooseObjectiveMove?.(state,unit,dashReachable.keys(),D,E)||null;
     const strategy=state.aiMode==="hard"?A.strategicContext(state,unit.team,E):null;
     const lateObjective=state.aiMode==="hard"&&(state.round||1)>=8;
@@ -5963,7 +5963,7 @@
       }
     }
     const rescue=state.garrisons.filter(garrison=>garrison.team===unit.team&&E.distance(unit,garrison)<=1).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b))[0];
-    if(rescue&&(!attack||attack.score<68)){
+    if(rescue&&(!attack||attack.score<(A.hardOn(state,"rescue")?95:68))){
       addLog(`IA · ${unit.name} choisit le Secours pour marquer des points`);renderAll();
       rescueGarrison(unit,1,true);
       if(mode)scheduleAiResolveMode();

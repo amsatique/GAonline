@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 
 const GAMES = Number(process.env.GAMES || 10);
-const URL = (process.env.URL || 'http://host.docker.internal:8080/') + '?autoplay=1' + (process.env.AI_FED ? `&aiFed=${process.env.AI_FED}` : '') + (process.env.AI_ZEON ? `&aiZeon=${process.env.AI_ZEON}` : '') + (process.env.HARD_OFF ? `&hardOff=${process.env.HARD_OFF}` : '');
+const URL = (process.env.URL || 'http://host.docker.internal:8080/') + '?autoplay=1' + (process.env.AI_FED ? `&aiFed=${process.env.AI_FED}` : '') + (process.env.AI_ZEON ? `&aiZeon=${process.env.AI_ZEON}` : '') + (process.env.HARD_OFF ? `&hardOff=${process.env.HARD_OFF}` : '') + (process.env.HARD_K ? `&hardK=${process.env.HARD_K}` : '') + (process.env.AI_TWEAK ? `&aiTweak=${process.env.AI_TWEAK}` : '');
 const SCENARIOS = ['sleeping-leviathan', 'azure-fang', 'operation-lockdown', 'operation-gravedigger', 'random'];
 const STEP_MS = 400;          // temps virtuel avancé à chaque pas
 const STALL_MS = 240000;      // temps virtuel sans aucun changement avant de déclarer un blocage
@@ -91,7 +91,7 @@ async function playOne(browser, index) {
     catch (e) { result = { index: i, outcome: 'error', errors: ['harness: ' + e.message.split('\n')[0]], a: [], b: [], scenario: '?', trace: [], snapshot: null, minutes: 0 }; }
     summary[result.outcome]++;
     const head = `#${i} ${result.outcome.toUpperCase()} · ${result.scenario} · ${result.a.join(',')} vs ${result.b.join(',')} · ${result.minutes} min virtuelles`;
-    if (process.env.RESULTS) fs.appendFileSync(process.env.RESULTS, JSON.stringify({ index: i, aiFed: process.env.AI_FED || 'normal', aiZeon: process.env.AI_ZEON || 'normal', hardOff: process.env.HARD_OFF || '', outcome: result.outcome, scenario: result.scenario, a: result.a, b: result.b, errors: result.errors, minutes: result.minutes, summary: result.summary || null }) + '\n');
+    if (process.env.RESULTS) fs.appendFileSync(process.env.RESULTS, JSON.stringify({ index: i, aiFed: process.env.AI_FED || 'normal', aiZeon: process.env.AI_ZEON || 'normal', hardOff: process.env.HARD_OFF || '', hardK: process.env.HARD_K || '', aiTweak: process.env.AI_TWEAK || '', outcome: result.outcome, scenario: result.scenario, a: result.a, b: result.b, errors: result.errors, minutes: result.minutes, summary: result.summary || null }) + '\n');
     if (result.outcome === 'finished') console.log(`${head} · ${result.snapshot.vp.fed}-${result.snapshot.vp.zeon}`);
     else {
       console.log(head);

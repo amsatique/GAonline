@@ -5,7 +5,13 @@
   const sumUpgrades = unit => Object.values(unit.upgrades || {}).reduce((sum, value) => sum + value, 0);
   const hardMode = state => state?.aiMode === "hard";
   // Comportements propres au niveau Difficile, regroupés pour pouvoir les mesurer un par un (state.hardOff, parties automatiques).
-  const hardOn = (state, feature) => hardMode(state) && !(state.hardOff || []).includes(feature);
+  // Banc d'essai (parties automatiques, ?aiTweak=a,b) : si une liste est donnée, la Difficile = la Normale + exactement ces réglages.
+  // La Difficile par défaut = la Normale + « tempo » (attaques jugées plus sévèrement sur leur coût en Chronologie).
+  // Mesuré le 2026-12-06 : 56,7 % de victoires contre la Normale sur 240 parties (IC 95 % 50–63 %), alors que les
+  // quatre anciens groupes (primary, cards, target, position) faisaient 44 %. Ils restent disponibles pour les
+  // essais, comme « lookahead », « obj », « rescue » et « dumb » (étalonnage : 1 victoire sur 80).
+  const HARD_DEFAULT = ["tempo"];
+  const hardOn = (state, feature) => hardMode(state) && (state.aiTweaks?.length ? state.aiTweaks.includes(feature) : HARD_DEFAULT.includes(feature) && !(state.hardOff || []).includes(feature));
 
   // HARD only: use public board information, never the opponent's hand or future dice.
   function strategicContext(state, team, engine) {
@@ -279,7 +285,7 @@
     // Only reward damage that can actually matter.  Six damage into a 1 HP Garrison
     // is not six times as valuable as one damage, which prevents expensive weapons
     // from winning the heuristic purely through overkill.
-    let score = stats.usefulDamage * 10 + stats.killChance * vp * 24 - weapon.timeline * 6;
+    let score = stats.usefulDamage * 10 + stats.killChance * vp * 24 - weapon.timeline * (hardOn(state,"tempo")?10:6);
     if (isGarrison) score += 24;
     if(engine.carriedObjective(state,target))score+=stats.killChance*100+(["push2","push1Slow"].includes(weapon.critical)?stats.criticalChance*65:0)+(weapon.preAttack==="pull1"?40:0);
     if (stats.killChance >= 0.5) score += 8;
@@ -424,6 +430,8 @@
   }
 
   function chooseAttack(state, unit, data, engine) {
+    // « dumb » : étalonnage du banc d'essai (une IA qui joue au hasard doit perdre nettement).
+    if(hardOn(state,"dumb")){const all=attacksFrom(state,unit,data,engine);return all[Math.floor(Math.random()*all.length)]||null;}
     return attacksFrom(state, unit, data, engine)[0] || null;
   }
 
@@ -490,6 +498,58 @@
     return { value, hasItem: energyHere || upgradeHere };
   }
 
+  // HARD « lookahead » : riposte la plus probable de l'adversaire si l'Unité termine en (probe).
+  // Pour chaque ennemi qui jouera encore dans la Phase : peut-il, après une Avance, tirer sur cette case ?
+  // Si oui, on compte la valeur de sa meilleure attaque (dégâts utiles, chance de destruction × PV).
+  // Les portées de déplacement ennemies sont mises en cache tant que le plateau ne change pas.
+  let riposteCache={sig:"",reach:new Map(),value:new Map()};
+  function boardSignature(state){return `${state.currentTick}|${state.units.map(u=>`${u.id}:${u.zone}:${u.q},${u.r}:${u.hp}`).join(";")}`;}
+  function riposteValue(state, unit, probe, simulatedState, data, engine, ourAttack) {
+    const sig=boardSignature(state);
+    if(riposteCache.sig!==sig)riposteCache={sig,reach:new Map(),value:new Map()};
+    const memo=`${unit.id}|${probe.q},${probe.r}`;
+    let perEnemy=riposteCache.value.get(memo);
+    if(!perEnemy){
+      perEnemy=[];
+      const phaseEnd=(state.phase||1)*10;
+      for(const enemy of state.units){
+        if(enemy.team===unit.team||enemy.zone!=="board"||!enemy.weapons?.length)continue;
+        if(Number.isFinite(enemy.nextAt)&&enemy.nextAt>phaseEnd)continue;
+        let hexes=riposteCache.reach.get(enemy.id);
+        if(!hexes){
+          const allowance=(data?.rules?.advance?.distance||3)+(enemy.upgrades?.speed||0)+(enemy.movementBonus||0);
+          const reach=engine.reachable(state,enemy,allowance);
+          hexes=[{q:enemy.q,r:enemy.r,cost:0},...[...reach.entries()].map(([k,cost])=>{const [q,r]=engine.fromKey(k);return {q,r,cost:Number(cost)||1};}).filter(h=>!(h.q===enemy.q&&h.r===enemy.r)&&!state.units.some(u=>u.zone==="board"&&u.id!==unit.id&&u.q===h.q&&u.r===h.r))];
+          hexes.sort((a,b)=>a.cost-b.cost);
+          riposteCache.reach.set(enemy.id,hexes);
+        }
+        let best=0;
+        for(const weapon of enemy.weapons){
+          const range=weaponReach(weapon);
+          for(const h of hexes){
+            if(h.q===probe.q&&h.r===probe.r)continue;
+            if(engine.distance(h,probe)>range)continue;
+            const moved={...enemy,q:h.q,r:h.r};
+            const board={...simulatedState,units:simulatedState.units.map(u=>u.id===enemy.id?moved:u)};
+            const clear=weapon.ignoreLos||(weapon.aoe?engine.hasTwinBusterLine(board,moved,probe):engine.hasLineOfSight(board,moved,probe));
+            if(!clear)continue;
+            const stats=attackOutcomeStats(board,moved,probe,weapon,engine);
+            let value=stats.usefulDamage*10+stats.killChance*(probe.vp||0)*24;
+            if(engine.carriedObjective(state,unit))value+=stats.killChance*100;
+            best=Math.max(best,value*(h.cost?0.85:1));
+            break; // cases triées par coût : la plus proche suffit pour cette arme
+          }
+        }
+        if(best>0)perEnemy.push({id:enemy.id,value:best});
+      }
+      riposteCache.value.set(memo,perEnemy);
+    }
+    // Notre attaque depuis cette case peut supprimer la riposte de sa cible.
+    const values=perEnemy.map(e=>ourAttack&&ourAttack.target?.id===e.id?e.value*(1-(ourAttack.killChance||0)):e.value).sort((a,b)=>b-a);
+    // L'ennemi a d'autres cibles : on compte pleinement la pire riposte, puis de moins en moins les suivantes.
+    return values.reduce((sum,v,i)=>sum+v*[1,.55,.35,.25,.2][Math.min(i,4)],0);
+  }
+
   function positionScore(state, unit, q, r, data, engine) {
     const probe = { ...unit, q, r, zone: "board" };
     // Evaluate the hypothetical board, not a board that still contains this Unit at
@@ -514,8 +574,9 @@
       }
     }else for (const objective of state.objectives) {
       const distance = engine.distance(probe, objective),weight=engine.objectiveVp(objective)/5;
-      if (distance <= 1) score += (objective.owner === unit.team ? 25 : 72)*weight;
-      score -= distance * (objective.owner === unit.team ? 0.4 : 1.8)*weight;
+      const objFactor=hardOn(state,"obj")?1.6:1;
+      if (distance <= 1) score += (objective.owner === unit.team ? 25 : 72)*weight*objFactor;
+      score -= distance * (objective.owner === unit.team ? 0.4 : 1.8)*weight*objFactor;
     }
     if (hardOn(state,"position")) {
       // HARD mode treats a real capture/neutralize at end of Activation as a
@@ -525,7 +586,7 @@
     }
     for (const garrison of state.garrisons) {
       const distance = engine.distance(probe, garrison);
-      if (garrison.team === unit.team && distance <= 1) score += 44;
+      if (garrison.team === unit.team && distance <= 1) score += hardOn(state,"rescue")?64:44;
       if (garrison.team !== unit.team && distance <= 2) score += 12;
     }
     const pickup=pickupValue(state,unit,q,r);
@@ -551,7 +612,8 @@
         return engine.distance(enemy, probe) <= range && (weapon.aoe ? engine.hasTwinBusterLine(simulatedState,enemy,probe) : (weapon.ignoreLos || engine.hasLineOfSight(simulatedState, enemy, probe)));
       })
     );
-    score -= threats.length * (unit.hp <= unit.maxHp * 0.4 ? 9 : 3);
+    if(hardOn(state,"lookahead"))score-=riposteValue(state,unit,probe,simulatedState,data,engine,attack)*(Number.isFinite(state.hardK)?state.hardK:0.5);
+    else score -= threats.length * (unit.hp <= unit.maxHp * 0.4 ? 9 : 3);
     if(strategy)score+=hardPositionAdjustment(simulatedState,unit,probe,engine,strategy);
     // Gravedigger : un point d'interaction donne 2 Fusion Charges à l'Unité qui s'y arrête ;
     // s'arrêter à côté d'une charge ou d'une mine ennemie la fait exploser.
@@ -566,6 +628,7 @@
       return { q, r, score: positionScore(state, unit, q, r, data, engine) };
     });
     if (allowStay) candidates.push({ q: unit.q, r: unit.r, score: positionScore(state, unit, unit.q, unit.r, data, engine) + 1 });
+    if(hardOn(state,"dumb")&&candidates.length)return candidates[Math.floor(Math.random()*candidates.length)];
     const ranked=candidates.sort((a, b) => b.score - a.score || a.q - b.q || a.r - b.r);
     const best=ranked[0]||null;
     if(!best)return null;
@@ -858,7 +921,7 @@
     return false;
   }
 
-  const api = { strategicContext, strategicPrimary, attackBoostValue, damageCardValue, attacksFrom, tacticAttacksFrom, chooseAttack, positionScore, chooseMove, chooseObjectiveMove, objectiveOpportunityAt, commandTacticScore, chooseCommandTactic, chooseModeTarget, choosePushDirection, choosePullDirection, chooseUpgrade, shouldUseResponse };
+  const api = { hardOn, strategicContext, strategicPrimary, attackBoostValue, damageCardValue, attacksFrom, tacticAttacksFrom, chooseAttack, positionScore, chooseMove, chooseObjectiveMove, objectiveOpportunityAt, commandTacticScore, chooseCommandTactic, chooseModeTarget, choosePushDirection, choosePullDirection, chooseUpgrade, shouldUseResponse };
   root.GA_AI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
