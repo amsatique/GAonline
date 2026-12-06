@@ -1256,6 +1256,7 @@
     const svg=$("#board");
     if(!svg||from?.q==null||to?.q==null){onComplete();return;}
     clearAttackTargetingFx();
+    combatCameraFocus(from,to);
     const a=boardPoint(from.q,from.r),b=boardPoint(to.q,to.r);
     const ns="http://www.w3.org/2000/svg";
     const group=document.createElementNS(ns,"g");
@@ -1699,7 +1700,7 @@
 
   let tutorialLauncher=null,tutorial=null;
   function resetGame() {
-    gameEpoch+=1;boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;
+    gameEpoch+=1;if(combatCamera){clearInterval(combatCamera.timer);combatCamera=null;}boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;
     if(aiThinkingTimer){clearTimeout(aiThinkingTimer);aiThinkingTimer=null;}
     aiBusy=false;
     aiPerforming=false;
@@ -2204,7 +2205,35 @@
     const scale=Math.max(w/boardZoom.k/rect.width,h/boardZoom.k/rect.height);
     boardZoom.cx-=dxPx*scale;boardZoom.cy-=dyPx*scale;setBoardViewBox();
   }
-  function resetBoardZoom(){boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;setBoardViewBox();}
+  // Transition douce de la zone visible (caméra), par interpolation du zoom et du centre.
+  let zoomAnimation=0;
+  function animateBoardZoom(target,duration=450){
+    const [x,y,w,h]=boardBaseBox();
+    const from={k:boardZoom.k,cx:boardZoom.cx??x+w/2,cy:boardZoom.cy??y+h/2},to={k:target.k,cx:target.cx??x+w/2,cy:target.cy??y+h/2};
+    cancelAnimationFrame(zoomAnimation);const start=performance.now();
+    const step=now=>{const t=Math.min(1,(now-start)/duration),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      boardZoom.k=from.k+(to.k-from.k)*e;boardZoom.cx=from.cx+(to.cx-from.cx)*e;boardZoom.cy=from.cy+(to.cy-from.cy)*e;setBoardViewBox();
+      if(t<1)zoomAnimation=requestAnimationFrame(step);};
+    zoomAnimation=requestAnimationFrame(step);
+  }
+  // Vue en relief : pendant une attaque, la caméra se rapproche de l'attaquant et de sa cible, puis revient
+  // à la vue d'avant quand l'attaque est entièrement résolue. Elle ne touche pas à un zoom choisi par le joueur.
+  let combatCamera=null;
+  function combatCameraFocus(from,to){
+    if(!isoView||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+    if(!combatCamera&&boardZoom.k>1.001)return;
+    const [, , w,h]=boardBaseBox(),a=boardPoint(from.q,from.r),b=boardPoint(to.q,to.r);
+    const span=Math.max(Math.abs(a.x-b.x)+190,(Math.abs(a.y-b.y)+190)*w/h);
+    const k=Math.max(1,Math.min(2.4,w/span));if(k<1.15)return;
+    if(!combatCamera)combatCamera={prev:{k:boardZoom.k,cx:boardZoom.cx,cy:boardZoom.cy},timer:0};
+    animateBoardZoom({k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2-18});
+    clearInterval(combatCamera.timer);
+    combatCamera.timer=setInterval(()=>{
+      if(!combatCamera||attackResolutionBusy()||mode?.type==="attack"||$("#game-modal.show"))return;
+      clearInterval(combatCamera.timer);const prev=combatCamera.prev;combatCamera=null;animateBoardZoom(prev,550);
+    },350);
+  }
+  function resetBoardZoom(){if(combatCamera){clearInterval(combatCamera.timer);combatCamera=null;}cancelAnimationFrame(zoomAnimation);boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;setBoardViewBox();}
   function renderZoomButtons(){
     const box=$("#board-zoom");if(!box)return;
     box.querySelector('[data-zoom="out"]')?.toggleAttribute("disabled",boardZoom.k<=1);

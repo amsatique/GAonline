@@ -52,7 +52,7 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 
 ## Zoom et déplacement sur le plateau
 
-Pincer à deux doigts (ou Ctrl + molette / pincement du trackpad) pour zoomer ; les boutons + / − / ⤢ en haut à droite du plateau font de même. Une fois zoomé, on se déplace en glissant (un doigt ou la souris en 2D ; deux doigts, ou Maj + glisser, en relief, où un doigt fait toujours tourner le plateau). Un double-clic sur le fond revient au plateau entier. Sur téléphone, le plateau 2D tient dans la largeur de l'écran.
+Pincer à deux doigts (ou Ctrl + molette / pincement du trackpad) pour zoomer ; les boutons + / − / ⤢ en haut à droite du plateau font de même. Une fois zoomé, on se déplace en glissant (un doigt ou la souris en 2D ; deux doigts, ou Maj + glisser, en relief, où un doigt fait toujours tourner le plateau). Un double-clic sur le fond revient au plateau entier. En vue en relief, la caméra se rapproche de l'attaquant et de sa cible pendant chaque attaque, puis revient à la vue d'avant (sauf si le joueur a lui-même zoomé). En fin de partie, « Image à partager » crée un récapitulatif (vainqueur, score, Unités, MVP) à enregistrer ou partager. Sur téléphone, le plateau 2D tient dans la largeur de l'écran.
 
 ## Vue en relief (isométrique)
 
