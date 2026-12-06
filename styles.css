@@ -106,7 +106,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .title-hotspot:active::before { background: rgba(255,255,255,.18); box-shadow: inset 0 0 24px rgba(255,255,255,.35), 0 0 18px rgba(113,218,255,.65); }
 .title-hotspot:focus-visible { outline: none; }
 .title-notice {
-  position: absolute; z-index: 14; left: 50%; top: 74%; transform: translate(-50%,8px);
+  position: absolute; z-index: 14; left: 50%; transform: translate(-50%,8px);
   width: min(76%, 430px); padding: 7px 10px; border: 1px solid rgba(114,206,255,.65);
   color: #eaf8ff; background: rgba(1,8,17,.9); text-align: center;
   font-size: clamp(.56rem,2.4vw,.75rem); font-weight: 900; letter-spacing: .08em;
@@ -218,7 +218,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .battlefield-head strong, .tactics-title strong { font-size: .9rem; letter-spacing: .06em; }
 
 .board-wrap {
-  position: relative;
+  
   min-height: 650px;
   overflow: hidden;
   background:
@@ -252,11 +252,10 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   stroke: #fff2a6;
   filter: drop-shadow(0 0 4px rgba(255,212,59,.72));
 }
-.objective-flag.fed .objective-cloth { fill: #168ed0; filter: drop-shadow(0 0 4px #36b7ff); }
-.objective-flag.zeon .objective-cloth { fill: #c72740; filter: drop-shadow(0 0 4px #ff405a); }
+.objective-flag.fed .objective-cloth { filter: drop-shadow(0 0 4px #36b7ff); }
+.objective-flag.zeon .objective-cloth { filter: drop-shadow(0 0 4px #ff405a); }
 .feature-token { pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.72)); }
 .token-counter-bg { fill: #07111d; stroke-width: 2; pointer-events: none; }
-.token-counter-bg.fed { stroke: #36b7ff; }.token-counter-bg.zeon { stroke: #ff405a; }
 .token-counter { fill: #fff; font-size: 8px; font-weight: 950; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .unit-node { cursor: pointer; }
 .los-inspection-active .unit-node.los-inspectable { cursor: pointer; }
@@ -267,7 +266,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .feature-token.garrison.los-inspectable.los-blocked-target { filter: drop-shadow(0 0 7px rgba(255,63,87,.95)); }
 .feature-token.garrison.los-inspectable.los-engagement-target { filter: drop-shadow(0 0 8px rgba(255,178,64,.98)); }
 .unit-base { fill: rgba(2,8,14,.92); stroke-width: 2.5; }
-.unit-base.fed { stroke: #36b7ff; }.unit-base.zeon { stroke: #ff405a; }
 .unit-node.active .unit-base { stroke: #fff; stroke-width: 3.5; filter: drop-shadow(0 0 9px white); }
 .engaged-outline { fill: none; stroke: #ffb240; stroke-width: 1.6; pointer-events: none; filter: drop-shadow(0 0 3px rgba(255,178,64,.72)); }
 .engaged-persistent-badge { pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
@@ -572,10 +570,10 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   padding: 0;
   border: 2px solid #fff;
   border-radius: 5px;
-  color: #fff;
+  
   background: #c51632;
   box-shadow: 0 0 0 2px rgba(4,10,16,.9), 0 4px 14px rgba(0,0,0,.72), 0 0 14px rgba(255,37,70,.5);
-  font-size: 1.5rem;
+  
   font-weight: 950;
   line-height: 1;
 }
@@ -649,7 +647,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   .timeline-team-row.fed { border-bottom: 1px solid rgba(42,70,92,.14); }
   .timeline-team-row .timeline-icon + .timeline-icon { margin-left: -8px; }
   .slot-number { height: 19px; font-size: .58rem; }
-  .board-wrap { overflow-x: auto; min-height: 560px; }
   #board { height: 560px; }
   /* La vue en relief tient dans un cercle : pas besoin de défilement horizontal, le plateau prend la largeur de l'écran. */
   #board.iso { min-width: 0; height: min(560px, 118vw); }
@@ -724,9 +721,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .target-lock-mark path { fill: none; stroke-width: 2.2; stroke-linecap: round; }
 .target-lock-mark.show { animation: target-lock-pop .2s ease-out both; }
 /* Lock-on color follows the attacking faction, including Garrison targets. */
-.attack-targeting-fx.team-fed .targeting-guide { stroke: rgba(104,220,255,.42); filter: drop-shadow(0 0 4px rgba(54,202,255,.95)); }
+.attack-targeting-fx.team-fed .targeting-guide { filter: drop-shadow(0 0 4px rgba(54,202,255,.95)); }
 .attack-targeting-fx.team-fed .targeting-reticle { filter: drop-shadow(0 0 5px #3bd9ff) drop-shadow(0 0 10px rgba(46,177,255,.85)); }
-.attack-targeting-fx.team-fed .targeting-ring { stroke: #73e7ff; }
 .attack-targeting-fx.team-fed .targeting-cross,
 .attack-targeting-fx.team-fed .targeting-corners { stroke: #e9fcff; }
 .attack-targeting-fx.team-fed .targeting-reticle.locked .targeting-ring.outer { stroke: #dffaff; }
@@ -735,9 +731,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .attack-targeting-fx.team-fed .targeting-reticle.locked .targeting-corners { stroke: #55dcff; }
 .attack-targeting-fx.team-fed .target-lock-mark circle { stroke: #55dcff; filter: drop-shadow(0 0 6px #28c8ff); }
 .attack-targeting-fx.team-fed .target-lock-mark path { stroke: #effcff; filter: drop-shadow(0 0 5px #28c8ff); }
-.attack-targeting-fx.team-zeon .targeting-guide { stroke: rgba(255,72,88,.46); filter: drop-shadow(0 0 4px rgba(255,42,66,.95)); }
+.attack-targeting-fx.team-zeon .targeting-guide { filter: drop-shadow(0 0 4px rgba(255,42,66,.95)); }
 .attack-targeting-fx.team-zeon .targeting-reticle { filter: drop-shadow(0 0 5px #ff4359) drop-shadow(0 0 10px rgba(255,36,65,.85)); }
-.attack-targeting-fx.team-zeon .targeting-ring { stroke: #ff5366; }
 .attack-targeting-fx.team-zeon .targeting-cross,
 .attack-targeting-fx.team-zeon .targeting-corners { stroke: #fff0f2; }
 .attack-targeting-fx.team-zeon .targeting-reticle.locked .targeting-ring.outer { stroke: #ffd9de; }
@@ -862,8 +857,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   transform-box: fill-box;
   transform-origin: center;
 }
-.objective-capture-fx.fed { --capture: #41c8ff; --capture-soft: #b9efff; --capture-bg: #0b6088; }
-.objective-capture-fx.zeon { --capture: #ff4967; --capture-soft: #ffd1d9; --capture-bg: #8d1730; }
+.objective-capture-fx.fed { --capture-soft: #b9efff; --capture-bg: #0b6088; }
+.objective-capture-fx.zeon { --capture-soft: #ffd1d9; --capture-bg: #8d1730; }
 .capture-flash {
   fill: var(--capture-soft);
   filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 28px var(--capture));
@@ -1005,8 +1000,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 
 /* Phase scoring / end-game transition */
 .objective-score-fx { pointer-events: none; }
-.objective-score-fx.fed { --score: #41c8ff; --score-soft: #d6f6ff; --score-bg: #0a638d; }
-.objective-score-fx.zeon { --score: #ff4967; --score-soft: #ffe0e5; --score-bg: #951a34; }
+.objective-score-fx.fed { --score-soft: #d6f6ff; --score-bg: #0a638d; }
+.objective-score-fx.zeon { --score-soft: #ffe0e5; --score-bg: #951a34; }
 .objective-score-fx .score-flash,
 .objective-score-fx .score-ring,
 .objective-score-fx .score-beam {
@@ -1194,62 +1189,47 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 
 /* One-player faction select and AI state */
 .faction-select {
-  position: absolute;
-  inset: 0;
-  z-index: 24;
-  display: grid;
-  place-items: center;
-  padding: 22px;
-  background: rgba(0, 5, 13, .9);
-  backdrop-filter: blur(9px);
+  
+  
+  
+  
+  
+  
+  
+  
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: opacity .2s ease, visibility .2s ease;
 }
 .faction-select.show { opacity: 1; visibility: visible; pointer-events: auto; }
-.faction-select-panel {
-  width: min(440px, 94%);
-  padding: 25px 20px 20px;
-  border: 1px solid rgba(105, 211, 255, .68);
-  background: linear-gradient(145deg, rgba(12, 42, 66, .98), rgba(2, 10, 20, .99) 72%);
-  box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 0 34px rgba(70,190,255,.08);
-  text-align: center;
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
-}
 .faction-select-panel:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 .faction-select:not(.show) :is(button, [tabindex]) { visibility: hidden; }
-.faction-select-panel h2 { margin: 7px 0 4px; font-size: clamp(1.55rem, 5vw, 2.25rem); }
-.faction-select-panel > p { margin: 0 0 17px; color: #a9bfd1; line-height: 1.45; }
 .faction-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
 .faction-option {
-  min-width: 0;
-  padding: 11px 8px 13px;
-  border: 2px solid rgba(255,255,255,.16);
+  
+  
+  
   color: #fff;
-  background: #071521;
+  
   cursor: pointer;
   transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.faction-option:hover, .faction-option:focus-visible { transform: translateY(-3px); }
 .faction-option.fed:hover, .faction-option.fed:focus-visible { border-color: var(--fed); box-shadow: 0 0 22px rgba(54,183,255,.35); }
 .faction-option.zeon:hover, .faction-option.zeon:focus-visible { border-color: var(--zeon); box-shadow: 0 0 22px rgba(255,64,90,.35); }
 .faction-option.special:hover,.faction-option.special:focus-visible { border-color:#ffe05b;box-shadow:0 0 24px rgba(255,224,91,.35); }
 .faction-option.special strong { color:#ffe05b;text-shadow:0 1px 8px rgba(255,224,91,.28); }
-.faction-option:disabled { opacity: .24; filter: grayscale(1); cursor: not-allowed; transform: none; box-shadow: none; }
-.faction-option img { display: block; width: 88px; height: 88px; margin: 0 auto 7px; border-radius: 50%; object-fit: cover; background: #eaf5ff; }
+.faction-option:disabled { cursor: not-allowed; transform: none; box-shadow: none; }
+.faction-option img { display: block; }
 .faction-option strong, .faction-option span { display: block; }
-.faction-option strong { font-size: 1rem; letter-spacing: .08em; }
-.faction-option span { margin-top: 3px; color: #9fb3c5; font-size: .62rem; font-weight: 800; letter-spacing: .06em; }
-.faction-select-back { margin-top: 14px; padding: 8px 14px; border: 0; color: #a9c8dc; background: transparent; cursor: pointer; }
+.faction-option span { font-size: .62rem; font-weight: 800; }
+.faction-select-back { cursor: pointer; }
 .controller-badge { display: inline-block; margin: 0 3px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 3px; color: #eef9ff; font-size: .54rem; font-style: normal; line-height: 1; letter-spacing: .06em; vertical-align: 1px; }
 .controller-badge:empty { display: none; }
 .ai-thinking-chip { color: #ffe075 !important; border-color: rgba(255,208,64,.65) !important; animation: ai-thinking-pulse .9s ease-in-out infinite alternate; }
 @keyframes ai-thinking-pulse { from { opacity: .62; box-shadow: 0 0 0 rgba(255,200,50,0); } to { opacity: 1; box-shadow: 0 0 12px rgba(255,200,50,.28); } }
 @media (max-width: 520px) {
   .faction-options { grid-template-columns: 1fr; }
-  .faction-option { display: grid; grid-template-columns: 72px 1fr; align-items: center; text-align: left; }
-  .faction-option img { grid-row: 1 / 3; width: 64px; height: 64px; margin: 0 8px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .faction-select, .faction-option, .ai-thinking-chip { transition-duration: .01ms; animation: none !important; }
@@ -1268,109 +1248,59 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .objective-capture-fx.zeon, .objective-score-fx.zeon { --capture: var(--zeon); --score: var(--zeon); }
 
 /* v70 Secret Team reveal drawer */
-.faction-select-panel {
-  transition: width .28s ease, padding .28s ease, box-shadow .28s ease;
-}
-.faction-select.secret-revealed .faction-select-panel {
-  width: min(900px, 96%);
-  box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 0 40px rgba(54,183,255,.08);
-}
 .faction-options-shell {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) 27px 0fr;
-  align-items: stretch;
-  gap: 7px;
+  
+  
+  
+  
   transition: grid-template-columns .28s ease;
-}
-.faction-select.secret-revealed .faction-options-shell {
-  grid-template-columns: minmax(0,1fr) 27px minmax(420px,1.8fr);
 }
 .faction-options-shell > .faction-options {
   grid-template-columns: repeat(2,minmax(0,1fr));
 }
 .secret-team-toggle {
-  align-self: center;
-  width: 27px;
-  height: 48px;
+  
+  
+  
   padding: 0;
-  border: 1px solid rgba(105,211,255,.34);
-  border-radius: 3px;
-  color: rgba(105,211,255,.72);
-  background: linear-gradient(180deg,rgba(24,77,104,.34),rgba(4,20,31,.9));
-  box-shadow: inset 0 0 10px rgba(105,211,255,.06);
-  font-size: 1.28rem;
+  
+  
+  
+  
+  
+  
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
   transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease, color .16s ease, opacity .16s ease;
 }
-.secret-team-toggle:hover,.secret-team-toggle:focus-visible {
-  border-color: rgba(105,211,255,.72);
-  color: #69d3ff;
-  box-shadow: 0 0 12px rgba(105,211,255,.16), inset 0 0 10px rgba(105,211,255,.10);
-  transform: scale(1.05);
-}
-.secret-team-drawer {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;
-  min-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateX(-12px);
-  pointer-events: none;
-  transition: opacity .22s ease, transform .28s ease;
-}
-.faction-select.secret-revealed .secret-team-drawer {
-  opacity: 1;
-  transform: translateX(0);
-  pointer-events: auto;
-}
 .secret-team-option {
-  width: 100%;
+  
   height: 100%;
 }
 .secret-team-question {
-  display: grid !important;
-  place-items: center;
-  width: 88px;
-  height: 88px;
-  margin: 0 auto 7px;
+  
+  
+  
+  
+  
   border: 2px solid rgba(54,183,255,.56);
-  border-radius: 50%;
-  color: #d8ffe4 !important;
-  background: radial-gradient(circle at 45% 38%,rgba(54,183,255,.22),rgba(3,13,20,.98) 68%);
+  
+  
+  
   box-shadow: inset 0 0 22px rgba(54,183,255,.16),0 0 18px rgba(54,183,255,.16);
-  font-size: 3rem !important;
+  
   font-weight: 950 !important;
   line-height: 1;
-  text-shadow: 0 0 14px rgba(54,183,255,.72);
+  
 }
 .secret-team-option > span:last-child {
   color: #7bbfe5;
   letter-spacing: .14em;
 }
 @media (max-width:520px) {
-  .faction-select.secret-revealed .faction-select-panel { width:min(440px,94%); }
-  .faction-options-shell,
-  .faction-select.secret-revealed .faction-options-shell { grid-template-columns:1fr; gap:7px; }
   .faction-options-shell > .faction-options { grid-template-columns:1fr; }
-  .secret-team-toggle {
-    justify-self:center;
-    width:48px;
-    height:25px;
-    transform:rotate(90deg);
-  }
-  .secret-team-toggle:hover,.secret-team-toggle:focus-visible { transform:rotate(90deg) scale(1.05); }
-  .secret-team-drawer {
-    max-height:0;
-    transform:translateY(-10px);
-    transition:max-height .28s ease,opacity .22s ease,transform .28s ease;
-  }
-  .faction-select.secret-revealed .secret-team-drawer { max-height:330px; transform:translateY(0); }
-  .secret-team-drawer { grid-template-columns:1fr; }
   .secret-team-option { display:grid; grid-template-columns:72px 1fr; align-items:center; text-align:left; }
-  .secret-team-question { grid-row:1/3; width:64px; height:64px; margin:0 8px 0 0; font-size:2.25rem !important; }
 }
 @media (prefers-reduced-motion:reduce) {
   .faction-select-panel,.faction-options-shell,.secret-team-toggle,.secret-team-drawer { transition-duration:.01ms !important; }
@@ -1393,15 +1323,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   isolation: isolate;
   overflow: hidden;
   border-color: rgba(var(--select-accent-rgb),.74);
-  background:
-    linear-gradient(90deg, rgba(var(--select-accent-rgb),.045) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(var(--select-accent-rgb),.035) 1px, transparent 1px),
-    linear-gradient(145deg, color-mix(in srgb,var(--select-deep) 54%,#071321), rgba(2,10,20,.985) 72%);
-  background-size: 24px 24px,24px 24px,auto;
-  box-shadow:
-    0 26px 70px rgba(0,0,0,.72),
-    0 0 26px rgba(var(--select-accent-rgb),.13),
-    inset 0 0 36px rgba(var(--select-accent-rgb),.10);
+  
+  
+  
   transition: width .28s ease,padding .28s ease,box-shadow .28s ease,border-color .22s ease,background .22s ease;
 }
 .faction-select-panel::before,
@@ -1426,17 +1350,17 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-select-panel::after {
   left:-36%;
   right:auto;
-  width:34%;
-  background:linear-gradient(90deg,transparent,rgba(var(--select-accent-rgb),.08),rgba(255,255,255,.12),rgba(var(--select-accent-rgb),.06),transparent);
+  
+  
   transform:skewX(-12deg);
   filter:blur(.3px);
-  animation:faction-holo-sweep 4.2s ease-in-out infinite;
+  
 }
 .faction-select-panel > * { position:relative; z-index:1; }
 .faction-select-panel .eyebrow {
   color:var(--select-accent);
   text-shadow:0 0 10px rgba(var(--select-accent-rgb),.72);
-  letter-spacing:.16em;
+  
 }
 .faction-select-panel h2 {
   text-shadow:0 0 16px rgba(var(--select-accent-rgb),.17);
@@ -1476,23 +1400,21 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   position:relative;
 }
 .faction-option {
-  position:relative;
-  overflow:hidden;
+  
+  
   border-color:rgba(var(--select-accent-rgb),.17);
-  background:
-    linear-gradient(180deg,rgba(var(--select-accent-rgb),.035),transparent 42%),
-    rgba(5,18,29,.92);
-  box-shadow:inset 0 0 18px rgba(var(--select-accent-rgb),.025);
+  
+  
 }
 .faction-option::after {
-  content:"";
-  position:absolute;
-  inset:0;
+  
+  
+  
   pointer-events:none;
-  opacity:.34;
-  background:linear-gradient(180deg,transparent 45%,rgba(var(--select-accent-rgb),.07) 50%,transparent 55%);
+  
+  
   transform:translateY(-120%);
-  animation:faction-card-scan 3.6s linear infinite;
+  
 }
 .faction-option:nth-child(2)::after { animation-delay:1.15s; }
 .secret-team-option::after { animation-delay:2.1s; }
@@ -1500,26 +1422,20 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 /* Hidden-team arrow follows the select-window theme; never uses the Secret Team green. */
 .secret-team-toggle {
   border-color:rgba(var(--select-accent-rgb),.36);
-  color:rgba(var(--select-accent-rgb),.72);
-  background:linear-gradient(180deg,rgba(var(--select-accent-rgb),.09),rgba(3,15,25,.82));
+  
+  
   box-shadow:inset 0 0 10px rgba(var(--select-accent-rgb),.06);
   text-shadow:0 0 8px rgba(var(--select-accent-rgb),.28);
   opacity:.72;
 }
 .secret-team-toggle:hover,.secret-team-toggle:focus-visible {
-  border-color:rgba(var(--select-accent-rgb),.72);
+  
   color:var(--select-accent);
-  box-shadow:0 0 12px rgba(var(--select-accent-rgb),.16),inset 0 0 10px rgba(var(--select-accent-rgb),.10);
+  
   opacity:1;
 }
-.faction-select.secret-revealed .faction-select-panel {
-  box-shadow:
-    0 26px 70px rgba(0,0,0,.72),
-    0 0 28px rgba(var(--select-accent-rgb),.15),
-    inset 0 0 40px rgba(var(--select-accent-rgb),.10);
-}
 .faction-select-back {
-  color:color-mix(in srgb,var(--select-accent) 68%,#91a6b5);
+  
   text-shadow:0 0 8px rgba(var(--select-accent-rgb),.15);
 }
 
@@ -1547,51 +1463,35 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 
 /* v82 Team Library groups + classified Secret Team noise */
-.faction-select-panel {
-  width:min(720px,96%);
-}
-.faction-select.secret-revealed .faction-select-panel {
-  width:min(930px,97%);
-}
 .faction-groups {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
+  
+  
+  
   min-width:0;
-}
-.faction-group {
-  min-width:0;
-  padding:9px;
-  border:1px solid rgba(var(--select-accent-rgb),.18);
-  background:linear-gradient(180deg,rgba(var(--select-accent-rgb),.035),rgba(2,12,20,.18));
-  box-shadow:inset 0 0 18px rgba(var(--select-accent-rgb),.025);
 }
 .faction-group-title {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  margin:0 0 8px;
-  padding:0 2px 7px;
-  border-bottom:1px solid rgba(var(--select-accent-rgb),.2);
-  color:var(--select-accent);
-  text-align:left;
-  font-size:.68rem;
+  
+  
+  
+  
+  
+  
+  
+  
+  
   font-weight:900;
-  letter-spacing:.16em;
+  
   text-shadow:0 0 9px rgba(var(--select-accent-rgb),.35);
 }
 .faction-group-title span {
   display:grid;
   place-items:center;
-  min-width:22px;
+  
   height:18px;
-  border:1px solid rgba(var(--select-accent-rgb),.28);
-  color:rgba(var(--select-accent-rgb),.68);
+  
+  
   font-size:.52rem;
   letter-spacing:.08em;
-}
-.faction-group-options {
-  grid-template-columns:repeat(2,minmax(0,1fr));
 }
 .faction-option.white-devil:hover,.faction-option.white-devil:focus-visible {
   border-color:#69d3ff;
@@ -1608,18 +1508,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-option.rival strong {
   color:#ff9aa8;
   text-shadow:0 1px 8px rgba(255,80,103,.25);
-}
-.faction-options-shell {
-  grid-template-columns:minmax(0,1fr) 27px 0fr;
-}
-.faction-select.secret-revealed .faction-options-shell {
-  grid-template-columns:minmax(0,1fr) 27px minmax(150px,190px);
-}
-.secret-team-drawer {
-  grid-template-columns:minmax(150px,1fr);
-}
-.secret-team-option {
-  min-width:150px;
 }
 .secret-team-question {
   position:relative;
@@ -1678,17 +1566,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   94% { transform:translate(-1px,1px); }
   97% { transform:translate(0,-1px); }
 }
-@media (max-width:720px) {
-  .faction-select-panel,
-  .faction-select.secret-revealed .faction-select-panel { width:min(520px,96%); }
-  .faction-groups { grid-template-columns:1fr; }
-  .faction-group-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@media (max-width:520px) {
-  .faction-group-options { grid-template-columns:1fr; }
-  .faction-select.secret-revealed .faction-select-panel { width:min(440px,94%); }
-  .secret-team-option { min-width:0; }
-}
 @media (prefers-reduced-motion:reduce) {
   .secret-team-question,.secret-team-question::before,.secret-team-question::after { animation:none !important; }
   .secret-team-question::before { opacity:.22; transform:none; }
@@ -1701,77 +1578,43 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   align-items:start;
   padding-block:18px;
 }
-.faction-select-panel,
-.faction-select.secret-revealed .faction-select-panel {
-  width:min(560px,96%);
-  margin:auto;
-}
 .faction-options-shell,
 .faction-select.secret-revealed .faction-options-shell {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:10px;
+  
+  
+  
   align-items:stretch;
-}
-.faction-groups {
-  grid-template-columns:minmax(0,1fr);
-  gap:11px;
-}
-.faction-group {
-  padding:9px 10px 10px;
-}
-.faction-group-options {
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
 }
 .secret-team-toggle,
 .faction-select.secret-revealed .secret-team-toggle {
   justify-self:center;
   align-self:center;
-  width:50px;
-  height:25px;
-  transform:rotate(90deg);
-  margin:0;
-}
-.secret-team-toggle:hover,
-.secret-team-toggle:focus-visible,
-.faction-select.secret-revealed .secret-team-toggle:hover,
-.faction-select.secret-revealed .secret-team-toggle:focus-visible {
-  transform:rotate(90deg) scale(1.05);
+  
+  
+  
+  
 }
 .secret-team-drawer,
 .faction-select.secret-revealed .secret-team-drawer {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  justify-items:center;
+  
+  
+  
   width:100%;
-  min-width:0;
-  overflow:hidden;
-  pointer-events:none;
-  opacity:0;
-  max-height:0;
-  transform:translateY(-8px);
-  transition:max-height .28s ease,opacity .22s ease,transform .28s ease;
-}
-.faction-select.secret-revealed .secret-team-drawer {
-  pointer-events:auto;
-  opacity:1;
-  max-height:230px;
-  transform:translateY(0);
+  
+  
+  
+  
+  
+  
+  
 }
 .secret-team-option {
-  width:min(250px,100%);
+  
   min-width:0;
 }
 @media (max-width:430px) {
-  .faction-select { padding:10px; }
   .faction-select-panel,
-  .faction-select.secret-revealed .faction-select-panel { width:min(410px,98%); padding-inline:14px; }
-  .faction-group-options { grid-template-columns:1fr; }
-  .faction-option { display:grid; grid-template-columns:72px minmax(0,1fr); align-items:center; text-align:left; }
-  .faction-option img,
-  .secret-team-question { grid-row:1/3; width:64px; height:64px; margin:0 8px 0 0; }
-  .secret-team-option { width:100%; }
+  .faction-select.secret-revealed .faction-select-panel { padding-inline:14px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .secret-team-drawer { transition-duration:.01ms !important; }
@@ -1780,17 +1623,13 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 /* v94 Team Select // Mobile Suit tactical roster */
 .faction-select {
   --panel-bg: rgba(3,12,21,.96);
-  background:
-    radial-gradient(circle at 50% 10%, rgba(var(--select-accent-rgb),.12), transparent 32%),
-    linear-gradient(rgba(2,8,15,.82),rgba(0,4,10,.96)),
-    repeating-linear-gradient(90deg, transparent 0 47px, rgba(var(--select-accent-rgb),.025) 48px),
-    repeating-linear-gradient(0deg, transparent 0 47px, rgba(var(--select-accent-rgb),.02) 48px);
+  
 }
 .faction-select-panel,
 .faction-select.secret-revealed .faction-select-panel {
-  width:min(720px,96%);
-  padding:20px 22px 17px;
-  text-align:left;
+  
+  
+  
   clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% calc(100% - 18px),calc(100% - 18px) 100%,26px 100%,0 calc(100% - 26px));
   border:1px solid rgba(var(--select-accent-rgb),.62);
   background:
@@ -1809,36 +1648,35 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   animation:none;
 }
 .faction-select-panel .eyebrow {
-  display:inline-flex;
-  align-items:center;
+  
+  
   gap:8px;
-  padding:3px 9px 3px 7px;
+  
   border-left:3px solid var(--select-accent);
-  background:rgba(var(--select-accent-rgb),.075);
+  
   font-size:.62rem;
-  letter-spacing:.18em;
+  
 }
 .faction-select-panel .eyebrow::before { content:"◆"; font-size:.5rem; opacity:.72; }
 .faction-select-panel h2 {
-  margin:8px 0 3px;
-  font-size:clamp(1.45rem,3vw,2rem);
-  letter-spacing:.02em;
+  
+  
+  
   text-transform:uppercase;
 }
 .faction-select-panel > p {
-  max-width:610px;
-  margin:0 0 14px;
+  
+  
   padding-bottom:11px;
   border-bottom:1px solid rgba(var(--select-accent-rgb),.18);
-  font-size:.78rem;
-  color:#9fb5c5;
+  
+  
 }
-.faction-groups { gap:12px; }
 .faction-group {
   position:relative;
-  padding:0;
-  border:0;
-  background:transparent;
+  
+  
+  
   box-shadow:none;
 }
 .faction-group::before {
@@ -1853,11 +1691,11 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-group-title {
   position:relative;
   z-index:1;
-  display:flex;
-  align-items:center;
-  gap:8px;
-  min-height:24px;
-  padding:0 0 6px;
+  
+  
+  
+  
+  
   border:0;
   color:#d7e8f2;
   font-size:.68rem;
@@ -1873,7 +1711,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 .faction-group-title strong::after {
-  content:" // ARCHIVES DES ÉQUIPES";
+  
   color:rgba(180,203,217,.48);
   font-weight:700;
   letter-spacing:.11em;
@@ -1881,28 +1719,26 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-group-options {
   position:relative;
   z-index:1;
-  padding:10px;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
+  
+  
+  
 }
 .faction-option {
   --team-card:#69d3ff;
-  position:relative;
-  min-height:108px;
-  display:grid;
-  grid-template-columns:92px minmax(0,1fr);
-  grid-template-rows:auto auto 1fr;
-  align-items:center;
+  
+  
+  
+  
+  
+  
   column-gap:12px;
-  padding:10px 12px 10px 10px;
-  overflow:hidden;
-  text-align:left;
-  border:1px solid color-mix(in srgb,var(--team-card) 38%,transparent);
-  background:
-    linear-gradient(100deg,color-mix(in srgb,var(--team-card) 8%,transparent),transparent 43%),
-    linear-gradient(180deg,rgba(10,27,40,.92),rgba(3,12,21,.96));
-  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--team-card) 70%,transparent),inset 0 0 22px color-mix(in srgb,var(--team-card) 5%,transparent);
-  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,10px 100%,0 calc(100% - 10px));
+  
+  
+  
+  
+  
+  
+  
 }
 .faction-option.fed { --team-card:#56cfff; }
 .faction-option.zeon { --team-card:#ff536b; }
@@ -1910,7 +1746,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-option.rival { --team-card:#ff6a7d; }
 .faction-option.secret-team-option { --team-card:var(--select-accent); }
 .faction-option::before {
-  content:"CHOISIR";
+  
   position:absolute;
   top:7px;
   right:8px;
@@ -1923,19 +1759,14 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   opacity:.55;
 }
 .faction-option::after {
-  content:"";
+  
   position:absolute;
   inset:auto 8px 7px auto;
-  width:42px;
+  
   height:5px;
-  opacity:.22;
+  
   background:repeating-linear-gradient(90deg,var(--team-card) 0 5px,transparent 5px 8px);
   animation:none;
-}
-.faction-option:hover,.faction-option:focus-visible {
-  transform:translateY(-2px);
-  border-color:color-mix(in srgb,var(--team-card) 78%,#fff 12%);
-  box-shadow:inset 4px 0 0 var(--team-card),0 0 22px color-mix(in srgb,var(--team-card) 22%,transparent),inset 0 0 28px color-mix(in srgb,var(--team-card) 8%,transparent);
 }
 .faction-option:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 .faction-option:disabled { opacity:.2; filter:saturate(.25); }
@@ -1978,29 +1809,23 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 .secret-team-toggle,
 .faction-select.secret-revealed .secret-team-toggle {
-  width:100%;
-  height:28px;
-  transform:none;
-  border:1px solid rgba(var(--select-accent-rgb),.18);
-  color:rgba(var(--select-accent-rgb),.78);
-  background:
-    repeating-linear-gradient(135deg,rgba(var(--select-accent-rgb),.045) 0 6px,transparent 6px 12px),
-    rgba(3,13,22,.72);
-  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,10px 100%);
-  font-size:0;
+  
+  
+  
+  
+  
+  
+  
+  
   letter-spacing:.16em;
 }
-.secret-team-toggle::before { content:"CANAL SECRET"; font-size:.55rem; font-weight:900; }
-.secret-team-toggle::after { content:"  ▼"; font-size:.6rem; }
-.faction-select.secret-revealed .secret-team-toggle::after { content:"  ▲"; }
 .secret-team-toggle:hover,.secret-team-toggle:focus-visible,
 .faction-select.secret-revealed .secret-team-toggle:hover,.faction-select.secret-revealed .secret-team-toggle:focus-visible {
-  transform:none;
+  
   border-color:rgba(var(--select-accent-rgb),.52);
   box-shadow:0 0 14px rgba(var(--select-accent-rgb),.12),inset 0 0 12px rgba(var(--select-accent-rgb),.06);
 }
 .secret-team-drawer,.faction-select.secret-revealed .secret-team-drawer { padding-inline:10px; }
-.secret-team-option { width:min(360px,100%); min-height:100px; }
 .secret-team-question {
   grid-row:1/4;
   width:82px;
@@ -2010,33 +1835,26 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
 }
 .faction-select-back {
-  display:inline-flex;
-  align-items:center;
+  
+  
   gap:7px;
   margin-top:12px;
-  padding:7px 10px;
-  border-left:2px solid rgba(var(--select-accent-rgb),.42);
-  color:#9fb8c9;
-  font-size:.68rem;
+  
+  
+  
+  
   letter-spacing:.04em;
 }
-.faction-select-back:hover,.faction-select-back:focus-visible { color:#fff; background:rgba(var(--select-accent-rgb),.065); }
 .faction-select.opponent-step .faction-group-title strong::after { content:" // EFFECTIF ENNEMI"; }
 .faction-select.opponent-step .faction-option::before { content:"CIBLE"; }
 
 @media (max-width:680px) {
-  .faction-select-panel,.faction-select.secret-revealed .faction-select-panel { width:min(610px,97%); padding:17px 14px 14px; }
-  .faction-group-options { grid-template-columns:1fr; }
-  .faction-option { min-height:94px; grid-template-columns:78px minmax(0,1fr); }
   .faction-option img,.secret-team-question { width:68px; height:68px; }
   .faction-option strong::after { margin-top:5px; }
 }
 @media (max-width:430px) {
-  .faction-select { padding:8px; }
-  .faction-select-panel,.faction-select.secret-revealed .faction-select-panel { width:100%; padding:14px 10px 12px; clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,12px 100%,0 calc(100% - 12px)); }
-  .faction-select-panel > p { font-size:.7rem; }
-  .faction-group-options { padding:8px; }
-  .faction-option { grid-template-columns:64px minmax(0,1fr); min-height:82px; padding:8px; column-gap:9px; }
+  .faction-select-panel,.faction-select.secret-revealed .faction-select-panel { clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,12px 100%,0 calc(100% - 12px)); }
+  .faction-option { column-gap:9px; }
   .faction-option img,.secret-team-question { width:56px; height:56px; }
   .faction-option strong { font-size:.82rem; padding-right:40px; }
   .faction-option strong::after { display:none; }
@@ -2044,108 +1862,67 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 
 /* v95 Team Select // responsive dossier layout (no overlapping labels) */
-.faction-select-panel,
-.faction-select.secret-revealed .faction-select-panel {
-  width:min(780px,96%);
-}
-.faction-groups {
-  display:grid;
-  grid-template-columns:1fr;
-  gap:14px;
-}
-.faction-group-options {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-  padding:11px;
-}
-.faction-option {
-  min-width:0;
-  min-height:116px;
-  display:grid;
-  grid-template-columns:94px minmax(0,1fr);
-  grid-template-rows:1fr;
-  align-items:stretch;
-  gap:13px;
-  padding:10px 10px 10px 10px;
-}
-.faction-option::before { display:none; }
 .faction-option::after {
   right:10px;
   bottom:9px;
   width:32px;
   opacity:.18;
 }
-.faction-option-art {
-  display:grid !important;
-  place-items:center;
-  min-width:0;
-  margin:0 !important;
-}
 .faction-option .faction-option-art > img,
 .faction-option .secret-team-question {
-  display:block;
-  width:88px;
-  height:88px;
-  margin:0;
+  
+  
+  
+  
   grid-row:auto;
-}
-.faction-option-copy {
-  display:flex !important;
-  min-width:0;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:center;
-  padding:5px 0 25px;
-  overflow:hidden;
 }
 .faction-option-copy strong {
   display:block;
-  width:100%;
+  
   min-width:0;
-  padding:0;
-  margin:0;
-  font-size:clamp(.92rem,1.8vw,1.14rem);
-  line-height:1.08;
-  letter-spacing:.085em;
-  overflow-wrap:anywhere;
+  
+  
+  
+  
+  
+  
 }
 .faction-option-copy strong::after { display:none !important; content:none !important; }
 .faction-option-copy > span {
   display:block;
-  width:100%;
+  
   min-width:0;
-  margin:6px 0 0;
-  color:color-mix(in srgb,var(--team-card) 56%,#a7bac7);
-  font:800 .55rem/1.28 ui-monospace,SFMono-Regular,Menlo,monospace;
-  letter-spacing:.075em;
-  overflow-wrap:anywhere;
+  
+  
+  
+  
+  
 }
 .faction-option-copy em {
   display:block;
-  width:100%;
+  
   margin-top:10px;
-  color:rgba(174,197,211,.42);
-  font:700 .46rem/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;
-  font-style:normal;
-  letter-spacing:.1em;
-  white-space:normal;
+  
+  
+  
+  
+  
 }
 .faction-option-action {
-  position:absolute;
+  
   right:10px;
   bottom:10px;
   display:inline-flex;
   align-items:center;
-  min-height:18px;
-  padding:2px 7px;
-  border:1px solid color-mix(in srgb,var(--team-card) 34%,transparent);
-  color:color-mix(in srgb,var(--team-card) 72%,#fff);
-  background:rgba(1,8,15,.72);
-  font:900 .47rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;
-  font-style:normal;
-  letter-spacing:.13em;
-  opacity:.75;
+  
+  
+  
+  
+  
+  
+  
+  
+  
 }
 .faction-option:hover .faction-option-action,
 .faction-option:focus-visible .faction-option-action {
@@ -2153,60 +1930,12 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   border-color:color-mix(in srgb,var(--team-card) 72%,#fff 8%);
   box-shadow:0 0 10px color-mix(in srgb,var(--team-card) 18%,transparent);
 }
-.faction-select.opponent-step .faction-option-action::before { content:"CIBLE"; }
-.faction-select.opponent-step .faction-option-action { font-size:0; }
-.faction-select.opponent-step .faction-option-action::before { font-size:.47rem; }
-.secret-team-option {
-  width:min(390px,100%);
-}
 .secret-team-option .faction-option-copy > span { color:#8eb6c9; }
 
-@media (max-width:760px) {
-  .faction-select-panel,
-  .faction-select.secret-revealed .faction-select-panel {
-    width:min(560px,96%);
-    padding:17px 15px 14px;
-  }
-  .faction-group-options { grid-template-columns:1fr; }
-  .faction-option {
-    min-height:104px;
-    grid-template-columns:82px minmax(0,1fr);
-  }
-  .faction-option .faction-option-art > img,
-  .faction-option .secret-team-question {
-    width:76px;
-    height:76px;
-  }
-}
 
 @media (max-width:430px) {
-  .faction-select { padding:7px; }
-  .faction-select-panel,
-  .faction-select.secret-revealed .faction-select-panel {
-    width:100%;
-    padding:13px 9px 11px;
-  }
-  .faction-group-title { font-size:.62rem; gap:6px; }
+  .faction-group-title { font-size:.62rem; }
   .faction-group-title strong::after { font-size:.52rem; letter-spacing:.07em; }
-  .faction-group-options { padding:7px; gap:8px; }
-  .faction-option {
-    min-height:90px;
-    grid-template-columns:66px minmax(0,1fr);
-    gap:10px;
-    padding:8px;
-  }
-  .faction-option .faction-option-art > img,
-  .faction-option .secret-team-question {
-    width:60px;
-    height:60px;
-    margin:0;
-  }
-  .faction-option-copy { padding:2px 0 22px; }
-  .faction-option-copy strong {
-    font-size:.86rem;
-    line-height:1.06;
-    letter-spacing:.07em;
-  }
   .faction-option-copy > span {
     margin-top:4px;
     font-size:.5rem;
@@ -2215,18 +1944,15 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   .faction-option-copy em {
     margin-top:6px;
     font-size:.42rem;
-    letter-spacing:.07em;
+    
   }
   .faction-option-action {
     right:8px;
     bottom:8px;
-    min-height:16px;
-    padding:2px 5px;
+    
+    
     font-size:.42rem;
   }
-  .faction-option::after { display:none; }
-  .secret-team-toggle,
-  .faction-select.secret-revealed .secret-team-toggle { height:27px; }
 }
 
 /* v98 Team Select rebuild — viewport-based, orderly desktop/mobile layout */
@@ -2466,7 +2192,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .secret-team-drawer,
 .faction-select.secret-revealed .secret-team-drawer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  
   justify-items: center;
   min-width: 0;
   max-height: 0;
@@ -2478,14 +2204,14 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   transition: max-height .24s ease, padding .24s ease, opacity .18s ease, transform .24s ease;
 }
 .faction-select.secret-revealed .secret-team-drawer {
-  max-height: 150px;
+  
   padding: 2px 12px 4px;
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
 }
 .secret-team-option {
-  width: min(440px, 100%);
+  
   min-height: 100px;
 }
 .secret-team-question {
@@ -2582,7 +2308,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   .secret-team-option { min-height: 82px; }
   .secret-team-toggle,
   .faction-select.secret-revealed .secret-team-toggle { height: 32px; }
-  .faction-select.secret-revealed .secret-team-drawer { max-height: 125px; padding-inline: 7px; }
+  .faction-select.secret-revealed .secret-team-drawer { padding-inline: 7px; }
 }
 
 @media (max-width: 360px) {
@@ -2716,7 +2442,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 
 /* Beta13 — scenario selection */
 .scenario-select {
-  position:absolute; inset:0; z-index:26; display:grid; place-items:center; padding:clamp(14px,4vw,34px);
+  inset:0; display:grid; place-items:center; padding:clamp(14px,4vw,34px);
   opacity:0; visibility:hidden; pointer-events:none;
   background:radial-gradient(circle at 50% 35%,rgba(18,68,101,.78),rgba(0,5,11,.96) 72%);
   backdrop-filter:blur(8px); transition:opacity .2s ease,visibility .2s ease;
@@ -2837,7 +2563,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 
 /* Beta15.3 scenario UI */
 .title-download-assets {top:74%;height:5.02%;background:#10263f;color:#fff;border:2px solid #9ab8d5;box-shadow:inset 0 0 0 2px #253e62,0 2px 0 #03090e;font:900 clamp(8px,1.8vh,16px)/1 monospace;letter-spacing:.04em;}
-.title-notice{top:80%;}
 .obj-number,.obj-vp text,.carried-flag text{font-size:9px;font-weight:900;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#12171e;stroke-width:1px;pointer-events:none;}
 .obj-vp rect{fill:#14181d;stroke:#dbb46b;stroke-width:1px;}
 .carried-flag{pointer-events:none;} .carried-flag .objective-cloth{fill:#d8b86c;stroke:white;stroke-width:1px;}
@@ -2849,10 +2574,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .modal-card .card-text-title { display: block; margin-bottom: 4px; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); }
 
 /* Guide « Première partie » + statistiques (fenêtre dédiée, au-dessus de l'écran titre) */
-.title-extra-buttons { position: absolute; z-index: 12; left: 25.61%; width: 48.67%; top: 80.2%; height: 4.4%; display: flex; gap: 4%; }
-.title-extra-btn { flex: 1; cursor: pointer; background: #10263f; color: #fff; border: 2px solid #9ab8d5; box-shadow: inset 0 0 0 2px #253e62, 0 2px 0 #03090e; font: 900 clamp(8px, 1.6vh, 14px)/1 monospace; letter-spacing: .04em; }
+.title-extra-buttons { position: absolute; z-index: 12; top: 80.2%; height: 4.4%; display: flex; }
+.title-extra-btn { flex: 1; cursor: pointer; background: #10263f; color: #fff; border: 2px solid #9ab8d5; box-shadow: inset 0 0 0 2px #253e62, 0 2px 0 #03090e; font: 900 clamp(8px, 1.6vh, 14px)/1 monospace; }
 .title-extra-btn:hover, .title-extra-btn:focus-visible { background: #1a3b5e; outline: none; }
-.title-notice { top: 86%; }
 .extras-overlay { position: fixed; inset: 0; z-index: 1000; display: none; place-items: center; padding: 16px; background: rgba(0,5,10,.82); backdrop-filter: blur(3px); overflow-y: auto; }
 .extras-overlay.show { display: grid; }
 .extras-card { position: relative; width: min(620px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 22px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); box-shadow: 0 18px 60px rgba(0,0,0,.55); }
@@ -3211,3 +2935,19 @@ body.dice-kept #game-modal.show { z-index: 70; }
 /* Écran titre : bouton son (coupe musique et bruitages), au bout de la rangée Guide / Pense-bête / Stats. */
 .title-extra-btn.title-sound { flex:0 0 auto; aspect-ratio:1; padding:0; display:grid; place-items:center; font-size:clamp(12px,2.2vh,20px); line-height:1; }
 .title-sound[aria-pressed="true"] { border-color:#ff6f84; }
+
+/* Menu de commandement pendant un choix de case : rangé au bord de l'écran (placé par positionCommandMenu) ;
+   sur téléphone, barre en bas de l'écran, boutons côte à côte, pour laisser le plateau visible. */
+.unit-command-menu.menu-docked-bottom {
+  left: max(8px, env(safe-area-inset-left)) !important; right: max(8px, env(safe-area-inset-right)); top: auto !important;
+  bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch;
+}
+.unit-command-menu.menu-docked-bottom > * { flex: 1 1 100%; }
+.unit-command-menu.menu-docked-bottom > .command-item { flex: 1 1 140px; margin: 0; }
+
+/* Carte d'Unité (fenêtre « Carte d'Unité » et Chronologie) : sa hauteur suit l'écran, pour que la carte et le
+   panneau d'infos tiennent ensemble sur iPad et PC (elle occupait tout l'écran en paysage). */
+.unit-card-modal { width: min(820px, 96vw); }
+.modal-card-image.unit-sheet { width: auto; max-width: 100%; max-height: min(52vh, 500px); max-height: min(52dvh, 500px); }
+.unit-inspection-hud { width: min(820px, 100%); }

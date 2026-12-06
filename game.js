@@ -2754,17 +2754,56 @@
     positionCommandMenu(unit);
   }
 
+  // Placement du menu de commandement.
+  // - Pendant un choix de case (déplacement, cible…), il s'écarte : barre en bas de l'écran sur téléphone, sinon
+  //   rangé au bord de l'écran, du côté qui cache le moins de cases proposées.
+  // - Menu principal : à côté de l'Unité, à l'emplacement (droite, gauche, dessus, dessous…) qui cache le moins de
+  //   cases utiles (l'Unité elle-même, les Unités, Garnisons et Objectifs proches, les cases voisines).
+  function commandMenuHotspots(unit,svg){
+    const ctm=svg.getScreenCTM();if(!ctm)return [];
+    const scale=Math.hypot(ctm.a,ctm.b)||1,radius=27*scale;
+    const p=svg.createSVGPoint();
+    const at=(q,r,weight)=>{const b=boardPoint(q,r);p.x=b.x;p.y=b.y;const s=p.matrixTransform(ctm);return {x:s.x-radius,y:s.y-radius,w:radius*2,h:radius*2,weight};};
+    const spots=[];
+    if(mode){
+      const keys=new Set();
+      for(const set of [mode.targets,mode.previewTargets,mode.blockedTargets])for(const key of set?.keys?.()||[])keys.add(key);
+      for(const h of [...(mode.path||[]),...(mode.affected||[])])keys.add(E.key(h.q,h.r));
+      for(const key of keys){if(typeof key!=="string")continue;const [q,r]=E.fromKey(key);if(Number.isFinite(q)&&Number.isFinite(r))spots.push(at(q,r,3));}
+      if(unit.zone==="board")spots.push(at(unit.q,unit.r,3));
+      return spots;
+    }
+    if(unit.zone!=="board")return spots;
+    spots.push(at(unit.q,unit.r,6));
+    const near=(item,max)=>item&&Number.isFinite(item.q)&&E.distance(unit,item)<=max;
+    for(const other of state.units)if(other!==unit&&other.zone==="board"&&near(other,4))spots.push(at(other.q,other.r,2));
+    for(const item of [...(state.garrisons||[]),...(state.objectives||[])])if(near(item,4))spots.push(at(item.q,item.r,1.5));
+    for(const [q,r] of E.neighbors(unit.q,unit.r))spots.push(at(q,r,.6));
+    return spots;
+  }
   function positionCommandMenu(unit) {
     requestAnimationFrame(()=>{
       const svg=$("#board"), menu=$("#command-menu"); if(!svg||!menu.innerHTML)return;
-      const size=27,x0=72,y0=32,dx=size*1.5,dy=Math.sqrt(3)*size;
+      const phone=window.innerWidth<=680;
+      menu.classList.toggle("menu-docked",!!mode);
+      menu.classList.toggle("menu-docked-bottom",!!mode&&phone);
+      if(mode&&phone){menu.style.left="";menu.style.top="";return;}
       const p=svg.createSVGPoint();const at=boardPoint(unit.q,unit.r);p.x=at.x;p.y=at.y;
-      const screen=p.matrixTransform(svg.getScreenCTM());
-      const menuWidth=menu.offsetWidth||190;
-      const preferred=menuPlacement==="right"?screen.x+30:screen.x-menuWidth-30;
-      const left=Math.min(window.innerWidth-menuWidth-8,Math.max(8,preferred));
-      const top=Math.min(window.innerHeight-menu.offsetHeight-8,Math.max(8,screen.y));
-      menu.style.left=`${left}px`;menu.style.top=`${top}px`;
+      const screen=unit.zone==="board"?p.matrixTransform(svg.getScreenCTM()):{x:window.innerWidth/2,y:window.innerHeight/2};
+      const w=menu.offsetWidth||190,h=menu.offsetHeight||200,W=window.innerWidth,H=window.innerHeight,gap=30;
+      const clampBox=(left,top)=>({left:Math.min(W-w-8,Math.max(8,left)),top:Math.min(H-h-8,Math.max(8,top))});
+      const candidates=mode
+        ?[clampBox(8,screen.y-h/2),clampBox(W-w-8,screen.y-h/2),clampBox(8,8),clampBox(W-w-8,8),clampBox(8,H-h-8),clampBox(W-w-8,H-h-8)]
+        :[clampBox(menuPlacement==="right"?screen.x+gap:screen.x-w-gap,screen.y),clampBox(menuPlacement==="right"?screen.x-w-gap:screen.x+gap,screen.y),
+          clampBox(screen.x+gap,screen.y-h),clampBox(screen.x-w-gap,screen.y-h),clampBox(screen.x-w/2,screen.y+gap+10),clampBox(screen.x-w/2,screen.y-h-gap-10),
+          clampBox(screen.x+gap*3,screen.y-h/2),clampBox(screen.x-w-gap*3,screen.y-h/2)];
+      const spots=commandMenuHotspots(unit,svg);
+      const overlap=(a,b)=>Math.max(0,Math.min(a.left+w,b.x+b.w)-Math.max(a.left,b.x))*Math.max(0,Math.min(a.top+h,b.y+b.h)-Math.max(a.top,b.y));
+      // Coût : cases cachées (pondérées), puis distance à l'Unité ; à égalité, l'ordre de la liste (placement habituel d'abord).
+      const cost=c=>spots.reduce((sum,s)=>sum+s.weight*overlap(c,s)/(s.w*s.h),0)+Math.hypot(c.left+w/2-screen.x,c.top+h/2-screen.y)/(mode?4000:900);
+      let best=candidates[0],bestCost=cost(best);
+      for(const c of candidates.slice(1)){const value=cost(c);if(value<bestCost-1e-6){best=c;bestCost=value;}}
+      menu.style.left=`${best.left}px`;menu.style.top=`${best.top}px`;
     });
   }
 
