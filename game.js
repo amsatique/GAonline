@@ -1668,6 +1668,8 @@
   }
 
   function returnToTitle() {
+    if(net.role)netLeave();
+    document.body.classList.remove("dice-kept");
     if(typeof refreshResumeButton==="function")setTimeout(refreshResumeButton,0);
     gameEpoch+=1;
     if(aiThinkingTimer){clearTimeout(aiThinkingTimer);aiThinkingTimer=null;}
@@ -6164,7 +6166,7 @@
     overlay.querySelector(".extras-card button")?.focus();
     return overlay;
   }
-  function closeExtras(){const overlay=$("#extras-overlay");if(overlay){overlay.classList.remove("show");overlay.innerHTML="";}}
+  function closeExtras(){const overlay=$("#extras-overlay");if(overlay){overlay.classList.remove("show");overlay.innerHTML="";}document.querySelectorAll(".draft-preview").forEach(layer=>layer.remove());}
 
   const GUIDE_STEPS=[
     {eyebrow:"BIENVENUE",title:"Le but du jeu",body:`<p>Deux équipes de Mobile Suits s’affrontent sur un plateau en cases hexagonales. La partie dure <b>2 Phases</b> : l’équipe qui a le plus de <b>points de victoire (PV)</b> à la fin gagne.</p><ul><li><b>Contrôler les Objectifs</b> du scénario : ils sont décomptés à la fin de chaque Phase.</li><li><b>Détruire une Unité ennemie</b> rapporte les PV indiqués sur sa carte.</li><li><b>Détruire ou secourir une Garnison</b> rapporte 2 PV.</li></ul><p>Vos PV s’affichent en haut de l’écran, de chaque côté.</p>`},
@@ -6198,6 +6200,21 @@
   const net={role:null,ws:null,code:null,token:null,peer:false,owner:null,last:"",timer:null,snapshot:null,onJoined:null,onError:null,retry:0};
   const netReplacer=(key,value)=>value instanceof Set?{__set:[...value]}:value instanceof Map?{__map:[...value]}:typeof value==="function"?undefined:value;
   const netReviver=(key,value)=>value&&typeof value==="object"?(Array.isArray(value.__set)?new Set(value.__set):Array.isArray(value.__map)?new Map(value.__map):value):value;
+  // Côté invité, rien de ce qui vient de l'hôte n'est inséré tel quel dans la page : les textes de l'état perdent
+  // les caractères qui pourraient fermer un attribut ou ouvrir une balise, et le HTML recopié des fenêtres perd
+  // scripts, gestionnaires d'événements (onclick…) et liens « javascript: ». Un hôte trafiqué ne peut donc pas
+  // exécuter de code chez l'invité.
+  const netCleanText=value=>typeof value==="string"?value.replace(/[<>"'`]/g,c=>({"<":"‹",">":"›",'"':"”","'":"’","`":"‘"})[c]):value;
+  const netSafe=value=>value==null?value:JSON.parse(JSON.stringify(value),(key,item)=>netReviver(key,netCleanText(item)));
+  function netSafeHtml(html){
+    const template=document.createElement("template");template.innerHTML=String(html||"");
+    template.content.querySelectorAll("script,iframe,object,embed,link,meta,base,style,form,frame,frameset,template").forEach(node=>node.remove());
+    for(const node of template.content.querySelectorAll("*"))for(const attr of [...node.attributes]){
+      const name=attr.name.toLowerCase();
+      if(name.startsWith("on")||name==="srcdoc"||/(^|:)(href|src|action|formaction|xlink:href)$/.test(name)&&/^\s*(javascript|data:text|vbscript):?/i.test(attr.value.replace(/[\s\u0000-\u001f]/g,"")))node.removeAttribute(attr.name);
+    }
+    return template.innerHTML;
+  }
   function netUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws`;}
   function netSend(msg){if(net.ws?.readyState===1)net.ws.send(JSON.stringify(msg));}
   function netRelay(data){netSend({t:"relay",data});}
@@ -6222,6 +6239,7 @@
     if(msg.t==="error"){const onError=net.onError;netLeave();onError?.(msg.message);return;}
     if(msg.t==="peer-joined"){net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();return;}
     if(msg.t==="peer-left"&&net.role==="host"&&netDraft){net.peer=false;renderNetBadge();netDraft.refresh();return;}
+    if(msg.t==="peer-left"&&net.role==="guest"&&$("#extras-overlay.show .draft-card")){net.peer=false;renderNetBadge();netGuestDraftHostLost();return;}
     if(msg.t==="peer-left"){net.peer=false;renderNetBadge();return;}
     if(msg.t==="relay"){if(net.role==="host")netHostInput(msg.data);else netGuestApply(msg.data);}
   }
@@ -6245,10 +6263,13 @@
   function netHostTick(){
     if(net.role!=="host"||!state)return;
     const owner=netUiOwner();if(owner!==net.owner){net.owner=owner;renderNetBadge();}
-    document.body.classList.toggle("net-wait",owner!==humanTeam);
+    document.body.classList.toggle("net-wait",owner!==humanTeam&&state.status!=="finished");
     if(!net.peer)return;
     const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
-    const payload=JSON.stringify({kind:"snap",state,mode,menuOpen,menuView,movementDraft,owner,factions:matchFactions,scenario:selectedScenarioId,custom,
+    // L'invité ne reçoit ni la main de l'hôte ni l'ordre des pioches : seulement leur nombre de cartes.
+    const hide=list=>(list||[]).map(()=>"cachée");
+    const shared={...state,hands:{...state.hands,[humanTeam]:hide(state.hands?.[humanTeam])},tacticDecks:{fed:hide(state.tacticDecks?.fed),zeon:hide(state.tacticDecks?.zeon)}};
+    const payload=JSON.stringify({kind:"snap",state:shared,mode,menuOpen,menuView,movementDraft,owner,factions:matchFactions,scenario:selectedScenarioId,custom,
       menu:netMirror("#command-menu"),modal:netMirror("#game-modal"),dice:netMirror("#dice-roll-overlay"),phase:netMirror("#phase-transition-overlay")},netReplacer);
     if(payload===net.last)return;net.last=payload;
     netRelay(JSON.parse(payload));
@@ -6258,7 +6279,7 @@
   function netHostInput(data){
     if(data?.kind==="hello"){net.peer=true;net.last="";renderNetBadge();netDraft?.refresh();return;}
     if(data?.kind==="draft-pick"){netDraft?.guestPick(data.uid);return;}
-    if(!state||state.status!=="playing"&&data?.kind!=="path")return;
+    if(!state||state.status!=="playing")return;
     const guestTeam=humanTeam==="fed"?"zeon":"fed";
     if(netUiOwner()!==guestTeam)return;
     if(data.kind==="hex"){if($("#game-modal.show")||$("#dice-roll-overlay.show"))return;handleHexClick(Number(data.q),Number(data.r));return;}
@@ -6273,19 +6294,20 @@
     let el=$(selector);
     if(!snap){if(el)el.classList.remove("show");return;}
     if(!el){el=create();document.body.appendChild(el);}
-    el.innerHTML=snap.html;el.className=snap.cls;
+    el.innerHTML=netSafeHtml(snap.html);el.className=String(snap.cls||"");
   }
-  function netGuestApply(data){
-    if(["draft","draft-cancel","draft-done"].includes(data?.kind)){netGuestDraft(data);return;}
-    if(data?.kind!=="snap")return;
+  function netGuestApply(raw){
+    if(["draft","draft-cancel","draft-done"].includes(raw?.kind)){netGuestDraft(netSafe(raw));return;}
+    if(raw?.kind!=="snap")return;
+    const data={...netSafe({...raw,menu:null,modal:null,dice:null,phase:null}),menu:raw.menu,modal:raw.modal,dice:raw.dice,phase:raw.phase};
     net.snapshot=data;if(data.owner!==net.owner){net.owner=data.owner;renderNetBadge();}
     for(const [faction,squad] of Object.entries(data.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
     matchFactions=data.factions;selectedScenarioId=data.scenario;if(ensureMap(data.scenario))D.map=D.maps[data.scenario];
-    const revive=value=>value==null?value:JSON.parse(JSON.stringify(value),netReviver);
-    state=revive(data.state);mode=revive(data.mode);menuOpen=!!data.menuOpen;menuView=data.menuView||"main";movementDraft=revive(data.movementDraft);
-    document.body.classList.toggle("net-wait",data.owner!==humanTeam);
+    state=data.state;mode=data.mode;menuOpen=!!data.menuOpen;menuView=data.menuView||"main";movementDraft=data.movementDraft;
+    // Fin de partie : l'écran de résultat appartient aux deux joueurs (image, statistiques, retour au titre).
+    document.body.classList.toggle("net-wait",data.owner!==humanTeam&&state?.status!=="finished");
     renderHeader();renderLosButton();renderTimeline();renderBoard();renderUnitCard();renderHand();renderLog();
-    const menu=$("#command-menu");if(menu){menu.innerHTML=data.menu?.html||"";menu.className=data.menu?.cls||menu.className;if(menu.innerHTML){const unit=modeUnit()||activeUnit();if(unit)positionCommandMenu(unit);}}
+    const menu=$("#command-menu");if(menu){menu.innerHTML=netSafeHtml(data.menu?.html);menu.className=String(data.menu?.cls||menu.className);if(menu.innerHTML){const unit=modeUnit()||activeUnit();if(unit)positionCommandMenu(unit);}}
     netMirrorInto("#game-modal",data.modal,()=>{const m=document.createElement("div");m.id="game-modal";return m;});
     netMirrorInto("#dice-roll-overlay",data.dice,()=>{const m=document.createElement("div");m.id="dice-roll-overlay";return m;});
     netMirrorInto("#phase-transition-overlay",data.phase,()=>{const m=document.createElement("div");m.id="phase-transition-overlay";return m;});
@@ -6299,7 +6321,8 @@
     if($("#board")?.dataset.suppressClick)return;
     // Fin de partie : l'image à partager se fabrique chez chacun, à partir de son propre état.
     if(target.closest(".share-card"))return;
-    if(target.closest("#result-share")){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();showShareImage();return;}
+    if(target.closest("#result-share,#result-stats,#play-again")){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      if(target.closest("#result-share"))showShareImage();else if(target.closest("#result-stats"))showStats();else{netLeave();location.reload();}return;}
     const mine=net.owner===humanTeam;
     const stop=()=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();};
     const card=target.closest("#tactic-hand [data-card]");
@@ -6490,14 +6513,14 @@
     const order=DRAFT_ORDER.map((s,i)=>`<i class="${s}${i<d.step?" done":i===d.step?" now":""}">${short(s)}</i>`).join("");
     const cards=d.pool.map(item=>{
       const u=unitOf(item.id),by=d.takenBy[item.uid],can=myTurn&&!d.waiting&&d.legal.includes(item.uid);
-      return `<button type="button" class="squad-unit draft-unit ${by?"taken":""}" data-draft-unit="${item.uid}" ${can?"":"disabled"}><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">HP ${u.hp} · PV ${u.vp} · TL ${u.tl} · ${esc(factionLabel(d.origin[item.from]))}</small>${by?`<em>Prise par ${online?(by===d.viewer?"vous":"votre adversaire"):who(by)}</em>`:""}</span></button>`;
+      return `<button type="button" class="squad-unit draft-unit ${by?"taken":""}" data-draft-unit="${Number(item.uid)}" ${can?"":"disabled"}><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">HP ${u.hp} · PV ${u.vp} · TL ${u.tl} · ${esc(factionLabel(d.origin[item.from]))}</small>${by?`<em>Prise par ${online?(by===d.viewer?"vous":"votre adversaire"):who(by)}</em>`:""}</span></button>`;
     }).join("");
     const waitNote=d.waiting?`<p class="net-error">Code de la partie : <b>${esc(net.code||"…")}</b> — le draft commence dès que votre adversaire a rejoint.</p>`:"";
     return `<span class="eyebrow">DRAFT D’UNITÉS // CHOIX ${Math.min(d.step+1,6)} / 6</span><h2>${title}</h2>${waitNote}
       <p class="squad-hint">Les Unités des deux équipes sont mises en commun. Ordre de pioche : <span class="draft-order">${order}</span> — 3 Unités chacun. Touchez une Unité pour voir sa carte, puis prenez-la.</p>
       <div class="draft-sides">${row("fed")}${row("zeon")}</div>
       <div class="squad-scroll"><div class="squad-grid">${cards}</div></div>
-      ${d.viewer==="zeon"&&online?"":`<div class="extras-actions"><button class="action-btn" data-draft-cancel>Retour au choix des équipes</button></div>`}`;
+      ${d.viewer==="zeon"&&online||done?"":`<div class="extras-actions"><button class="action-btn" data-draft-cancel>Retour au choix des équipes</button></div>`}`;
   }
   function showDraftOverlay(d,onTake,onCancel){
     const scroll=$("#extras-overlay .squad-scroll")?.scrollTop||0;
@@ -6527,14 +6550,15 @@
     const broadcast=()=>{if(online&&net.peer)netRelay({kind:"draft",draft:snapshot("zeon")});};
     const stop=()=>{closed=true;clearTimeout(aiTimer);if(netDraft?.owner===api)netDraft=null;};
     const finish=()=>{
+      if(closed)return;
       const decks={fed:draftDeck(picks.fed,origin.fed),zeon:draftDeck(picks.zeon,origin.zeon)};
-      const factions={fed:E.registerCustomSquad("fed",picks.fed,decks.fed),zeon:E.registerCustomSquad("zeon",picks.zeon,decks.zeon)};
+      const factions={fed:E.registerCustomSquad("fed",picks.fed,decks.fed,"draft"),zeon:E.registerCustomSquad("zeon",picks.zeon,decks.zeon,"draft")};
       if(online)netRelay({kind:"draft-done",picks});
       stop();closeExtras();onDone(factions);
     };
     const pick=(side,uid)=>{
       const item=pool[uid];
-      if(closed||!item||step>=DRAFT_ORDER.length||currentSide()!==side||!legalFor(side,item))return;
+      if(closed||online&&!net.peer||!item||step>=DRAFT_ORDER.length||currentSide()!==side||!legalFor(side,item))return;
       SFX.menuConfirm?.();takenBy[uid]=side;picks[side].push(item.id);step++;
       render();
       if(step>=DRAFT_ORDER.length)setTimeout(finish,isAi("zeon")?500:online?900:250);
@@ -6562,6 +6586,12 @@
     if(data.kind==="draft"){showDraftOverlay(data.draft,uid=>netRelay({kind:"draft-pick",uid}),null);return;}
     if(data.kind==="draft-cancel"){closeExtras();return;}
     if(data.kind==="draft-done"){closeExtras();const board=$("#board");if(board&&!state)board.innerHTML=`<text x="390" y="320" text-anchor="middle" fill="#9fb4c5" font-size="18">Draft terminé — l’hôte choisit le terrain…</text>`;}
+  }
+  // L'hôte a quitté pendant le draft : l'invité peut attendre son retour (le draft revient tout seul) ou partir.
+  function netGuestDraftHostLost(){
+    const overlay=openExtras(`<span class="eyebrow">DRAFT D’UNITÉS</span><h2>Votre adversaire s’est déconnecté</h2><p class="squad-hint">Le draft reprendra ici dès qu’il revient. Vous pouvez aussi quitter la partie.</p><div class="extras-actions"><button class="action-btn" data-draft-quit>Quitter la partie</button></div>`,"Draft d’Unités");
+    overlay.dataset.locked="1";overlay.querySelector(".extras-card").classList.add("draft-card");
+    overlay.querySelector("[data-draft-quit]").addEventListener("click",()=>{netLeave();location.reload();});
   }
   // Carte d'une Unité en grand, avec « Prendre » pendant le draft.
   function showUnitPreview(unit,onTake=null){
@@ -6786,9 +6816,12 @@
     const mvp=resultMvp(),stats=state.unitStats||{};
     const icons=await Promise.all(state.units.map(u=>loadImage(assetPath(u.icon))));
     const columns={fed:state.units.map((u,i)=>[u,icons[i]]).filter(([u])=>u.team==="fed"),zeon:state.units.map((u,i)=>[u,icons[i]]).filter(([u])=>u.team==="zeon")};
-    for(const [team,x0] of [["fed",70],["zeon",W/2+20]]){
+    // 3,5 lignes de 160 px tiennent avant le pied de l’image ; au-delà (renforts), les lignes sont réduites à l’échelle.
+    const rows=Math.max(columns.fed.length,columns.zeon.length,3),k=Math.min(1,560/(rows*160));
+    for(const [team,colX] of [["fed",70],["zeon",W/2+20]]){
       columns[team].forEach(([u,img],i)=>{
-        const y=700+i*160,isMvp=mvp?.unit===u&&mvp.score>0;
+        const x0=0,y=10,isMvp=mvp?.unit===u&&mvp.score>0;
+        g.save();g.translate(colX+(W/2-90)*(1-k)/2,700-10*k+i*160*k);g.scale(k,k);
         g.fillStyle=isMvp?"rgba(240,201,90,.14)":"rgba(255,255,255,.04)";g.fillRect(x0,y-10,W/2-90,130);
         g.strokeStyle=isMvp?"#f0c95a":"rgba(154,184,213,.25)";g.lineWidth=isMvp?4:2;g.strokeRect(x0,y-10,W/2-90,130);
         g.save();g.beginPath();g.arc(x0+65,y+55,48,0,Math.PI*2);g.fillStyle="#f5f7fa";g.fill();g.clip();if(img)g.drawImage(img,x0+17,y+7,96,96);g.restore();
@@ -6804,6 +6837,7 @@
         const s=stats[u.id]||{damage:0,kills:0};
         g.fillStyle="#a9bfd1";g.font=font(24,500);g.fillText(`${s.damage} Dégât${s.damage>1?"s":""} · ${s.kills} destruction${s.kills>1?"s":""}`,x0+130,y+80);
         if(isMvp){g.fillStyle="#f0c95a";g.font=font(24,900);g.fillText("★ MVP",x0+130,y+112);}
+        g.restore();
       });
     }
     g.textAlign="center";g.fillStyle="#6f879a";g.font=font(24,500);

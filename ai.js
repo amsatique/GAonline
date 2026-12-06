@@ -6,7 +6,10 @@
   const hardMode = state => state?.aiMode === "hard";
   // Comportements propres au niveau Difficile, regroupés pour pouvoir les mesurer un par un (state.hardOff, parties automatiques).
   // Banc d'essai (parties automatiques, ?aiTweak=a,b) : si une liste est donnée, la Difficile = la Normale + exactement ces réglages.
-  // La Difficile par défaut = la Normale + « tempo » (attaques jugées plus sévèrement sur leur coût en Chronologie).
+  // La Difficile par défaut = la Normale + « tempo » (attaques jugées plus sévèrement sur leur coût en Chronologie),
+  // plus deux écarts restés dans game.js (aiTakePrimary) : hors scénario de ravitaillement, elle ne fait pas le Dash
+  // de capture d'Objectif de la Normale ; à partir du tour 8 elle presse davantage les Objectifs quand elle doit
+  // attaquer (strategicContext). La mesure ci-dessous a été faite avec ce code.
   // Mesuré le 2026-12-06 : 56,7 % de victoires contre la Normale sur 240 parties (IC 95 % 50–63 %), alors que les
   // quatre anciens groupes (primary, cards, target, position) faisaient 44 %. Ils restent disponibles pour les
   // essais, comme « lookahead », « obj », « rescue » et « dumb » (étalonnage : 1 victoire sur 80).

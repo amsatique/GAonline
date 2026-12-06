@@ -1232,7 +1232,10 @@
       "trait-ef": { name: "Earth Federation", short: "E.F.", color: "#36b7ff", phaseTwoTacticDraw: 3, builderOnly: true },
       "trait-zeon": { name: "Zeon", short: "ZEON", color: "#ff405a", phaseTwoTacticDraw: 3, builderOnly: true },
       "custom-fed": { name: "Équipe libre 1", short: "LIBRE 1", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
-      "custom-zeon": { name: "Équipe libre 2", short: "LIBRE 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
+      "custom-zeon": { name: "Équipe libre 2", short: "LIBRE 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true },
+      // Équipes issues du draft : à part, pour ne pas écraser les équipes libres dont le draft est parti.
+      "draft-fed": { name: "Draft · Joueur 1", short: "DRAFT 1", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
+      "draft-zeon": { name: "Draft · Joueur 2", short: "DRAFT 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
     },
     // Unités choisies pour chaque équipe libre : { "custom-fed": [ids], "custom-zeon": [ids] }.
     customSquads: {},

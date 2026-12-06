@@ -11,6 +11,10 @@ on:
         description: Nombre de parties IA contre IA
         default: "6"
 
+# Lecture seule : les tests n'ont besoin de rien écrire dans le dépôt.
+permissions:
+  contents: read
+
 jobs:
   regressions:
     runs-on: ubuntu-latest
@@ -33,10 +37,14 @@ jobs:
         run: |
           docker build -t gaonline-ci .
           docker run -d --name gaonline-ci -p 8080:8080 gaonline-ci
-          for i in $(seq 1 30); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/healthz >/dev/null && break; sleep 1; done
       - name: Parties IA contre IA
+        # La valeur saisie passe par une variable d'environnement (jamais collée dans la commande) et doit être un nombre.
+        env:
+          GAMES_INPUT: ${{ github.event.inputs.games || '6' }}
         run: |
-          docker run --rm --network host -e GAMES="${{ github.event.inputs.games || '6' }}" -e URL=http://localhost:8080/ \
+          case "$GAMES_INPUT" in ''|*[!0-9]*) echo "games doit être un nombre"; exit 1;; esac
+          docker run --rm --network host -e GAMES="$GAMES_INPUT" -e URL=http://localhost:8080/ \
             -v "$PWD/tests/autoplay.js":/w/autoplay.js:ro -w /w \
             mcr.microsoft.com/playwright:v1.49.1-noble \
             sh -c 'npm i --silent playwright@1.49.1 && node autoplay.js'

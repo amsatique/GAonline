@@ -596,8 +596,8 @@
     while(traits.length||free.length){if(traits.length)rest.push(traits.shift());if(free.length)rest.push(free.shift());}
     return [...group("signature"),...rest].slice(0,size);
   }
-  function registerCustomSquad(side,unitIds,deck){
-    const faction=`custom-${side}`;
+  function registerCustomSquad(side,unitIds,deck,prefix="custom"){
+    const faction=`${prefix}-${side}`;
     DATA.customSquads[faction]=[...unitIds];DATA.tacticDecks[faction]=[...deck];
     return faction;
   }

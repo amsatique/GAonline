@@ -91,8 +91,10 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/ws') || url.pathname === '/asset-list.json') return;
   if (request.mode === 'navigate') {
+    // Seule une vraie page du jeu remplace la copie hors ligne (pas une erreur 404/502 pendant un redéploiement).
     event.respondWith(fetch(request).then(response => {
-      const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('./', copy)); return response;
+      if (response.ok && response.type === 'basic') { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('./', copy)); }
+      return response;
     }).catch(() => caches.match('./')));
     return;
   }
