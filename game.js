@@ -6195,7 +6195,7 @@
   // l'hôte les exécute comme s'ils venaient de son propre écran. Chaque écran se bloque quand c'est à l'autre
   // de décider (son tour, ou une Réaction de son camp), et chacun ne voit que sa propre main.
   // ---------------------------------------------------------------------------
-  const net={role:null,ws:null,code:null,peer:false,owner:null,last:"",timer:null,snapshot:null,onJoined:null,onError:null,retry:0};
+  const net={role:null,ws:null,code:null,token:null,peer:false,owner:null,last:"",timer:null,snapshot:null,onJoined:null,onError:null,retry:0};
   const netReplacer=(key,value)=>value instanceof Set?{__set:[...value]}:value instanceof Map?{__map:[...value]}:typeof value==="function"?undefined:value;
   const netReviver=(key,value)=>value&&typeof value==="object"?(Array.isArray(value.__set)?new Set(value.__set):Array.isArray(value.__map)?new Map(value.__map):value):value;
   function netUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws`;}
@@ -6207,14 +6207,18 @@
     ws.onopen=()=>{net.retry=0;onOpen();};
     ws.onmessage=event=>{let msg;try{msg=JSON.parse(event.data);}catch{return;}netOnMessage(msg);};
     ws.onclose=()=>{if(net.ws!==ws||!net.role)return;net.peer=false;renderNetBadge("Connexion perdue — reconnexion…");
-      setTimeout(()=>{if(net.ws===ws&&net.role)netConnect(()=>netSend(net.role==="host"?{t:"create",code:net.code}:{t:"join",code:net.code}));},Math.min(8000,1000*(++net.retry)));};
+      setTimeout(()=>{if(net.ws===ws&&net.role)netConnect(()=>netSend({t:net.role==="host"?"create":"join",code:net.code,token:net.token||netStoredToken(net.code)}));},Math.min(8000,1000*(++net.retry)));};
   }
-  function netHost(onCreated){net.role="host";netConnect(()=>netSend({t:"create",code:net.code}));net.onJoined=onCreated;}
-  function netJoin(code,onJoined,onError){net.role="guest";net.code=String(code||"").toUpperCase().trim();net.onJoined=onJoined;net.onError=onError;netConnect(()=>netSend({t:"join",code:net.code}));}
-  function netLeave(){const ws=net.ws;Object.assign(net,{role:null,ws:null,code:null,peer:false,owner:null,last:"",snapshot:null});clearInterval(net.timer);net.timer=null;try{ws?.close();}catch{}document.body.classList.remove("net-host","net-guest","net-wait");$("#net-badge")?.remove();}
+  // Jeton secret remis par le serveur : il permet de reprendre sa place après une coupure ou, pour l'invité,
+  // après un rechargement de la page (gardé pour l'onglet, sessionStorage).
+  function netStoredToken(code){try{return code?sessionStorage.getItem(`ga.net.${code}`):null;}catch{return null;}}
+  function netStoreToken(code,token){net.token=token||null;try{if(code&&token)sessionStorage.setItem(`ga.net.${code}`,token);}catch{}}
+  function netHost(onCreated){net.role="host";netConnect(()=>netSend({t:"create",code:net.code,token:net.token}));net.onJoined=onCreated;}
+  function netJoin(code,onJoined,onError){net.role="guest";net.code=String(code||"").toUpperCase().trim();net.token=null;net.onJoined=onJoined;net.onError=onError;netConnect(()=>netSend({t:"join",code:net.code,token:netStoredToken(net.code)}));}
+  function netLeave(){const ws=net.ws;Object.assign(net,{role:null,ws:null,code:null,token:null,peer:false,owner:null,last:"",snapshot:null});clearInterval(net.timer);net.timer=null;try{ws?.close();}catch{}document.body.classList.remove("net-host","net-guest","net-wait");$("#net-badge")?.remove();}
   function netOnMessage(msg){
-    if(msg.t==="created"){net.code=msg.code;net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
-    if(msg.t==="joined"){net.peer=!!msg.host;renderNetBadge();netRelay({kind:"hello"});net.onJoined?.(msg.code);net.onJoined=null;return;}
+    if(msg.t==="created"){net.code=msg.code;netStoreToken(msg.code,msg.token);net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
+    if(msg.t==="joined"){netStoreToken(msg.code,msg.token);net.peer=!!msg.host;renderNetBadge();netRelay({kind:"hello"});net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="error"){const onError=net.onError;netLeave();onError?.(msg.message);return;}
     if(msg.t==="peer-joined"){net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();return;}
     if(msg.t==="peer-left"&&net.role==="host"&&netDraft){net.peer=false;renderNetBadge();netDraft.refresh();return;}
