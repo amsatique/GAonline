@@ -1164,7 +1164,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   .phase-transition-card::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
-
 /* Bazooka Critical: one visible +1 shell per Garrison rescued by Zaku II: Line Breaker. */
 .bazooka-bonus-fx{pointer-events:none}
 .bazooka-bonus-flash{fill:#fff7b0;stroke:#ff9d00;stroke-width:3;filter:drop-shadow(0 0 8px #ff6a00);animation:bazooka-bonus-flash .58s ease-out forwards}
@@ -1189,14 +1188,11 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 
 /* One-player faction select and AI state */
 .faction-select {
+
   
+
   
-  
-  
-  
-  
-  
-  
+
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1204,11 +1200,8 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 .faction-select.show { opacity: 1; visibility: visible; pointer-events: auto; }
 .faction-select-panel:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.faction-select:not(.show) :is(button, [tabindex]) { visibility: hidden; }
-.faction-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
 .faction-option {
-  
-  
+
   
   color: #fff;
   
@@ -1218,18 +1211,12 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-option.fed:hover, .faction-option.fed:focus-visible { border-color: var(--fed); box-shadow: 0 0 22px rgba(54,183,255,.35); }
 .faction-option.zeon:hover, .faction-option.zeon:focus-visible { border-color: var(--zeon); box-shadow: 0 0 22px rgba(255,64,90,.35); }
 .faction-option.special:hover,.faction-option.special:focus-visible { border-color:#ffe05b;box-shadow:0 0 24px rgba(255,224,91,.35); }
-.faction-option.special strong { color:#ffe05b;text-shadow:0 1px 8px rgba(255,224,91,.28); }
-.faction-option:disabled { cursor: not-allowed; transform: none; box-shadow: none; }
-.faction-option img { display: block; }
-.faction-option strong, .faction-option span { display: block; }
-.faction-option span { font-size: .62rem; font-weight: 800; }
-.faction-select-back { cursor: pointer; }
+.faction-option:disabled { cursor: not-allowed; box-shadow: none; }
 .controller-badge { display: inline-block; margin: 0 3px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 3px; color: #eef9ff; font-size: .54rem; font-style: normal; line-height: 1; letter-spacing: .06em; vertical-align: 1px; }
 .controller-badge:empty { display: none; }
 .ai-thinking-chip { color: #ffe075 !important; border-color: rgba(255,208,64,.65) !important; animation: ai-thinking-pulse .9s ease-in-out infinite alternate; }
 @keyframes ai-thinking-pulse { from { opacity: .62; box-shadow: 0 0 0 rgba(255,200,50,0); } to { opacity: 1; box-shadow: 0 0 12px rgba(255,200,50,.28); } }
 @media (max-width: 520px) {
-  .faction-options { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .faction-select, .faction-option, .ai-thinking-chip { transition-duration: .01ms; animation: none !important; }
@@ -1238,36 +1225,21 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 /* Match-side colors are assigned from the selected factions at runtime. */
 .unit-base.fed, .token-counter-bg.fed { stroke: var(--fed); }
 .unit-base.zeon, .token-counter-bg.zeon { stroke: var(--zeon); }
-.objective-flag.fed .objective-cloth { fill: var(--fed); }
-.objective-flag.zeon .objective-cloth { fill: var(--zeon); }
-.attack-targeting-fx.team-fed .targeting-guide,
-.attack-targeting-fx.team-fed .targeting-ring { stroke: var(--fed); }
-.attack-targeting-fx.team-zeon .targeting-guide,
-.attack-targeting-fx.team-zeon .targeting-ring { stroke: var(--zeon); }
-.objective-capture-fx.fed, .objective-score-fx.fed { --capture: var(--fed); --score: var(--fed); }
-.objective-capture-fx.zeon, .objective-score-fx.zeon { --capture: var(--zeon); --score: var(--zeon); }
 
 /* v70 Secret Team reveal drawer */
 .faction-options-shell {
-  
-  
+
   
   
   transition: grid-template-columns .28s ease;
 }
-.faction-options-shell > .faction-options {
-  grid-template-columns: repeat(2,minmax(0,1fr));
-}
 .secret-team-toggle {
-  
-  
+
   
   padding: 0;
+
   
-  
-  
-  
-  
+
   
   font-weight: 900;
   line-height: 1;
@@ -1279,33 +1251,21 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   height: 100%;
 }
 .secret-team-question {
+
   
+
   
+
   
-  
-  
-  border: 2px solid rgba(54,183,255,.56);
-  
-  
-  
-  box-shadow: inset 0 0 22px rgba(54,183,255,.16),0 0 18px rgba(54,183,255,.16);
-  
+
   font-weight: 950 !important;
-  line-height: 1;
-  
-}
-.secret-team-option > span:last-child {
-  color: #7bbfe5;
-  letter-spacing: .14em;
+
 }
 @media (max-width:520px) {
-  .faction-options-shell > .faction-options { grid-template-columns:1fr; }
-  .secret-team-option { display:grid; grid-template-columns:72px 1fr; align-items:center; text-align:left; }
 }
 @media (prefers-reduced-motion:reduce) {
   .faction-select-panel,.faction-options-shell,.secret-team-toggle,.secret-team-drawer { transition-duration:.01ms !important; }
 }
-
 
 /* v72 Team Select Hologram + Opponent Alert */
 .faction-select {
@@ -1321,11 +1281,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-select-panel {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  border-color: rgba(var(--select-accent-rgb),.74);
+
   
-  
-  
+
   transition: width .28s ease,padding .28s ease,box-shadow .28s ease,border-color .22s ease,background .22s ease;
 }
 .faction-select-panel::before,
@@ -1348,8 +1306,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   animation:faction-holo-scan 4.8s linear infinite;
 }
 .faction-select-panel::after {
-  left:-36%;
-  right:auto;
+
   
   
   transform:skewX(-12deg);
@@ -1392,37 +1349,14 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   text-align:left;
 }
 .ai-mode-option strong,.ai-mode-option small { display:block; }
-.ai-mode-option strong { color:inherit; font-size:.72rem; letter-spacing:.09em; }
+.ai-mode-option strong { font-size:.72rem; letter-spacing:.09em; }
 .ai-mode-option small { margin-top:3px; color:#738a99; font-size:.48rem; letter-spacing:.1em; }
 .ai-mode-option.selected { border-color:var(--select-accent); color:#fff; background:rgba(var(--select-accent-rgb),.14); box-shadow:inset 3px 0 0 var(--select-accent),0 0 14px rgba(var(--select-accent-rgb),.12); }
 .ai-mode-option:focus-visible { outline:2px solid var(--select-accent); outline-offset:2px; }
-.faction-options-shell {
-  position:relative;
-}
-.faction-option {
-  
-  
-  border-color:rgba(var(--select-accent-rgb),.17);
-  
-  
-}
-.faction-option::after {
-  
-  
-  
-  pointer-events:none;
-  
-  
-  transform:translateY(-120%);
-  
-}
-.faction-option:nth-child(2)::after { animation-delay:1.15s; }
-.secret-team-option::after { animation-delay:2.1s; }
 
 /* Hidden-team arrow follows the select-window theme; never uses the Secret Team green. */
 .secret-team-toggle {
-  border-color:rgba(var(--select-accent-rgb),.36);
-  
+
   
   box-shadow:inset 0 0 10px rgba(var(--select-accent-rgb),.06);
   text-shadow:0 0 8px rgba(var(--select-accent-rgb),.28);
@@ -1433,10 +1367,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   color:var(--select-accent);
   
   opacity:1;
-}
-.faction-select-back {
-  
-  text-shadow:0 0 8px rgba(var(--select-accent-rgb),.15);
 }
 
 @keyframes faction-holo-scan {
@@ -1464,20 +1394,16 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 
 /* v82 Team Library groups + classified Secret Team noise */
 .faction-groups {
-  
-  
+
   
   min-width:0;
 }
 .faction-group-title {
+
   
+
   
-  
-  
-  
-  
-  
-  
+
   
   font-weight:900;
   
@@ -1486,28 +1412,18 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-group-title span {
   display:grid;
   place-items:center;
+
   
-  height:18px;
-  
-  
-  font-size:.52rem;
+
   letter-spacing:.08em;
 }
 .faction-option.white-devil:hover,.faction-option.white-devil:focus-visible {
   border-color:#69d3ff;
   box-shadow:0 0 22px rgba(54,183,255,.35);
 }
-.faction-option.white-devil strong {
-  color:#bcecff;
-  text-shadow:0 1px 8px rgba(54,183,255,.28);
-}
 .faction-option.rival:hover,.faction-option.rival:focus-visible {
   border-color:#ff5067;
   box-shadow:0 0 22px rgba(255,80,103,.32);
-}
-.faction-option.rival strong {
-  color:#ff9aa8;
-  text-shadow:0 1px 8px rgba(255,80,103,.25);
 }
 .secret-team-question {
   position:relative;
@@ -1573,15 +1489,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 
 /* v83 Team Select: stacked library rows with Secret drawer below */
-.faction-select {
-  overflow-y:auto;
-  align-items:start;
-  padding-block:18px;
-}
 .faction-options-shell,
 .faction-select.secret-revealed .faction-options-shell {
-  
-  
+
   
   align-items:stretch;
 }
@@ -1589,46 +1499,31 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-select.secret-revealed .secret-team-toggle {
   justify-self:center;
   align-self:center;
-  
-  
+
   
   
 }
 .secret-team-drawer,
 .faction-select.secret-revealed .secret-team-drawer {
-  
-  
+
   
   width:100%;
+
+  
+
   
   
-  
-  
-  
-  
-  
-}
-.secret-team-option {
-  
-  min-width:0;
 }
 @media (max-width:430px) {
-  .faction-select-panel,
-  .faction-select.secret-revealed .faction-select-panel { padding-inline:14px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .secret-team-drawer { transition-duration:.01ms !important; }
 }
 
 /* v94 Team Select // Mobile Suit tactical roster */
-.faction-select {
-  --panel-bg: rgba(3,12,21,.96);
-  
-}
 .faction-select-panel,
 .faction-select.secret-revealed .faction-select-panel {
-  
-  
+
   
   clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% calc(100% - 18px),calc(100% - 18px) 100%,26px 100%,0 calc(100% - 26px));
   border:1px solid rgba(var(--select-accent-rgb),.62);
@@ -1648,8 +1543,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   animation:none;
 }
 .faction-select-panel .eyebrow {
-  
-  
+
   gap:8px;
   
   border-left:3px solid var(--select-accent);
@@ -1659,23 +1553,19 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 .faction-select-panel .eyebrow::before { content:"◆"; font-size:.5rem; opacity:.72; }
 .faction-select-panel h2 {
-  
-  
+
   
   text-transform:uppercase;
 }
 .faction-select-panel > p {
-  
-  
+
   padding-bottom:11px;
   border-bottom:1px solid rgba(var(--select-accent-rgb),.18);
-  
-  
+
 }
 .faction-group {
   position:relative;
-  
-  
+
   
   box-shadow:none;
 }
@@ -1691,11 +1581,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-group-title {
   position:relative;
   z-index:1;
+
   
-  
-  
-  
-  
+
   border:0;
   color:#d7e8f2;
   font-size:.68rem;
@@ -1719,24 +1607,19 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .faction-group-options {
   position:relative;
   z-index:1;
-  
-  
+
   
 }
 .faction-option {
   --team-card:#69d3ff;
+
   
-  
-  
-  
-  
+
   
   column-gap:12px;
+
   
-  
-  
-  
-  
+
   
   
 }
@@ -1809,14 +1692,11 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 .secret-team-toggle,
 .faction-select.secret-revealed .secret-team-toggle {
+
   
+
   
-  
-  
-  
-  
-  
-  
+
   letter-spacing:.16em;
 }
 .secret-team-toggle:hover,.secret-team-toggle:focus-visible,
@@ -1835,12 +1715,10 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
 }
 .faction-select-back {
-  
-  
+
   gap:7px;
   margin-top:12px;
-  
-  
+
   
   
   letter-spacing:.04em;
@@ -1870,8 +1748,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 }
 .faction-option .faction-option-art > img,
 .faction-option .secret-team-question {
-  
-  
+
   
   
   grid-row:auto;
@@ -1880,11 +1757,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   display:block;
   
   min-width:0;
+
   
-  
-  
-  
-  
+
   
 }
 .faction-option-copy strong::after { display:none !important; content:none !important; }
@@ -1892,21 +1767,17 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   display:block;
   
   min-width:0;
+
   
-  
-  
-  
-  
+
 }
 .faction-option-copy em {
   display:block;
   
   margin-top:10px;
+
   
-  
-  
-  
-  
+
 }
 .faction-option-action {
   
@@ -1914,14 +1785,11 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   bottom:10px;
   display:inline-flex;
   align-items:center;
+
   
+
   
-  
-  
-  
-  
-  
-  
+
   
 }
 .faction-option:hover .faction-option-action,
@@ -1931,7 +1799,6 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   box-shadow:0 0 10px color-mix(in srgb,var(--team-card) 18%,transparent);
 }
 .secret-team-option .faction-option-copy > span { color:#8eb6c9; }
-
 
 @media (max-width:430px) {
   .faction-group-title { font-size:.62rem; }
@@ -1949,8 +1816,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
   .faction-option-action {
     right:8px;
     bottom:8px;
-    
-    
+
     font-size:.42rem;
   }
 }
