@@ -1993,18 +1993,18 @@
     if (base) {
       const faction=factionForSide(base.team);
       const palette=sidePalette(base.team);
-      return { type:"base", team:base.team, faction, icon:assetPath(`assets/tokens/base-${palette}.png`) };
+      return { type:"base", team:base.team, faction, icon:assetPath(`assets/tokens/base-${palette}.webp`) };
     }
     const garrison = state.garrisons.find(x => x.q===q && x.r===r);
     if (garrison) {
       const faction=factionForSide(garrison.team);
       const palette=sidePalette(garrison.team);
-      return { type:"garrison", id:garrison.id, team:garrison.team, faction, q:garrison.q, r:garrison.r, hp:garrison.hp, icon:assetPath(`assets/tokens/garrison-${palette}.png`) };
+      return { type:"garrison", id:garrison.id, team:garrison.team, faction, q:garrison.q, r:garrison.r, hp:garrison.hp, icon:assetPath(`assets/tokens/garrison-${palette}.webp`) };
     }
     const objective = state.objectives.find(x => !x.carrierId&&x.q===q && x.r===r);
     if (objective&&!E.supplyScenario(state)) return { type:"objective", team:objective.owner || "neutral", objective };
-    if (state.energy.some(x => x.q===q && x.r===r)) return { type:"energy", team:"neutral", icon:assetPath("assets/tokens/energy.png") };
-    if (state.upgrades.some(x => x.q===q && x.r===r)) return { type:"upgrade", team:"neutral", icon:assetPath("assets/tokens/mystery.png") };
+    if (state.energy.some(x => x.q===q && x.r===r)) return { type:"energy", team:"neutral", icon:assetPath("assets/tokens/energy.webp") };
+    if (state.upgrades.some(x => x.q===q && x.r===r)) return { type:"upgrade", team:"neutral", icon:assetPath("assets/tokens/mystery.webp") };
     if(objective)return {type:"objective",team:objective.owner||"neutral",objective};
     return null;
   }
@@ -2023,14 +2023,14 @@
       if (type === "shield") {
         const inactive=Math.min(count,unit.inactiveShields||0);
         const active=count-inactive;
-        if(active) effects.push({ type, kind:"buff", icon:assetPath(`assets/tokens/${type}.png`), count:active, title:`Amélioration Bouclier active ×${active}` });
-        if(inactive) effects.push({ type:"shield-inactive", kind:"temporary", icon:assetPath(`assets/tokens/${type}.png`), count:inactive, title:`Amélioration Bouclier face cachée ×${inactive} — redevient active au début de la prochaine Activation` });
-      } else effects.push({ type, kind:"buff", icon:assetPath(`assets/tokens/${type}.png`), count, title:`Amélioration ${upgradeLabels[type]} ×${count}` });
+        if(active) effects.push({ type, kind:"buff", icon:assetPath(`assets/tokens/${type}.webp`), count:active, title:`Amélioration Bouclier active ×${active}` });
+        if(inactive) effects.push({ type:"shield-inactive", kind:"temporary", icon:assetPath(`assets/tokens/${type}.webp`), count:inactive, title:`Amélioration Bouclier face cachée ×${inactive} — redevient active au début de la prochaine Activation` });
+      } else effects.push({ type, kind:"buff", icon:assetPath(`assets/tokens/${type}.webp`), count, title:`Amélioration ${upgradeLabels[type]} ×${count}` });
     }
     for (const type of ["fracture","slow","disarm"]) {
-      if (unit.statuses?.[type]) effects.push({ type, kind:"status", icon:assetPath(`assets/tokens/${type}.png`), title:statusLabels[type] });
+      if (unit.statuses?.[type]) effects.push({ type, kind:"status", icon:assetPath(`assets/tokens/${type}.webp`), title:statusLabels[type] });
     }
-    if (unit.tempStrength > 0) effects.push({ type:"temp-strength", kind:"temporary", icon:assetPath("assets/tokens/strength.png"), count:`+${unit.tempStrength}`, title:`Force temporaire +${unit.tempStrength}` });
+    if (unit.tempStrength > 0) effects.push({ type:"temp-strength", kind:"temporary", icon:assetPath("assets/tokens/strength.webp"), count:`+${unit.tempStrength}`, title:`Force temporaire +${unit.tempStrength}` });
     if (unit.tempAccuracy > 0) effects.push({ type:"temp-accuracy", kind:"temporary", text:`PRÉC+${unit.tempAccuracy}`, title:`Précision temporaire +${unit.tempAccuracy}` });
     if (unit.destroyUpgradeAfterAttack) effects.push({ type:"checkmate", kind:"temporary", text:"AMÉ−1", title:"Checkmate — après l’attaque, détruit 1 Amélioration de la cible" });
     if (Number.isFinite(unit.critFloorOverride)) {
@@ -2574,8 +2574,8 @@
     const destroyed=state.destroyedGarrisons?.[unit.team]||0;
     const rescued=state.rescuedGarrisons?.[unit.team]||0;
     const enemyTeam=unit.team==="fed"?"zeon":"fed";
-    const destroyedIcon=assetPath(`assets/tokens/garrison-${sidePalette(enemyTeam)}.png`);
-    const rescuedIcon=assetPath(`assets/tokens/garrison-${sidePalette(unit.team)}.png`);
+    const destroyedIcon=assetPath(`assets/tokens/garrison-${sidePalette(enemyTeam)}.webp`);
+    const rescuedIcon=assetPath(`assets/tokens/garrison-${sidePalette(unit.team)}.webp`);
     return `<div class="active-hud-inner" style="--team:${sideColor(unit.team)}">
       <div class="active-unit-pane">
         <div class="active-unit-main">
@@ -6461,7 +6461,7 @@
     const plain=(inner,cls="")=>`<svg class="cheat-svg" viewBox="-30 -30 60 60" aria-hidden="true"><g class="hex elevation-0 map-sleeping-leviathan ${cls}"><polygon points="${hexPoints(0,0,26)}"></polygon>${inner}</g></svg>`;
     const token=(file,counter=null,team="fed")=>plain(`<image class="feature-token" href="${assetPath(file)}" x="-14" y="-14" width="28" height="28"></image>${counter!=null?`<circle class="token-counter-bg ${team}" cx="11" cy="10" r="7"></circle><text class="token-counter" x="11" y="10">${counter}</text>`:""}`);
     const badge=(kind,type,content)=>`<svg class="cheat-svg cheat-badge" viewBox="-12 -12 24 24" aria-hidden="true"><g class="map-effect-badge ${kind} ${type}"><rect class="effect-back" x="-8" y="-8" width="16" height="16" rx="3"></rect>${content.startsWith("assets/")?`<image class="effect-icon" href="${assetPath(content)}" x="-7" y="-7" width="14" height="14"></image>`:`<text class="effect-text" x="0" y="0">${content}</text>`}</g></svg>`;
-    const unit=(extra="",cls="")=>`<svg class="cheat-svg" viewBox="-32 -36 64 72" aria-hidden="true"><defs><clipPath id="cheat-clip${cls||"a"}"><circle cx="0" cy="-2" r="17"></circle></clipPath></defs><g class="unit-node ${cls}"><circle class="unit-base fed" cx="0" cy="0" r="20"></circle><image class="unit-portrait" href="${assetPath("assets/icons/gundam.png")}" x="-18" y="-20" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#cheat-clip${cls||"a"})"></image>${extra}<rect class="unit-hp-bg" x="-20" y="20" width="40" height="5" rx="2"></rect><rect class="unit-hp" x="-19" y="21" width="26" height="3" rx="1"></rect></g></svg>`;
+    const unit=(extra="",cls="")=>`<svg class="cheat-svg" viewBox="-32 -36 64 72" aria-hidden="true"><defs><clipPath id="cheat-clip${cls||"a"}"><circle cx="0" cy="-2" r="17"></circle></clipPath></defs><g class="unit-node ${cls}"><circle class="unit-base fed" cx="0" cy="0" r="20"></circle><image class="unit-portrait" href="${assetPath("assets/icons/gundam.webp")}" x="-18" y="-20" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#cheat-clip${cls||"a"})"></image>${extra}<rect class="unit-hp-bg" x="-20" y="20" width="40" height="5" rx="2"></rect><rect class="unit-hp" x="-19" y="21" width="26" height="3" rx="1"></rect></g></svg>`;
     const vp=D.rules.rescue.vp;
     const sections=[
       ["Le terrain",[
@@ -6473,10 +6473,10 @@
       ]],
       ["Sur les cases",[
         [plain(`<g class="objective-flag neutral"><path class="objective-pole" d="M -7 13 V -12"></path><path class="objective-cloth" d="M -6 -11 L 11 -6 L -6 1 Z"></path><path class="objective-base" d="M -13 13 H -1"></path><text class="obj-number" x="1" y="-5">1</text><g class="obj-vp"><rect x="-18" y="14" width="36" height="12" rx="3"></rect><text x="0" y="23">5 PV</text></g></g>`),"Objectif","Numéro et PV qu’il rapporte en fin de Phase. Le drapeau prend la couleur du camp qui le contrôle. Sur Azure Fang, c’est une caisse à ramasser et à garder."],
-        [token("assets/tokens/energy.png"),"Énergie","Récupérée par l’Unité qui passe ou s’arrête dessus. Paie les capacités de Commandement et certaines Réactions."],
-        [token("assets/tokens/mystery.png"),"Amélioration mystère","Récupérée en passant ou en s’arrêtant dessus ; révèle un Bouclier, une Force ou une Vitesse."],
-        [token("assets/tokens/garrison-blue.png",3),"Garnison","Le chiffre donne ses HP. La détruire rapporte "+vp+" PV à l’adversaire ; son camp peut la secourir (Portée 1) pour "+vp+" PV. Une Garnison ennemie bloque le passage."],
-        [token("assets/tokens/base-blue.png"),"Base","Les Unités de ce camp s’y déploient et doivent avancer pour en sortir. Personne ne peut s’y arrêter."],
+        [token("assets/tokens/energy.webp"),"Énergie","Récupérée par l’Unité qui passe ou s’arrête dessus. Paie les capacités de Commandement et certaines Réactions."],
+        [token("assets/tokens/mystery.webp"),"Amélioration mystère","Récupérée en passant ou en s’arrêtant dessus ; révèle un Bouclier, une Force ou une Vitesse."],
+        [token("assets/tokens/garrison-blue.webp",3),"Garnison","Le chiffre donne ses HP. La détruire rapporte "+vp+" PV à l’adversaire ; son camp peut la secourir (Portée 1) pour "+vp+" PV. Une Garnison ennemie bloque le passage."],
+        [token("assets/tokens/base-blue.webp"),"Base","Les Unités de ce camp s’y déploient et doivent avancer pour en sortir. Personne ne peut s’y arrêter."],
         [plain(`<g class="interaction-point"><polygon points="${hexPoints(0,0,13)}"></polygon><text x="0" y="3.5" text-anchor="middle">FC</text></g>`),"Point d’interaction","Terminez un déplacement dessus pour recevoir 2 Fusion Charges, à poser depuis le menu de l’Unité (Portée 3)."],
         [plain(`<g class="fusion-charge zeon"><path d="M 0 -11 L 10 0 L 0 11 L -10 0 Z"></path><circle cx="0" cy="0" r="3"></circle></g>`),"Fusion Charge · Space Mine","Explose quand un ennemi termine un déplacement dessus ou à côté. Fusion Charge : 1 Dégât et Fracture. Space Mine : 2 Dégâts."],
       ]],
@@ -6485,12 +6485,12 @@
         [unit(`<circle class="engaged-outline" cx="0" cy="0" r="22.25"></circle><g class="engaged-persistent-badge"><rect x="-21" y="-29" width="42" height="11" rx="4"></rect><text x="0" y="-23.4">ENGAGÉ</text></g>`,"engaged"),"Engagée","Adjacente à un ennemi : son déplacement perd 1 case."],
       ]],
       ["Améliorations et états",[
-        [badge("buff","shield","assets/tokens/shield.png"),"Bouclier","Bloque 1 Dégât, puis se retourne face cachée (grisé) jusqu’au début de la prochaine Activation de l’Unité."],
-        [badge("buff","strength","assets/tokens/strength.png"),"Force","+1 dé d’attaque par jeton."],
-        [badge("buff","speed","assets/tokens/speed.png"),"Vitesse","Avancée +1 case par jeton."],
-        [badge("status","fracture","assets/tokens/fracture.png"),"Fracture","La prochaine attaque qui lui inflige 3 Dégâts ou plus en inflige 3 de plus, puis Fracture est retirée."],
-        [badge("status","slow","assets/tokens/slow.png"),"Ralenti","L’Unité doit utiliser son Avancée pour retirer Ralenti, sans se déplacer."],
-        [badge("status","disarm","assets/tokens/disarm.png"),"Désarmement","À sa prochaine attaque, l’Unité relance ses Touches et l’effet Critique est annulé, puis Désarmement est retiré."],
+        [badge("buff","shield","assets/tokens/shield.webp"),"Bouclier","Bloque 1 Dégât, puis se retourne face cachée (grisé) jusqu’au début de la prochaine Activation de l’Unité."],
+        [badge("buff","strength","assets/tokens/strength.webp"),"Force","+1 dé d’attaque par jeton."],
+        [badge("buff","speed","assets/tokens/speed.webp"),"Vitesse","Avancée +1 case par jeton."],
+        [badge("status","fracture","assets/tokens/fracture.webp"),"Fracture","La prochaine attaque qui lui inflige 3 Dégâts ou plus en inflige 3 de plus, puis Fracture est retirée."],
+        [badge("status","slow","assets/tokens/slow.webp"),"Ralenti","L’Unité doit utiliser son Avancée pour retirer Ralenti, sans se déplacer."],
+        [badge("status","disarm","assets/tokens/disarm.webp"),"Désarmement","À sa prochaine attaque, l’Unité relance ses Touches et l’effet Critique est annulé, puis Désarmement est retiré."],
         [badge("temporary","critical","C7"),"Effets temporaires","Pastilles texte (C7, TL−1, PRÉC+1…) : bonus valables pendant l’Activation ou pour la prochaine attaque. Survolez-les pour le détail."],
       ]],
       ["Abréviations",[

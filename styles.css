@@ -2620,7 +2620,7 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
    du scénario couvre tout l'écran (comme le choix d'équipe) au lieu de rester dans la colonne du titre. */
 .title-screen::before {
   content:""; position:absolute; inset:-40px; z-index:0; pointer-events:none;
-  background:url("assets/title/title-screen.png") center/cover no-repeat;
+  background:url("assets/title/title-screen.webp") center/cover no-repeat;
   filter:blur(28px) brightness(.42) saturate(1.2);
 }
 .title-stage { z-index:1; }
@@ -2667,8 +2667,8 @@ body.cb .fusion-charge.zeon path { stroke:#ff9a1f; stroke-dasharray:4 2; } body.
 body.cb .objective-flag.zeon .objective-cloth { fill:#ff9a1f; stroke:#fff; stroke-width:1.2; stroke-dasharray:3 2; filter:none; }
 body.cb .score.zeon { border-right-color:#ff9a1f; }
 body.cb .timeline-icon.side-red { border-style:dashed; }
-body.cb #board image[href*="-red.png"] { filter:hue-rotate(40deg) saturate(1.5) brightness(1.1) drop-shadow(0 2px 2px rgba(0,0,0,.72)); }
-body.cb .garrison-record img[src*="-red.png"] { filter:hue-rotate(40deg) saturate(1.5) brightness(1.1); }
+body.cb #board image[href*="-red.webp"] { filter:hue-rotate(40deg) saturate(1.5) brightness(1.1) drop-shadow(0 2px 2px rgba(0,0,0,.72)); }
+body.cb .garrison-record img[src*="-red.webp"] { filter:hue-rotate(40deg) saturate(1.5) brightness(1.1); }
 /* Cases attaquables : contour blanc hachuré, pour ne pas dépendre du rouge */
 body.cb .hex.targetable > polygon:first-child, body.cb .hex.aoe-visible > polygon:first-child { stroke:#fff; stroke-dasharray:5 3; stroke-width:3; }
 body.cb #board.iso.attack-mode .unit-node.iso-figure.is-target .unit-figure { filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px rgba(255,154,31,.9)); }
@@ -2817,3 +2817,13 @@ body.dice-kept #game-modal.show { z-index: 70; }
 .unit-card-modal { width: min(820px, 96vw); }
 .modal-card-image.unit-sheet { width: auto; max-width: 100%; max-height: min(52vh, 500px); max-height: min(52dvh, 500px); }
 .unit-inspection-hud { width: min(820px, 100%); }
+
+/* Barre du haut en partie, entre téléphone et grand écran (iPad portrait, petits portables) : marque + boutons
+   sur la première ligne, score sur la seconde. En une seule ligne, il faut ~1420 px (sinon noms coupés, chevauchements). */
+@media (max-width: 1400px) and (min-width: 521px) {
+  .topbar { grid-template-columns: minmax(0,1fr) auto; row-gap: 8px; }
+  .match-state { grid-column: 1 / -1; grid-row: 2; justify-self: center; width: min(100%, 620px); grid-template-columns: 1fr 1.15fr 1fr; }
+}
+@media (min-width: 1401px) {
+  .match-state { grid-template-columns: 170px 155px 170px; }
+}

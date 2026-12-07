@@ -4,8 +4,8 @@
   const units = [
     {
       id: "gundam", team: "fed", name: "Gundam", model: "RX-78-2", role: "The Battle Begins",
-      hp: 11, vp: 5, tl: 2, card: "assets/cards/units/classic/card-001.jpg", portrait: "right",
-      icon: "assets/icons/gundam.png",
+      hp: 11, vp: 5, tl: 2, card: "assets/cards/units/classic/card-001.webp", portrait: "right",
+      icon: "assets/icons/gundam.webp",
       weapons: [
         { id: "beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 2, effect: "shieldBreak", critical: "gainStrength", criticalTiming: "afterCombatDamage" },
         { id: "beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 5, critical: "damage2" }
@@ -15,8 +15,8 @@
     },
     {
       id: "guncannon", team: "fed", name: "Guncannon", model: "RX-77-2", role: "Rookie Artillery",
-      hp: 10, vp: 4, tl: 2, card: "assets/cards/units/classic/card-000.jpg", portrait: "right",
-      icon: "assets/icons/guncannon.png",
+      hp: 10, vp: 4, tl: 2, card: "assets/cards/units/classic/card-000.webp", portrait: "right",
+      icon: "assets/icons/guncannon.webp",
       weapons: [
         { id: "gc-rifle", name: "Beam Rifle", timeline: 2, range: 3, strength: 2, critical: "slow" },
         { id: "low-recoil-240", name: "240mm Low-Recoil Cannon", timeline: 3, range: 3, strength: 4, critical: "dashRescueTimeline0", criticalTiming: "afterCombatDamage" }
@@ -26,8 +26,8 @@
     },
     {
       id: "guntank", team: "fed", name: "Guntank", model: "RX-75", role: "Tanks Deploy",
-      hp: 9, vp: 3, tl: 3, card: "assets/cards/units/classic/card-002.jpg", portrait: "right",
-      icon: "assets/icons/guntank.png",
+      hp: 9, vp: 3, tl: 3, card: "assets/cards/units/classic/card-002.webp", portrait: "right",
+      icon: "assets/icons/guntank.webp",
       weapons: [
         { id: "bop-missile", name: "Quadruple Bop Missile", timeline: 2, range: 3, strength: 2, effect: "objectiveBonus", critical: "fracture", criticalTiming: "afterCombatDamage" },
         { id: "low-recoil-120", name: "120mm Low-Recoil Cannon", timeline: 4, range: 4, strength: 4, ignoreLos: true, critical: "slow" }
@@ -37,8 +37,8 @@
     },
     {
       id: "chars-zaku", team: "zeon", name: "Char’s Zaku II", model: "MS-06S", role: "The Red Rival",
-      hp: 8, vp: 5, tl: 1, card: "assets/cards/units/classic/card-003.jpg", portrait: "right", weaponBadge: "AXE",
-      icon: "assets/icons/chars-zaku.png",
+      hp: 8, vp: 5, tl: 1, card: "assets/cards/units/classic/card-003.webp", portrait: "right", weaponBadge: "AXE",
+      icon: "assets/icons/chars-zaku.webp",
       weapons: [
         { id: "char-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 3, critical: "fracture", criticalTiming: "afterCombatDamage" },
         { id: "char-machine-gun", name: "Machine Gun", timeline: 3, range: 2, strength: 5, critical: "dashTimeline0", criticalTiming: "afterCombatDamage" }
@@ -49,8 +49,8 @@
     },
     {
       id: "zaku-line", team: "zeon", name: "Zaku II", model: "MS-06", role: "Line Breaker",
-      hp: 9, vp: 4, tl: 2, card: "assets/cards/units/classic/card-004.jpg", portrait: "right", weaponBadge: "BZK",
-      icon: "assets/icons/zaku-bazooka.png",
+      hp: 9, vp: 4, tl: 2, card: "assets/cards/units/classic/card-004.webp", portrait: "right", weaponBadge: "BZK",
+      icon: "assets/icons/zaku-bazooka.webp",
       weapons: [
         { id: "cracker-grenade", name: "Cracker Grenade", timeline: 2, range: 3, strength: 2, effect: "splash", critical: "splashDamage1" },
         { id: "bazooka", name: "Bazooka", timeline: 3, range: 3, strength: 4, critical: "rescuedGarrisonDamage" }
@@ -60,8 +60,8 @@
     },
     {
       id: "zaku-enforcer", team: "zeon", name: "Zaku II", model: "MS-06", role: "Enforcer",
-      hp: 11, vp: 4, tl: 2, card: "assets/cards/units/classic/card-005.jpg", portrait: "right", weaponBadge: "AXE",
-      icon: "assets/icons/zaku-heat-hawk.png",
+      hp: 11, vp: 4, tl: 2, card: "assets/cards/units/classic/card-005.webp", portrait: "right", weaponBadge: "AXE",
+      icon: "assets/icons/zaku-heat-hawk.webp",
       weapons: [
         { id: "shoulder-bash", name: "Shoulder Bash", timeline: 2, range: 1, strength: 3, critical: "push2" },
         { id: "enforcer-heat-hawk", name: "Heat Hawk", timeline: 4, range: 1, strength: 5, effect: "destroyUpgrade", critical: "slow" }
@@ -72,7 +72,7 @@
     {
       id: "wing-zero-ew", team: "white-devil", name: "Wing Gundam Zero [EW]", model: "XXXG-00W0", role: "Wing of Destruction",
       hp: 12, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-wing-gundam-zero-en.webp", portrait: "right",
-      icon: "assets/icons/icon-wing-gundam-zero.png",
+      icon: "assets/icons/team-white-devil.webp",
       weapons: [
         { id: "wing-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 4, critical: "move2IgnoreEngagement", criticalTiming: "afterCombatDamage" },
         { id: "twin-buster-rifle", name: "Twin Buster Rifle", timeline: 4, range: "SP", strength: 6, aoe: "twinBuster", critical: "criticalDamageUpTo4" }
@@ -84,7 +84,7 @@
     {
       id: "gundam-vidar", team: "rival", name: "Gundam Vidar", model: "ASW-G-XX", role: "Cold Justice",
       hp: 13, vp: 7, tl: 1, card: "assets/cards/units/st01/unit-gundam-vidar-en.webp", portrait: "right",
-      icon: "assets/icons/icon-gundam-vidar.png",
+      icon: "assets/icons/icon-gundam-vidar.webp",
       weapons: [
         { id: "vidar-handgun", name: "Handguns", timeline: 3, range: 2, strength: 3, critical: "repeatAtTimeline0", criticalTiming: "afterCombatDamage" },
         { id: "buret-saber", name: "Burst Saber", timeline: 4, range: 1, strength: 8, critical: "damage2" }
@@ -95,7 +95,7 @@
     {
       id: "barbatos-lupus-rex", team: "white-devil", name: "Gundam Barbatos Lupus Rex", model: "ASW-G-08", role: "Final Stand",
       hp: 17, vp: 10, tl: 2, card: "assets/cards/units/st01/unit-gundam-barbatos-lupus-rex-en.webp", portrait: "right",
-      icon: "assets/icons/icon-gundam-barbatos-lupus-rex.png",
+      icon: "assets/icons/icon-gundam-barbatos-lupus-rex.webp",
       weapons: [
         { id: "rex-claws", name: "Rex Claws", timeline: 2, range: 1, strength: 3, critical: "slow" },
         { id: "tail-blade", name: "Tail Blade", timeline: 4, range: 2, strength: 7, preAttack: "pull1", critical: "damage1" }
@@ -107,7 +107,7 @@
     {
       id: "hero-gundam", traits: ["trait-ef"], team: "white-devil", name: "Gundam [Hero of Side 7]", model: "RX-78-2", role: "Legendary Hero",
       hp: 15, vp: 8, tl: 2, card: "assets/cards/units/st01/unit-hero-gundam-en.webp", portrait: "right",
-      icon: "assets/icons/icon-hero-gundam.png",
+      icon: "assets/icons/icon-hero-gundam.webp",
       weapons: [
         { id: "hero-vulcan", name: "Vulcan Guns", timeline: 2, range: 2, strength: 3, critical: "extraDice2" },
         { id: "hero-beam-saber", name: "Beam Saber", timeline: 3, range: 1, strength: 6, effect: "disableAllShields", critical: "damage2" }
@@ -118,7 +118,7 @@
     {
       id: "red-comet-zaku", traits: ["trait-zeon"], team: "rival", name: "Char’s Zaku II [Red Comet]", model: "MS-06S", role: "Fast Encounter",
       hp: 12, vp: 7, tl: 2, card: "assets/cards/units/st01/unit-red-comet-zaku-en.webp", portrait: "right", weaponBadge: "AXE",
-      icon: "assets/icons/icon-red-comet-zaku.png",
+      icon: "assets/icons/icon-red-comet-zaku.webp",
       weapons: [
         { id: "red-comet-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 4, critical: "fracture", criticalTiming: "afterCombatDamage" },
         // Carte ST01-U04 : [After Combat Damage] Sprint supplémentaire à Chronologie 0 (à chaque attaque) ; Critique : Dégâts +2.
@@ -131,7 +131,7 @@
     {
       id: "gundam-epyon", team: "rival", name: "Gundam Epyon", model: "OZ-13MS", role: "Crimson Cataclysm",
       hp: 15, vp: 9, tl: 3, card: "assets/cards/units/st01/unit-gundam-epyon-en.webp", portrait: "right",
-      icon: "assets/icons/icon-gundam-epyon.png",
+      icon: "assets/icons/team-rival.webp",
       weapons: [
         { id: "epyon-heat-rod", name: "Heat Rod", timeline: 2, range: 2, strength: 3, preAttack: "pull1", critical: "disarm" },
         { id: "epyon-beam-sword", name: "Beam Sword", timeline: 3, range: 1, strength: 7, critical: "damage1" }
@@ -142,8 +142,8 @@
     },
     {
       id: "eva-01", team: "secret", name: "EVA-01", model: "EVA-01", role: "Berserk Test Type",
-      hp: 12, vp: 9, tl: 3, card: "assets/cards/units/secret/unit-eva-01.jpg", portrait: "right",
-      icon: "assets/icons/icon-eva-01.png",
+      hp: 12, vp: 9, tl: 3, card: "assets/cards/units/secret/unit-eva-01.webp", portrait: "right",
+      icon: "assets/icons/icon-eva-01.webp",
       weapons: [
         { id: "progressive-knife", name: "Progressive Knife", timeline: 3, range: 1, strength: 3, critical: "fractureRepeatTimeline0", criticalTiming: "afterCombatDamage" },
         { id: "positron-rifle", name: "Positron Rifle", timeline: 4, range: 5, strength: 8, critical: "slow" }
@@ -153,8 +153,8 @@
     },
     {
       id: "mazinger-z", team: "secret", name: "Mazinger Z", model: "MAZINGER Z", role: "Invincible Super Robot",
-      hp: 17, vp: 10, tl: 4, card: "assets/cards/units/secret/unit-mazinger-z.jpg", portrait: "right",
-      icon: "assets/icons/icon-mazinger-z.png",
+      hp: 17, vp: 10, tl: 4, card: "assets/cards/units/secret/unit-mazinger-z.webp", portrait: "right",
+      icon: "assets/icons/icon-mazinger-z.webp",
       weapons: [
         { id: "rocket-punch", name: "Rocket Punch", timeline: 2, range: 3, strength: 3, ignoreLos: true, critical: "damage2" },
         { id: "breast-fire", name: "Breast Fire", timeline: 4, range: "SP", strength: 6, aoe: "breastFire", effect: "adjacentDamage2", critical: "fracture" }
@@ -164,8 +164,8 @@
     },
     {
       id: "mechazawa", team: "secret", name: "Mechazawa", model: "MECHAZAWA", role: "Steel Delinquent",
-      hp: 10, vp: 4, tl: 1, card: "assets/cards/units/secret/unit-mechazawa-beta04.jpg", portrait: "right",
-      icon: "assets/icons/icon-mechazawa.png",
+      hp: 10, vp: 4, tl: 1, card: "assets/cards/units/secret/unit-mechazawa-beta04.webp", portrait: "right",
+      icon: "assets/icons/icon-mechazawa.webp",
       weapons: [
         { id: "mechazawa-drill", name: "Drill", timeline: 2, range: 1, strength: 3, critical: "push1Slow" },
         { id: "laser-eyes", name: "Laser Eyes", timeline: 3, range: 3, strength: 4, critical: "push1Slow" }
@@ -175,8 +175,8 @@
     },
     {
       id: "gquuuuuux", team: "gqx", name: "GQuuuuuuX", model: "gMS-Ω", role: "Machu's Kira-Kira",
-      hp: 13, vp: 8, tl: 2, card: "assets/cards/units/gqx/unit-gquuuuuux.jpg", portrait: "right",
-      icon: "assets/icons/icon-gquuuuuux.png",
+      hp: 13, vp: 8, tl: 2, card: "assets/cards/units/gqx/unit-gquuuuuux.webp", portrait: "right",
+      icon: "assets/icons/icon-gquuuuuux.webp",
       ignoreForcedCollisionDamage: true, omegaPsycommuMove: 2,
       weapons: [
         { id: "gqx-heat-hawk", name: "Tomenosuke Heat Hawk", timeline: 2, range: 1, strength: 5, critical: "damage1" },
@@ -188,8 +188,8 @@
     },
     {
       id: "gfred", team: "gqx", name: "GFreD", model: "gMS-κ", role: "Nyaan's Psycommu",
-      hp: 12, vp: 8, tl: 3, card: "assets/cards/units/gqx/unit-gfred.jpg", portrait: "right",
-      icon: "assets/icons/icon-gfred.png",
+      hp: 12, vp: 8, tl: 3, card: "assets/cards/units/gqx/unit-gfred.webp", portrait: "right",
+      icon: "assets/icons/icon-gfred.webp",
       ignoreForcedCollisionDamage: true, omegaPsycommuMove: 1,
       weapons: [
         { id: "gfred-luna", name: "ES Bits — Luna", timeline: 2, range: 4, strength: 4, ignoreLos: true, critical: "slow" },
@@ -201,8 +201,8 @@
     },
     {
       id: "red-gundam", team: "gqx", name: "Red Gundam", model: "RX-78-02", role: "Shuji's Red Gundam",
-      hp: 13, vp: 8, tl: 1, card: "assets/cards/units/gqx/unit-red-gundam.jpg", portrait: "right",
-      icon: "assets/icons/icon-red-gundam.png", dashBonus: 1,
+      hp: 13, vp: 8, tl: 1, card: "assets/cards/units/gqx/unit-red-gundam.webp", portrait: "right",
+      icon: "assets/icons/icon-red-gundam.webp", dashBonus: 1,
       weapons: [
         { id: "red-gundam-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 3, critical: "damage2" },
         { id: "red-gundam-bits", name: "Bits", timeline: 3, range: 4, strength: 5, critical: "disarm" }
@@ -215,7 +215,7 @@
     // Jouables via « Équipe libre ».
     {
       id: "dx-gundam", traits: ["trait-ef"], team: "dx01-fed", name: "Gundam [Committed to the End]", model: "RX-78-2", role: "Committed to the End",
-      hp: 12, vp: 8, tl: 4, card: "assets/cards/units/dx01/unit-dx01-u01-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u01.png",
+      hp: 12, vp: 8, tl: 4, card: "assets/cards/units/dx01/unit-dx01-u01-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u01.webp",
       weapons: [
         { id: "dx-gundam-beam-rifle", name: "Beam Rifle", timeline: 2, range: 3, strength: 4, critical: "fracture", criticalTiming: "afterCombatDamage" },
         { id: "dx-gundam-hyper-bazooka", name: "Hyper Bazooka", timeline: 4, range: 4, strength: 7, effect: "strengthVsVp9", critical: "criticalDamageUpTo4" }
@@ -225,7 +225,7 @@
     },
     {
       id: "gm", traits: ["trait-ef"], team: "dx01-fed", name: "GM", model: "RGM-79", role: "Federation Backbone", massProduced: true, basicModel: true, challenge: true,
-      hp: 10, vp: 6, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u04-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u04.png",
+      hp: 10, vp: 6, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u04-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u04.webp",
       weapons: [
         { id: "gm-beam-spray-gun", name: "Beam Spray Gun", timeline: 2, range: 3, strength: 2, accuracy: 1, critical: "push1" },
         { id: "gm-beam-saber", name: "Beam Saber", timeline: 3, range: 1, strength: 6, critical: "destroyUpgradeCrit" }
@@ -236,7 +236,7 @@
     },
     {
       id: "dx-guncannon", traits: ["trait-ef"], team: "dx01-fed", name: "Guncannon [Bastion of Fire]", model: "RX-77-2", role: "Bastion of Fire",
-      hp: 14, vp: 8, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u02.png",
+      hp: 14, vp: 8, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u02.webp",
       weapons: [
         { id: "dx-guncannon-240mm", name: "240mm Low-Recoil Cannon", timeline: 2, range: 3, strength: 3, critical: "disarm" },
         { id: "dx-guncannon-beam-rifle", name: "Beam Rifle", timeline: 3, range: 3, strength: 4, effect: "pushAfterRoll2", critical: "gainEnergy1" }
@@ -246,7 +246,7 @@
     },
     {
       id: "dx-guntank", traits: ["trait-ef"], team: "dx01-fed", name: "Guntank [Long-Range Support]", model: "RX-75", role: "Long-Range Support",
-      hp: 11, vp: 7, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u03-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u03.png",
+      hp: 11, vp: 7, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u03-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u03.webp",
       weapons: [
         { id: "dx-guntank-bop-missile", name: "Quadruple Bop Missile", timeline: 2, range: "SP", strength: 3, aoe: "bopMissile", critical: "damage1" },
         { id: "dx-guntank-120mm", name: "120mm Low-Recoil Cannons", timeline: 4, range: 4, strength: 7, critical: "disarm" }
@@ -257,7 +257,7 @@
     },
     {
       id: "oggo", traits: ["trait-zeon"], team: "dx01-zeon", name: "Oggo", model: "MP-02A", role: "Last Reserves", massProduced: true, hover: true, reinforcementProfile: { hp: 4, vp: 5 },
-      hp: 8, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u11-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u11.png",
+      hp: 8, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u11-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u11.webp",
       weapons: [
         { id: "oggo-120mm-machine-gun", name: "120mm Machine Gun", timeline: 2, range: 3, strength: 3, critical: "disarm" }
       ],
@@ -267,14 +267,14 @@
     },
     {
       id: "zeong", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zeong", model: "MSN-02", role: "Zeon’s Final Weapon", hover: true,
-      hp: 13, vp: 9, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u09-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u09.png",
+      hp: 13, vp: 9, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u09-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u09.webp",
       weapons: [
         { id: "zeong-waist-cannon", name: "Waist Mega Particle Cannon", timeline: 2, range: 2, strength: 4, critical: "slow" },
         { id: "zeong-arm-cannon", name: "Arm Mega Particle Cannon", timeline: 4, range: "SP", strength: 6, aoe: "bopMissile", effect: "energyStrength2", critical: "damage1" }
       ],
       // Forme « Zeong Head » (carte DX01-U09A) prise via Emergency Escape ; l'Unité redevient Zeong quand la tête est détruite.
       headForm: {
-        name: "Zeong Head", hp: 3, card: "assets/cards/units/dx01/unit-dx01-u09a-en.webp", icon: "assets/icons/icon-dx01-u09a.png",
+        name: "Zeong Head", hp: 3, card: "assets/cards/units/dx01/unit-dx01-u09a-en.webp", icon: "assets/icons/icon-dx01-u09a.webp",
         weapons: [{ id: "zeong-head-cannon", name: "Head Mega Particle Cannon", timeline: 2, range: 3, strength: 4, accuracy: 1, critical: "damage2" }]
       },
       response: { id: "emergency-escape", name: "Emergency Escape", energy: 1, text: "Quand cette Unité devrait être détruite, retirez tous ses Dégâts : elle se transforme en Zeong Head (HP 3) à la place. Quand Zeong Head est détruit, l’Unité retourne en réserve sous sa forme Zeong", textEn: "Quand cette Unité devrait être détruite : retirez tous ses Dégâts et elle se transforme en Zeong Head à la place." },
@@ -283,7 +283,7 @@
     },
     {
       id: "zaku-minelayer", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku Minelayer", model: "MS-06F", role: "Minefield Architect", spaceMines: 6,
-      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u10-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u10.png",
+      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u10-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u10.webp",
       weapons: [
         { id: "minelayer-heat-hawk", name: "Heat Hawk", timeline: 2, range: 1, strength: 3, critical: "disarm" },
         { id: "minelayer-machine-gun", name: "Machine Gun", timeline: 3, range: 3, strength: 5, critical: "push2" }
@@ -294,7 +294,7 @@
     // --- Paint Pack 01 : variantes de Gundam / Guncannon / Guntank (cartes officielles PA01-U01 à U03) ---
     {
       id: "pa-gundam", traits: ["trait-ef"], team: "pa01-fed", name: "Gundam [Elite Mobile Suit]", model: "RX-78-2", role: "Elite Mobile Suit", challenge: true,
-      hp: 17, vp: 10, tl: 1, card: "assets/cards/units/pa01/unit-pa01-u01-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u01.png",
+      hp: 17, vp: 10, tl: 1, card: "assets/cards/units/pa01/unit-pa01-u01-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u01.webp",
       weapons: [
         { id: "pa-gundam-beam-saber", name: "Beam Saber", timeline: 2, range: 1, strength: 3, critical: "fracture", criticalTiming: "afterCombatDamage" },
         { id: "pa-gundam-beam-rifle", name: "Beam Rifle", timeline: 3, range: 3, strength: 5, critical: "disarm" }
@@ -305,7 +305,7 @@
     },
     {
       id: "pa-guncannon", traits: ["trait-ef"], team: "pa01-fed", name: "Guncannon [In Position]", model: "RX-77-2", role: "In Position",
-      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u02.png",
+      hp: 12, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u02-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u02.webp",
       weapons: [
         { id: "pa-guncannon-240mm", name: "240mm Low-Recoil Cannon", timeline: 2, range: "SP", strength: 3, aoe: "cannonFan", critical: "fracture", criticalTiming: "afterCombatDamage" },
         { id: "pa-guncannon-beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 7, effect: "splash", splashFull: true, critical: "damage1" }
@@ -315,7 +315,7 @@
     },
     {
       id: "pa-guntank", traits: ["trait-ef"], team: "pa01-fed", name: "Guntank [Battlefield Bombarder]", model: "RX-75", role: "Battlefield Bombarder",
-      hp: 13, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u03-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u03.png",
+      hp: 13, vp: 7, tl: 2, card: "assets/cards/units/pa01/unit-pa01-u03-en.webp", portrait: "right", icon: "assets/icons/icon-pa01-u03.webp",
       weapons: [
         { id: "pa-guntank-120mm", name: "120mm Low-Recoil Cannons", timeline: 2, range: 4, strength: 2, ignoreLos: true, critical: "disarm" },
         { id: "pa-guntank-bop-missile", name: "Quadruple Bop Missile", timeline: 3, range: "SP", strength: 5, aoe: "bopMissile", critical: "damage1" }
@@ -325,7 +325,7 @@
     },
     {
       id: "zaku-i", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zaku I", model: "MS-05B", role: "Early Prototype", massProduced: true, basicModel: true,
-      hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.png",
+      hp: 9, vp: 5, tl: 1, card: "assets/cards/units/dx01/unit-dx01-u07-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u07.webp",
       weapons: [
         { id: "zaku-i-knuckle-shield", name: "Knuckle Shield", timeline: 2, range: 1, strength: 3, critical: "push2" },
         { id: "zaku-i-bazooka", name: "Zaku Bazooka", timeline: 3, range: 3, strength: 5, critical: "damage1" }
@@ -335,7 +335,7 @@
     },
     {
       id: "ball", traits: ["trait-ef"], team: "dx01-fed", name: "Ball", model: "RB-79", role: "Tactical Pod", massProduced: true, hover: true, reinforcementProfile: { hp: 5, vp: 5 },
-      hp: 10, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u05-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u05.png",
+      hp: 10, vp: 5, tl: 2, card: "assets/cards/units/dx01/unit-dx01-u05-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u05.webp",
       weapons: [
         { id: "ball-180mm-cannon", name: "180mm Cannon", timeline: 2, range: 3, strength: 3, critical: "gainEnergy1" }
       ],
@@ -345,7 +345,7 @@
     },
     {
       id: "rick-dom", traits: ["trait-zeon"], team: "dx01-zeon", name: "Rick Dom", model: "MS-09R", role: "Charging Bulwark", massProduced: true, hover: true,
-      hp: 12, vp: 6, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u08-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u08.png",
+      hp: 12, vp: 6, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u08-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u08.webp",
       weapons: [
         { id: "rick-dom-heat-saber", name: "Heat Saber", timeline: 2, range: 1, strength: 4, critical: "slow" },
         { id: "rick-dom-giant-bazooka", name: "Giant Bazooka", timeline: 4, range: 4, strength: 7, effect: "destroyUpgrade", critical: "damage1" }
@@ -356,23 +356,23 @@
   ];
 
   const tactics = [
-    { id: "built-to-last", team: "fed", name: "Built to Last", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-built-to-last.jpg", text: "Réparez sur l’Unité active 1 Dégât par jeton Amélioration qu’elle porte" },
-    { id: "entrenched-position", team: "fed", name: "Entrenched Position", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-entrenched-position.jpg", text: "Guntank gagne 1 Amélioration Bouclier, puis capture immédiatement l’Objectif sur sa case ou sur une case adjacente" },
-    { id: "forward-artillery", team: "fed", name: "Forward Artillery Position", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-forward-artillery.jpg", text: "Guncannon gagne 1 Énergie, puis Force +1 par Garnison secourue ; ce bonus de Force expire à la fin du Tour de Guncannon" },
-    { id: "last-shot-counts", team: "fed", name: "Last Shot Counts", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-last-shot-counts.jpg", text: "Gundam gagne 1 Amélioration Force ; cette attaque de Gundam utilise Chronologie -1 et, si elle détruit une Unité ennemie, Gundam gagne 1 Amélioration Force supplémentaire" },
-    { id: "return-fire", team: "fed", name: "Return Fire", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-return-fire.jpg", text: "Après le calcul des Dégâts, si l’Unité en défense survit à l’attaque, elle contre-attaque immédiatement à Chronologie -1" },
-    { id: "rookies-momentum", team: "fed", name: "Rookie’s Momentum", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rookies-momentum.jpg", text: "L’Unité active gagne Force +2 et ses attaques comptent les résultats 7 et 8 comme Critiques ; tous ces effets expirent à la fin du Tour de cette Unité" },
-    { id: "lock-down", team: "fed", name: "Lock Down the Perimeter", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-lock-down.jpg", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Ralenti" },
-    { id: "shield-recovery", team: "fed", name: "Shield the Recovery", timing: "RESPONSE", trigger: "Après un Secours", card: "assets/cards/tactics/classic/tactic-shield-recovery.jpg", text: "Après un Secours de Garnison réussi par une Unité alliée, cette Unité gagne 1 Amélioration Bouclier" },
-    { id: "federation-shield", team: "fed", name: "Earth Federation Shield", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/classic/tactic-federation-shield.jpg", text: "Après le jet d’attaque adverse, réduisez de 2 les Dégâts que votre Unité subira lors de cette attaque" },
-    { id: "rescued-extraction", team: "zeon", name: "Rescued Extraction", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rescued-extraction.jpg", text: "Zaku II : Line Breaker secourt une Garnison alliée à Portée 3 à Chronologie 0, puis Zaku II gagne 1 Énergie" },
-    { id: "logistics-relay", team: "zeon", name: "Logistics Relay", timing: "RESPONSE", trigger: "Après un Secours", card: "assets/cards/tactics/classic/tactic-logistics-relay.jpg", text: "Après un Secours de Garnison réussi par une Unité alliée, cette Unité gagne 1 Amélioration Vitesse" },
-    { id: "exploited-chaos", team: "zeon", name: "Exploited Chaos", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-exploited-chaos.jpg", text: "À la fin de l’attaque d’une Unité alliée, l’Unité alliée attaquante gagne 1 Énergie et 1 Amélioration Force" },
-    { id: "shattered-formation", team: "zeon", name: "Shattered Formation", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-shattered-formation.jpg", text: "Après avoir subi des Dégâts de combat, si votre Unité en défense survit à l’attaque, elle inflige 2 Dégâts à l’attaquant" },
-    { id: "drive-them-back", team: "zeon", name: "Drive Them Back", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-drive-them-back.jpg", text: "L’Unité active se déplace de 2 cases supplémentaires, puis pousse une Unité ennemie adjacente d’1 case et lui inflige 1 Dégât" },
-    { id: "iron-grip", team: "zeon", name: "Iron Grip", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/classic/tactic-iron-grip.jpg", text: "Quand une Unité ennemie termine son déplacement adjacente à Zaku II : Enforcer, infligez 3 Dégâts à cet ennemi" },
-    { id: "sudden-pressure", team: "zeon", name: "Sudden Pressure", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-sudden-pressure.jpg", text: "L’Unité active inflige 2 Dégâts à chaque Unité ennemie et à chaque Garnison ennemie à Portée 3" },
-    { id: "breaking-line", team: "zeon", name: "Breaking the Line", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-breaking-line.jpg", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Fracture" },
+    { id: "built-to-last", team: "fed", name: "Built to Last", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-built-to-last.webp", text: "Réparez sur l’Unité active 1 Dégât par jeton Amélioration qu’elle porte" },
+    { id: "entrenched-position", team: "fed", name: "Entrenched Position", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-entrenched-position.webp", text: "Guntank gagne 1 Amélioration Bouclier, puis capture immédiatement l’Objectif sur sa case ou sur une case adjacente" },
+    { id: "forward-artillery", team: "fed", name: "Forward Artillery Position", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-forward-artillery.webp", text: "Guncannon gagne 1 Énergie, puis Force +1 par Garnison secourue ; ce bonus de Force expire à la fin du Tour de Guncannon" },
+    { id: "last-shot-counts", team: "fed", name: "Last Shot Counts", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-last-shot-counts.webp", text: "Gundam gagne 1 Amélioration Force ; cette attaque de Gundam utilise Chronologie -1 et, si elle détruit une Unité ennemie, Gundam gagne 1 Amélioration Force supplémentaire" },
+    { id: "return-fire", team: "fed", name: "Return Fire", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-return-fire.webp", text: "Après le calcul des Dégâts, si l’Unité en défense survit à l’attaque, elle contre-attaque immédiatement à Chronologie -1" },
+    { id: "rookies-momentum", team: "fed", name: "Rookie’s Momentum", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rookies-momentum.webp", text: "L’Unité active gagne Force +2 et ses attaques comptent les résultats 7 et 8 comme Critiques ; tous ces effets expirent à la fin du Tour de cette Unité" },
+    { id: "lock-down", team: "fed", name: "Lock Down the Perimeter", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-lock-down.webp", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Ralenti" },
+    { id: "shield-recovery", team: "fed", name: "Shield the Recovery", timing: "RESPONSE", trigger: "Après un Secours", card: "assets/cards/tactics/classic/tactic-shield-recovery.webp", text: "Après un Secours de Garnison réussi par une Unité alliée, cette Unité gagne 1 Amélioration Bouclier" },
+    { id: "federation-shield", team: "fed", name: "Earth Federation Shield", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/classic/tactic-federation-shield.webp", text: "Après le jet d’attaque adverse, réduisez de 2 les Dégâts que votre Unité subira lors de cette attaque" },
+    { id: "rescued-extraction", team: "zeon", name: "Rescued Extraction", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-rescued-extraction.webp", text: "Zaku II : Line Breaker secourt une Garnison alliée à Portée 3 à Chronologie 0, puis Zaku II gagne 1 Énergie" },
+    { id: "logistics-relay", team: "zeon", name: "Logistics Relay", timing: "RESPONSE", trigger: "Après un Secours", card: "assets/cards/tactics/classic/tactic-logistics-relay.webp", text: "Après un Secours de Garnison réussi par une Unité alliée, cette Unité gagne 1 Amélioration Vitesse" },
+    { id: "exploited-chaos", team: "zeon", name: "Exploited Chaos", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-exploited-chaos.webp", text: "À la fin de l’attaque d’une Unité alliée, l’Unité alliée attaquante gagne 1 Énergie et 1 Amélioration Force" },
+    { id: "shattered-formation", team: "zeon", name: "Shattered Formation", timing: "RESPONSE", trigger: "Après les Dégâts de combat", card: "assets/cards/tactics/classic/tactic-shattered-formation.webp", text: "Après avoir subi des Dégâts de combat, si votre Unité en défense survit à l’attaque, elle inflige 2 Dégâts à l’attaquant" },
+    { id: "drive-them-back", team: "zeon", name: "Drive Them Back", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-drive-them-back.webp", text: "L’Unité active se déplace de 2 cases supplémentaires, puis pousse une Unité ennemie adjacente d’1 case et lui inflige 1 Dégât" },
+    { id: "iron-grip", team: "zeon", name: "Iron Grip", timing: "RESPONSE", trigger: "Après un déplacement ennemi", card: "assets/cards/tactics/classic/tactic-iron-grip.webp", text: "Quand une Unité ennemie termine son déplacement adjacente à Zaku II : Enforcer, infligez 3 Dégâts à cet ennemi" },
+    { id: "sudden-pressure", team: "zeon", name: "Sudden Pressure", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-sudden-pressure.webp", text: "L’Unité active inflige 2 Dégâts à chaque Unité ennemie et à chaque Garnison ennemie à Portée 3" },
+    { id: "breaking-line", team: "zeon", name: "Breaking the Line", timing: "COMMAND", card: "assets/cards/tactics/classic/tactic-breaking-line.webp", text: "L’Unité active peut détruire 1 jeton Amélioration sur une Unité ennemie à Portée 3, puis cette Unité subit Fracture" },
     { id: "crimson-execution", team: "zeon", sharedWith:["rival"], name: "Crimson Execution", timing: "COMMAND", card: "assets/cards/tactics/st01/st01-tactic-crimson-execution-en.webp", text: "Char’s Zaku II effectue 1 Sprint supplémentaire à Chronologie 0, puis attaque 1 fois de plus avec Heat Hawk à Chronologie 0" },
 
     // White Devil base cards and ST-01 common tactics
@@ -396,12 +396,12 @@
     { id: "neutralize", team: "st01-common", sharedWith:["white-devil","rival"], name: "Neutralize", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/st01/st01-tactic-neutralize-en.webp", text: "Avant le jet d’attaque, l’Unité en défense subit Dégâts -2 lors de cette attaque et détruit 1 Amélioration sur l’attaquant" },
     { id: "war-edge", team: "rival", name: "War Edge", timing: "ATTACK", unitOnly: "gundam-epyon", card: "assets/cards/tactics/st01/st01-tactic-war-edge-en.webp", text: "Gundam Epyon attaque avec Beam Sword en zone SP ; Critique : Dégâts +1", weapon:{id:"war-edge-beam-sword",name:"War Edge · Beam Sword",timeline:3,range:"SP",strength:8,aoe:"warEdge",critical:"damage1",tacticAttack:true} },
 
-    { id: "berserk", team: "secret", name: "Berserk", timing: "COMMAND", unitOnly: "eva-01", card: "assets/cards/tactics/secret/tactic-berserk.jpg", text: "Si EVA-01 a plus de 1 point de vie, réduisez ses points de vie à 1, puis il gagne Vitesse +3, Force +3 et Bouclier +3 ; quand il est détruit, retirez toutes ses Améliorations" },
-    { id: "god-drill", team: "secret", name: "God Drill", timing: "ATTACK", unitOnly: "mechazawa", card: "assets/cards/tactics/secret/tactic-god-drill.jpg", text: "Mechazawa attaque en zone SP ; Critique : Dégâts +1 par Critique, jusqu’à +4", weapon:{id:"god-drill-attack",name:"God Drill",timeline:4,range:"SP",strength:6,aoe:"godDrill",critical:"criticalDamageUpTo4",tacticAttack:true} },
-    { id: "jet-scrander", team: "secret", name: "Jet Scrander", timing: "COMMAND", unitOnly: "mazinger-z", card: "assets/cards/tactics/secret/tactic-jet-scrander.jpg", text: "Mazinger Z se déplace de 5 cases max vers une Unité ennemie, en ignorant les effets du terrain" },
-    { id: "gundam-go", team: "gqx", name: "GUNDAM GO!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-gundam-go.jpg", text: "Toutes les Unités alliées peuvent se déplacer d’1 case max" },
-    { id: "kira-kira", team: "gqx", name: "KIRA KIRA!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-kira-kira.jpg", text: "À jouer avant de déclarer l’attaque ; pour cette attaque, Dégâts +1 par Critique obtenu, sans limite" },
-    { id: "another-timeline", team: "gqx", name: "Another Timeline", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/gqx/tactic-another-timeline.jpg", text: "Après le lancer des dés d’attaque mais avant la résolution, vous pouvez relancer une fois tous les dés d’attaque et devez conserver tous les nouveaux résultats" },
+    { id: "berserk", team: "secret", name: "Berserk", timing: "COMMAND", unitOnly: "eva-01", card: "assets/cards/tactics/secret/tactic-berserk.webp", text: "Si EVA-01 a plus de 1 point de vie, réduisez ses points de vie à 1, puis il gagne Vitesse +3, Force +3 et Bouclier +3 ; quand il est détruit, retirez toutes ses Améliorations" },
+    { id: "god-drill", team: "secret", name: "God Drill", timing: "ATTACK", unitOnly: "mechazawa", card: "assets/cards/tactics/secret/tactic-god-drill.webp", text: "Mechazawa attaque en zone SP ; Critique : Dégâts +1 par Critique, jusqu’à +4", weapon:{id:"god-drill-attack",name:"God Drill",timeline:4,range:"SP",strength:6,aoe:"godDrill",critical:"criticalDamageUpTo4",tacticAttack:true} },
+    { id: "jet-scrander", team: "secret", name: "Jet Scrander", timing: "COMMAND", unitOnly: "mazinger-z", card: "assets/cards/tactics/secret/tactic-jet-scrander.webp", text: "Mazinger Z se déplace de 5 cases max vers une Unité ennemie, en ignorant les effets du terrain" },
+    { id: "gundam-go", team: "gqx", name: "GUNDAM GO!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-gundam-go.webp", text: "Toutes les Unités alliées peuvent se déplacer d’1 case max" },
+    { id: "kira-kira", team: "gqx", name: "KIRA KIRA!", timing: "COMMAND", card: "assets/cards/tactics/gqx/tactic-kira-kira.webp", text: "À jouer avant de déclarer l’attaque ; pour cette attaque, Dégâts +1 par Critique obtenu, sans limite" },
+    { id: "another-timeline", team: "gqx", name: "Another Timeline", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/gqx/tactic-another-timeline.webp", text: "Après le lancer des dés d’attaque mais avant la résolution, vous pouvez relancer une fois tous les dés d’attaque et devez conserver tous les nouveaux résultats" },
     // --- Deluxe Set 01 / Paint Pack 01 : cartes Tactique officielles (premier lot) ---
     // team "dx01-common" = sans condition ; "trait-ef" / "trait-zeon" = au moins une Unité portant ce trait.
     { id: "patch-system", team: "dx01-common", name: "Patch System", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t14-en.webp", text: "L’Unité active répare 2 Dégâts et retire tous ses effets de statut" },
@@ -541,7 +541,7 @@
     "text": "Blocking BIT : les alliés adjacents subissent Dégâts -1 contre les attaques ennemies",
     "textEn": "Blocking BIT : les alliés adjacents à ce RWS subissent Dégâts -1 contre les attaques ennemies.",
     "card": "assets/cards/rws/rws-bit-stave-en.webp",
-    "icon": "assets/icons/rws-bit-stave.png"
+    "icon": "assets/icons/rws-bit-stave.webp"
   },
   "corax": {
     "id": "corax",
@@ -552,7 +552,7 @@
     "text": "Hold In Position : les alliés gagnent Précision +1 en attaquant un ennemi adjacent à Corax",
     "textEn": "Hold In Position : les alliés gagnent Précision +1 en attaquant des ennemis adjacents à ce RWS.",
     "card": "assets/cards/rws/rws-corax-en.webp",
-    "icon": "assets/icons/rws-corax.png"
+    "icon": "assets/icons/rws-corax.webp"
   },
   "isvara": {
     "id": "isvara",
@@ -563,7 +563,7 @@
     "text": "Beam Saber Drones : après un déploiement ou un repositionnement, inflige 1 Dégât à 1 Unité ennemie adjacente",
     "textEn": "Beam Saber Drones : après son déploiement ou son repositionnement, infligez 1 Dégât à une Unité ennemie adjacente.",
     "card": "assets/cards/rws/rws-isvara-en.webp",
-    "icon": "assets/icons/rws-isvara.png"
+    "icon": "assets/icons/rws-isvara.webp"
   }
 };
   units.push(...[
@@ -578,7 +578,7 @@
     "tl": 1,
     "rwsType": "bit-stave",
     "card": "assets/cards/units/ex02/unit-aerial-en.webp",
-    "icon": "assets/icons/icon-aerial.png",
+    "icon": "assets/icons/icon-aerial.webp",
     "portrait": "right",
     "weapons": [
       {
@@ -633,7 +633,7 @@
     "tl": 2,
     "rwsType": "corax",
     "card": "assets/cards/units/ex02/unit-pharact-en.webp",
-    "icon": "assets/icons/icon-pharact.png",
+    "icon": "assets/icons/icon-pharact.webp",
     "portrait": "right",
     "weapons": [
       {
@@ -689,7 +689,7 @@
     "tl": 3,
     "rwsType": "isvara",
     "card": "assets/cards/units/ex02/unit-darilbalde-en.webp",
-    "icon": "assets/icons/icon-darilbalde.png",
+    "icon": "assets/icons/icon-darilbalde.webp",
     "portrait": "right",
     "weapons": [
       {
@@ -828,7 +828,7 @@
     "vp": 10,
     "tl": 3,
     "card": "assets/cards/units/ex01/unit-unicorn-gundam-en.webp",
-    "icon": "assets/icons/icon-unicorn-gundam.png",
+    "icon": "assets/icons/icon-unicorn-gundam.webp",
     "portrait": "right",
     "weapons": [
       {
@@ -876,7 +876,7 @@
     "vp": 7,
     "tl": 2,
     "card": "assets/cards/units/ex01/unit-delta-plus-en.webp",
-    "icon": "assets/icons/icon-delta-plus.png",
+    "icon": "assets/icons/icon-delta-plus.webp",
     "portrait": "right",
     "weapons": [
       {
@@ -925,7 +925,7 @@
     "vp": 5,
     "tl": 1,
     "card": "assets/cards/units/ex01/unit-torohachi-en.webp",
-    "icon": "assets/icons/icon-torohachi.png",
+    "icon": "assets/icons/icon-torohachi.webp",
     "portrait": "right",
     "weapons": [
       {

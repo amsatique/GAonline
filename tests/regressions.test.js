@@ -567,8 +567,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
 found('All 138 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
  const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,138);assert.equal(new Set(cards.map(c=>c.card)).size,138);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
- for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.png`));
- for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.png`));
+ for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.webp`));
+ for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.webp`));
 });
 found('Every supported ordered team matchup initializes on both maps with valid decks, unique unit ids and side-owned RWS',()=>{
  const original=D.map;let count=0;
