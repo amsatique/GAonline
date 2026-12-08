@@ -206,7 +206,7 @@ Caddy's root certificate is valid for ten years, and the site certificates renew
 
 ## Deluxe Set 01 and Paint Pack 01
 
-Official content added from the cards and the rulebook, playable through the free squad.
+Official content added from the cards and the rulebook. The Deluxe Set is a 5-vs-5 box with no ready-made trio: its 3-vs-3 scenario sheets ask each player to build a squad. Team selection therefore offers "Deluxe Set 01 · Fédération / Zeon", where you pick 3 of that side's 5 units, with a suggested-trio button. All these units are also available in the free squad.
 
 - **Units:**
   - Deluxe Set 01: Gundam "Committed to the End", Guncannon "Bastion of Fire", Guntank "Long-Range Support", GM, Ball, Zaku I, Rick Dom, Oggo, Zeong (with its Zeong Head form) and Zaku Minelayer (with its 6 Space Mines).

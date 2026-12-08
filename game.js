@@ -1262,6 +1262,14 @@
         const taken=firstFaction?squadUnitIds(firstFaction).filter(id=>!E.mirrorSafeUnit(id)):[];
         openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed);return;
       }
+      // Deluxe Set 01 (coffret 5 contre 5) : en 3 contre 3, on choisit 3 des 5 Unités d'un camp (livret p.39).
+      const box={"dx01-box-fed":{team:"dx01-fed",label:"DELUXE SET 01 · FÉDÉRATION",suggestion:["dx-gundam","dx-guncannon","dx-guntank"],suggestionLabel:"Trio classique (Gundam, Guncannon, Guntank)"},
+        "dx01-box-zeon":{team:"dx01-zeon",label:"DELUXE SET 01 · ZEON",suggestion:["zeong","rick-dom","zaku-i"],suggestionLabel:"Trio conseillé (Zeong, Rick Dom, Zaku I)"}}[button.dataset.faction];
+      if(box){
+        const side=firstFaction?"zeon":"fed";
+        const taken=firstFaction?squadUnitIds(firstFaction).filter(id=>!E.mirrorSafeUnit(id)):[];
+        openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed,3,{pool:D.units.filter(u=>u.team===box.team).map(u=>u.id),label:box.label,suggestion:box.suggestion,suggestionLabel:box.suggestionLabel});return;
+      }
       proceed(button.dataset.faction);
     }));
     // Partie d'entraînement : lancée depuis le Guide, avec un état préparé (voir startTutorial).
@@ -6909,9 +6917,11 @@
   function parseTeamShareCode(code,allowedUnits){
     try{const raw=JSON.parse(decodeURIComponent(escape(atob(String(code).trim().replace(/^GA1-/,"")))));return sanitizeSavedTeam({name:raw.n,units:raw.u,deck:raw.d},allowedUnits);}catch{return null;}
   }
-  function openSquadBuilder(side,taken,forAi,onDone,size=3){
+  function openSquadBuilder(side,taken,forAi,onDone,size=3,options={}){
     const picked=[];
-    const groups=(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
+    // options.pool : Unités autorisées (ex. les 5 Unités d'un camp du Deluxe Set 01) ; options.suggestion : trio proposé.
+    const groups=options.pool?[{team:options.label||"",units:D.units.filter(unit=>options.pool.includes(unit.id))}]
+      :(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
     const allowedUnits=new Set(groups.flatMap(group=>group.units.map(unit=>unit.id)));
     let editing=null,teamName="",notice="";
     const who=forAi?"de l’IA":side==="fed"?"du Joueur 1":"du Joueur 2";
@@ -6925,7 +6935,7 @@
         const cards=legal.filter(card=>E.tacticRequirement(card).type===type);if(!cards.length)return "";
         return `<h3>${title}</h3><div class="deck-grid">${cards.map(card=>`<button type="button" class="deck-card ${chosen.has(card.id)?"selected":""}" data-deck-card="${card.id}" aria-pressed="${chosen.has(card.id)}" title="${esc(card.text)}"><b>${esc(card.name)}</b><small>${timingLabel[card.timing]||card.timing}${type==="trait"?` · ${esc(requirementLabel(card).replace("Trait · ",""))}`:""}</small><em>${esc(card.text)}</em></button>`).join("")}</div>`;
       }).join("");
-      const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Choisissez exactement 9 cartes. Un paquet légal est déjà proposé : cliquez sur une carte pour la retirer ou l’ajouter.</p><div class="squad-scroll">${body}</div>${size===3?`<div class="saved-team-save"><label>Nom <input type="text" maxlength="24" data-team-name value="${esc(teamName)}" placeholder="Mon équipe"></label><button class="action-btn" data-team-save ${chosen.size===9?"":"disabled"}>${editing!=null?"Mettre à jour l’équipe":"Enregistrer l’équipe"}</button><small class="saved-team-note" role="status">${esc(notice)}</small></div>`:""}<div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm ${chosen.size===9?"":"disabled"}>Confirmer (${chosen.size}/9)</button></div>`,"Paquet Tactique");
+      const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">${options.label?esc(options.label):"ÉQUIPE LIBRE"} // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Choisissez exactement 9 cartes. Un paquet légal est déjà proposé : cliquez sur une carte pour la retirer ou l’ajouter.</p><div class="squad-scroll">${body}</div>${size===3?`<div class="saved-team-save"><label>Nom <input type="text" maxlength="24" data-team-name value="${esc(teamName)}" placeholder="Mon équipe"></label><button class="action-btn" data-team-save ${chosen.size===9?"":"disabled"}>${editing!=null?"Mettre à jour l’équipe":"Enregistrer l’équipe"}</button><small class="saved-team-note" role="status">${esc(notice)}</small></div>`:""}<div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm ${chosen.size===9?"":"disabled"}>Confirmer (${chosen.size}/9)</button></div>`,"Paquet Tactique");
       notice="";
       overlay.querySelector("[data-team-name]")?.addEventListener("input",event=>{teamName=event.target.value;});
       overlay.querySelector("[data-team-save]")?.addEventListener("click",()=>{
@@ -6948,7 +6958,7 @@
     };
     // « Mes équipes » : jouer, modifier, partager ou supprimer une équipe sauvegardée.
     const savedTeamsHtml=()=>{
-      if(size!==3)return "";
+      if(size!==3||options.pool)return "";
       const list=loadSavedTeams(allowedUnits);
       const rows=list.map((team,index)=>{
         const blocked=team.units.filter(id=>taken.includes(id));
@@ -6983,10 +6993,10 @@
     };
     const rerenderUnits=()=>{const scroll=$("#extras-overlay .squad-scroll")?.scrollTop||0;showUnits();const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;};
     const showUnits=()=>{
-      const body=savedTeamsHtml()+groups.map(group=>`<h3>${esc(factionLabel(group.team))}</h3><div class="squad-grid">${group.units.map(unit=>{
+      const body=savedTeamsHtml()+groups.map(group=>`<h3>${esc(options.pool?group.team:factionLabel(group.team))}</h3><div class="squad-grid">${group.units.map(unit=>{
         const blocked=taken.includes(unit.id),count=picked.filter(id=>id===unit.id).length,on=count>0;
         return `<button type="button" class="squad-unit ${on?"selected":""}" data-squad-unit="${unit.id}" ${blocked?"disabled":""} aria-pressed="${on}"><img src="${assetPath(unit.icon)}" alt=""><span><b>${esc(unit.name)}${count>1?` ×${count}`:""}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">${blocked?"Déjà dans l’équipe adverse":`HP ${unit.hp} · PV ${unit.vp} · TL ${unit.tl}${unit.massProduced?" · Mass Produced":""}`}</small></span></button>`;}).join("")}</div>`).join("");
-      const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ÉQUIPE LIBRE // UNITÉS ${who.toUpperCase()}</span><h2>Choisissez ${size} Unités</h2><p class="squad-hint">N’importe quelles Unités, sans doublon — sauf les Unités <b>Mass Produced</b>, que vous pouvez prendre en plusieurs exemplaires en cliquant plusieurs fois dessus. Les cartes Tactique disponibles dépendront de votre équipe.</p><div class="squad-scroll">${body}</div><div class="extras-actions"><button class="action-btn" data-squad-random>Aléatoire</button><button class="primary-btn" data-squad-next ${picked.length===size?"":"disabled"}>Valider (${picked.length}/${size})</button></div>`,"Composition de l’équipe");
+      const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">${options.label?esc(options.label):"ÉQUIPE LIBRE"} // UNITÉS ${who.toUpperCase()}</span><h2>Choisissez ${size} Unités</h2><p class="squad-hint">${options.pool?`Choisissez ${size} des ${options.pool.length} Unités de ce camp du coffret (le Deluxe Set est prévu pour le 5 contre 5) — sans doublon, sauf les Unités <b>Mass Produced</b>. Les cartes Tactique disponibles dépendront de votre équipe.`:`N’importe quelles Unités, sans doublon — sauf les Unités <b>Mass Produced</b>, que vous pouvez prendre en plusieurs exemplaires en cliquant plusieurs fois dessus. Les cartes Tactique disponibles dépendront de votre équipe.`}</p><div class="squad-scroll">${body}</div><div class="extras-actions">${options.suggestion?`<button class="action-btn" data-squad-suggest>${esc(options.suggestionLabel||"Trio conseillé")}</button>`:""}<button class="action-btn" data-squad-random>Aléatoire</button><button class="primary-btn" data-squad-next ${picked.length===size?"":"disabled"}>Valider (${picked.length}/${size})</button></div>`,"Composition de l’équipe");
       overlay.querySelector(".extras-card").classList.add("squad-card");
       notice="";bindSavedTeams(overlay);
       overlay.querySelectorAll("[data-squad-unit]").forEach(button=>button.addEventListener("click",()=>{
@@ -6997,6 +7007,12 @@
         else if(picked.length<size)picked.push(id);
         const scroll=overlay.querySelector(".squad-scroll")?.scrollTop||0;showUnits();const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;
       }));
+      overlay.querySelector("[data-squad-suggest]")?.addEventListener("click",()=>{
+        const trio=(options.suggestion||[]).filter(id=>!taken.includes(id));
+        picked.length=0;picked.push(...trio.slice(0,size));
+        for(const id of groups.flatMap(group=>group.units.map(unit=>unit.id)))if(picked.length<size&&!picked.includes(id)&&!taken.includes(id))picked.push(id);
+        showUnits();
+      });
       overlay.querySelector("[data-squad-random]").addEventListener("click",()=>{
         const pool=groups.flatMap(group=>group.units.map(unit=>unit.id)).filter(id=>!taken.includes(id));picked.length=0;
         while(picked.length<size&&pool.length)picked.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);

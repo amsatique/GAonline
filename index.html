@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr76">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr77">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -92,8 +92,20 @@
                   <i class="faction-option-action" aria-hidden="true">CHOISIR</i>
                 </button></div>
               </section>
+              <section class="faction-group dx01-group" aria-labelledby="team-group-dx01">
+                <div class="faction-group-title" id="team-group-dx01"><span>05</span><div><strong>DELUXE SET 01</strong><small>3 CONTRE 3 · 3 UNITÉS SUR LES 5 DU CAMP</small></div></div>
+                <div class="faction-options faction-group-options"><button type="button" class="faction-option fed" data-faction="dx01-box-fed">
+                  <span class="faction-option-art"><img src="assets/icons/icon-dx01-u01.webp" alt=""></span>
+                  <span class="faction-option-copy"><strong>FÉDÉRATION</strong><span>GUNDAM · GUNCANNON · GUNTANK · GM · BALL</span><em>Choisissez 3 Unités du coffret · paquet de 9 Tactiques légal</em></span>
+                  <i class="faction-option-action" aria-hidden="true">CHOISIR</i>
+                </button><button type="button" class="faction-option zeon" data-faction="dx01-box-zeon">
+                  <span class="faction-option-art"><img src="assets/icons/icon-dx01-u09.webp" alt=""></span>
+                  <span class="faction-option-copy"><strong>ZEON</strong><span>ZEONG · RICK DOM · ZAKU I · OGGO · ZAKU MINELAYER</span><em>Choisissez 3 Unités du coffret · paquet de 9 Tactiques légal</em></span>
+                  <i class="faction-option-action" aria-hidden="true">CHOISIR</i>
+                </button></div>
+              </section>
               <section class="faction-group custom-group" aria-labelledby="team-group-custom">
-                <div class="faction-group-title" id="team-group-custom"><span>05</span><div><strong>ÉQUIPE LIBRE</strong><small>RÈGLES OFFICIELLES DE COMPOSITION</small></div></div>
+                <div class="faction-group-title" id="team-group-custom"><span>06</span><div><strong>ÉQUIPE LIBRE</strong><small>RÈGLES OFFICIELLES DE COMPOSITION</small></div></div>
                 <div class="faction-options faction-group-options"><button type="button" class="faction-option custom" data-faction="custom">
                   <span class="faction-option-art"><img src="assets/icons/gundam.webp" alt=""></span>
                   <span class="faction-option-copy"><strong>COMPOSER SON ÉQUIPE</strong><span>3 UNITÉS AU CHOIX</span><em>Mélangez les Unités de toutes les boîtes · paquet de 9 Tactiques légal</em></span>
@@ -130,7 +142,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr76" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr77" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -223,12 +235,12 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr76"></script>
-  <script src="engine.js?v=beta15-4-fr76"></script>
-  <script src="ai.js?v=beta15-4-fr76"></script>
-  <script src="card-download.js?v=beta15-4-fr76"></script>
-  <script src="mapgen.js?v=beta15-4-fr76"></script>
-  <script src="game.js?v=beta15-4-fr76"></script>
+  <script src="data.js?v=beta15-4-fr77"></script>
+  <script src="engine.js?v=beta15-4-fr77"></script>
+  <script src="ai.js?v=beta15-4-fr77"></script>
+  <script src="card-download.js?v=beta15-4-fr77"></script>
+  <script src="mapgen.js?v=beta15-4-fr77"></script>
+  <script src="game.js?v=beta15-4-fr77"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {
