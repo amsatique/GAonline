@@ -61,6 +61,11 @@ After choosing the number of players, the game asks what to play:
 - **Unofficial:** the Secret (EVA-01, Mazinger Z, Mechazawa) and GQX teams. The original game's author created them with home-made Thai cards (`unofficial: true` in `teams`).
 - **Demo:** the two Federation / Zeon teams from the original demo set (`DM01` cards, in Thai, `demo: true`). Bandai later changed the names and effects of these cards, sometimes keeping the artwork, so they are not interchangeable with the final cards.
 
+## Daily challenge and achievements
+
+- **Daily challenge** (after "1 JOUEUR"): a random map and two free squads of 3 official units, with their decks, drawn from the date. They are therefore the same for everyone on a given day, against the Hard AI. The day's best result and number of attempts are kept in the browser (`ga.daily.v1`) and shown on the button, at the end of the game and in the statistics.
+- **Achievements:** 20 goals, such as beating the Hard AI, winning without losing a unit, winning on the 4 official scenarios, with each official team or after a draft, or completing daily challenges. They unlock at the end of a game (`ga.achievements.v1`) and are listed in the statistics. Games recorded before achievements were added count too.
+
 ## Unit draft
 
 The "DRAFT" option appears when choosing the second team, in every mode: 1 player, 2 players on one screen, or online.

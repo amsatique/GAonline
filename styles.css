@@ -2855,3 +2855,16 @@ body.dice-kept #game-modal.show { z-index: 70; }
 /* Poussée / Attraction vers un terrain infranchissable : case proposée (collision, 2 Dégâts). */
 #board .hex-impassable.forced-collision { cursor: pointer; }
 #board .hex-impassable.forced-collision polygon { fill: rgba(255,64,90,.42); stroke: #ff6b81; stroke-width: 3; }
+
+/* Défi du jour et succès */
+.edition-option.daily-option { border-color: rgba(255,208,64,.6); }
+.edition-option.daily-option strong { color: #ffe08a; }
+.result-daily { margin: 8px 0 0; color: #ffe08a; font-size: .85rem; }
+.result-achievements { margin: 10px 0 0; padding: 8px 10px; border: 1px solid rgba(255,208,64,.5); background: rgba(255,208,64,.08); color: #ffe9a6; font-size: .85rem; }
+.result-achievements span { display: inline-block; margin: 2px 8px 2px 0; font-weight: 800; }
+.achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.achievement { padding: 7px 9px; border: 1px solid rgba(154,184,213,.22); background: rgba(255,255,255,.03); opacity: .55; }
+.achievement.unlocked { opacity: 1; border-color: rgba(255,208,64,.6); background: rgba(255,208,64,.08); }
+.achievement b { display: block; font-size: .82rem; }
+.achievement.unlocked b { color: #ffe08a; }
+.achievement small { display: block; color: var(--muted); font-size: .72rem; line-height: 1.3; }

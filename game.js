@@ -22,6 +22,7 @@
   let aiTeam = null;
   let matchFactions = { fed:"fed", zeon:"zeon" };
   let pendingResume = null;
+  let pendingDaily = null; // date du défi du jour en cours de lancement
   let selectedScenarioId = D.map?.id || "sleeping-leviathan";
   let aiThinkingTimer = null;
   let aiBusy = false;
@@ -724,6 +725,11 @@
       const reduction=baseReduction(card.id)+extra;
       return A.damageCardValue?A.damageCardValue(entry.target,Math.max(0,(entry.result?.damage||0)-(reductions[entry.target.id]||0)),-reduction,E,state):(entry.result?.damage||0);
     };
+    // L'IA examine d'abord la carte la plus rentable (gain total sur les défenseurs qu'elle protège).
+    if(isAiTeam(defendingTeam)&&A.damageCardValue){
+      const total=card=>{const targets=targetsFor(card.id);const all=["formation-defense","defensive-matrix"].includes(card.id);const values=targets.map(entry=>benefitFor(card,entry));return all?values.reduce((a,b)=>a+b,0):Math.max(0,...values);};
+      readyCards.sort((a,b)=>total(b)-total(a));
+    }
     const playCard=played=>{
     const card=readyCards.find(c=>c.id===played?.id)||readyCards[0];
     const candidates=targetsFor(card.id),dxBase=baseReduction(card.id);
@@ -1163,10 +1169,21 @@
     // Après le nombre de joueurs : jeu officiel (boîtes sorties) ou set de démonstration d'origine.
     let selectedEdition="standard";
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button></div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
-        SFX.menuConfirm();selectedEdition=button.dataset.edition;
+        SFX.menuConfirm();
+        if(button.dataset.edition==="daily"){
+          closeExtras();
+          const daily=dailyChallenge();
+          D.customSquads["daily-fed"]=daily.player;D.tacticDecks["daily-fed"]=daily.playerDeck;
+          D.customSquads["daily-zeon"]=daily.ai;D.tacticDecks["daily-zeon"]=daily.aiDeck;
+          ensureMap(daily.mapId);selectedScenarioId=daily.mapId;D.map=D.maps[daily.mapId];
+          setAiMode("hard");pendingDaily=daily.key;
+          launch("ai",{fed:"daily-fed",zeon:"daily-zeon"});
+          return;
+        }
+        selectedEdition=button.dataset.edition;
         for(const edition of ["standard","demo","unofficial"])factionSelect.classList.toggle(`edition-${edition}`,edition===selectedEdition);
         closeExtras();showFactionStep(nextMode,1);
       }));
@@ -1801,6 +1818,8 @@
     closeModal();
     const resumed=pendingResume;pendingResume=null;
     state = resumed?resumed.state:E.setupGame(Math.random,matchFactions);
+    if(!resumed&&pendingDaily)state.dailyChallenge=pendingDaily;
+    pendingDaily=null;
     state.aiMode = matchMode==="ai"?matchAiMode:"normal";
     lastDice = null;
     mode = null;
@@ -5991,7 +6010,7 @@
     const allowance=D.rules.advance.distance+(unit.upgrades.speed||0)+(unit.movementBonus||0);
     const reachable=E.reachable(state,unit,allowance);
     let choice=A.chooseMove(state,unit,reachable.keys(),D,E,!leavingBase(unit));
-    if((unit.originalId||unit.id)==="delta-plus"&&unit.energy>0&&!uniCombatBlocked(unit.team)&&reachable.size){const path=E.bestMovementPath(state,unit,allowance,{},null,E.allEnemies(state,unit),h=>A.positionScore(state,unit,h.q,h.r,D,E)*.3);if(path){const h=path.at(-1),targets=E.pathAdjacentTargets(path,E.allEnemies(state,unit));if(targets.length){const candidate={...h,score:A.positionScore(state,unit,h.q,h.r,D,E)+targets.length*24};if(state.aiMode!=="hard"||(!E.carriedObjective(state,unit)||A.strategicContext(state,unit.team,E).posture!=="defend")&&candidate.score>(choice?.score??-Infinity))choice=candidate;}}}
+    if((unit.originalId||unit.id)==="delta-plus"&&unit.energy>0&&!uniCombatBlocked(unit.team)&&reachable.size){const path=E.bestMovementPath(state,unit,allowance,{},null,E.allEnemies(state,unit),h=>A.positionScore(state,unit,h.q,h.r,D,E)*.3);if(path){const h=path.at(-1),targets=E.pathAdjacentTargets(path,E.allEnemies(state,unit));if(targets.length){const candidate={...h,score:A.positionScore(state,unit,h.q,h.r,D,E)+targets.length*24};if(!A.hardOn(state,"legacy")||(!E.carriedObjective(state,unit)||A.strategicContext(state,unit.team,E).posture!=="defend")&&candidate.score>(choice?.score??-Infinity))choice=candidate;}}}
     const currentScore=unit.zone==="board"?A.positionScore(state,unit,unit.q,unit.r,D,E):-Infinity;
     const mustMove=leavingBase(unit);
     if(!choice&&mustMove){resolveBlockedDeployment(unit);return;}
@@ -6111,9 +6130,12 @@
     const dashReachable=E.reachable(state,unit,dashAllowance);
     const carrying=!!E.carriedObjective(state,unit);
     const hardPrimary=A.hardOn(state,"primary");
-    const hardObjective=carrying||(state.aiMode==="hard"&&!hardPrimary&&!E.supplyScenario(state))?null:A.chooseObjectiveMove?.(state,unit,dashReachable.keys(),D,E)||null;
-    const strategy=state.aiMode==="hard"?A.strategicContext(state,unit.team,E):null;
-    const lateObjective=state.aiMode==="hard"&&(state.round||1)>=8;
+    // Deux comportements historiques de la Difficile, regroupés sous le réglage « legacy » (mesurables séparément) :
+    // pas de Sprint de capture d'Objectif hors ravitaillement, et pression sur les Objectifs à partir de la Manche 8.
+    const hardLegacy=A.hardOn(state,"legacy");
+    const hardObjective=carrying||(hardLegacy&&!hardPrimary&&!E.supplyScenario(state))?null:A.chooseObjectiveMove?.(state,unit,dashReachable.keys(),D,E)||null;
+    const strategy=hardLegacy?A.strategicContext(state,unit.team,E):null;
+    const lateObjective=hardLegacy&&(state.round||1)>=8;
     const objectiveUrgency=lateObjective&&strategy?.posture==="attack"?24:0;
     const objectiveBeatsAttack=hardObjective&&["capture","neutralize"].includes(hardObjective.action)&&hardObjective.gain>=18&&hardObjective.objectiveScore+objectiveUrgency>=(attack?.score??0)+(lateObjective?-6:8);
     if(objectiveBeatsAttack){
@@ -6941,17 +6963,103 @@
     clearGameSnapshot();
     if(!state?.winner)return;
     const games=storeGet(STATS_KEY,[]);const list=Array.isArray(games)?games:[];
-    list.push({date:Date.now(),mode:matchMode,aiMode:matchMode==="ai"?matchAiMode:null,scenario:selectedScenarioId,
+    // Camp « du joueur » pour les succès : le sien contre l'IA ou en ligne, le vainqueur sur un même écran.
+    const side=matchMode==="ai"||matchMode==="online"?humanTeam:state.winner;
+    const mine=state.units.filter(u=>u.team===side&&!u.reinforcement);
+    const entry={date:Date.now(),mode:matchMode,aiMode:matchMode==="ai"?matchAiMode:null,scenario:selectedScenarioId,
       factions:{fed:factionForSide("fed"),zeon:factionForSide("zeon")},vp:{fed:state.vp.fed,zeon:state.vp.zeon},
-      winner:state.winner,humanSide:matchMode==="ai"?humanTeam:null});
+      winner:state.winner,humanSide:matchMode==="ai"?humanTeam:null,daily:state.dailyChallenge||null,
+      side,won:state.winner===side,unitsLost:mine.filter(u=>(u.timesDefeated||0)>0).length,
+      bestKills:Math.max(0,...mine.map(u=>state.unitStats?.[u.id]?.kills||0)),
+      rescued:state.rescuedGarrisons?.[side]||0,garrisonsDestroyed:state.destroyedGarrisons?.[side]||0};
+    list.push(entry);
     storeSet(STATS_KEY,list.slice(-STATS_MAX));
+    if(entry.daily)recordDailyResult(entry);
+    lastUnlockedAchievements=unlockAchievements(list,entry);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Défi du jour : une carte aléatoire et deux équipes libres tirées au sort à partir de la date — les mêmes pour
+  // tous ce jour-là —, contre l'IA Difficile. Le meilleur résultat du jour est gardé dans ce navigateur.
+  // ---------------------------------------------------------------------------
+  const DAILY_KEY="ga.daily.v1";
+  function seededRandom(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+  function dailyChallenge(date=new Date()){
+    const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
+    const key=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,seed=y*10000+m*100+d;
+    const rng=seededRandom(seed);
+    const pool=(D.builderOrder||[]).flatMap(team=>D.units.filter(u=>u.team===team).map(u=>u.id));
+    const shuffled=pool.slice();for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+    const player=shuffled.slice(0,3);
+    const ai=shuffled.slice(3).filter(id=>!player.includes(id)||E.mirrorSafeUnit(id)).slice(0,3);
+    let mapId=null;
+    for(let k=0;k<20&&!mapId;k++){const id=`random-${(seed*7+k*104729)%1000000}`;if(ensureMap(id))mapId=id;}
+    return {key,seed,player,ai,playerDeck:E.buildCustomDeck(player,rng),aiDeck:E.buildCustomDeck(ai,rng),mapId:mapId||"sleeping-leviathan"};
+  }
+  function dailyRecord(key){const all=storeGet(DAILY_KEY,{});return (all&&typeof all==="object"?all:{})[key]||null;}
+  function recordDailyResult(entry){
+    const all=storeGet(DAILY_KEY,{});const book=all&&typeof all==="object"?all:{};
+    const diff=entry.vp[entry.side]-entry.vp[entry.side==="fed"?"zeon":"fed"];
+    const prev=book[entry.daily]||{attempts:0,best:null};
+    const better=!prev.best||Number(entry.won)>Number(prev.best.won)||(Number(entry.won)===Number(prev.best.won)&&diff>prev.best.diff);
+    book[entry.daily]={attempts:prev.attempts+1,best:better?{won:entry.won,diff,vp:[entry.vp[entry.side],entry.vp[entry.side==="fed"?"zeon":"fed"]]}:prev.best};
+    storeSet(DAILY_KEY,book);
+  }
+  function dailySummaryText(key){
+    const rec=dailyRecord(key);
+    if(!rec)return "Pas encore tenté aujourd’hui";
+    const b=rec.best;return `${rec.attempts} essai(s) · meilleur : ${b.won?"victoire":"défaite"} ${b.vp[0]}–${b.vp[1]}`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Succès : objectifs à débloquer, gardés dans ce navigateur (affichés dans Statistiques et en fin de partie).
+  // ---------------------------------------------------------------------------
+  const ACHIEVEMENTS_KEY="ga.achievements.v1";
+  let lastUnlockedAchievements=[];
+  const OFFICIAL_PRESETS=["white-devil","rival","unicorn","witch"];
+  const OFFICIAL_MAPS=["sleeping-leviathan","azure-fang","operation-lockdown","operation-gravedigger"];
+  const myFaction=g=>g.factions?.[g.side];
+  const ACHIEVEMENTS=[
+    {id:"first-win",name:"Première victoire",text:"Gagner une partie",test:(gs)=>gs.some(g=>g.won)},
+    {id:"beat-normal",name:"Bizutage réussi",text:"Battre l’IA Normale",test:(gs)=>gs.some(g=>g.won&&g.mode==="ai"&&g.aiMode==="normal")},
+    {id:"beat-hard",name:"Ace pilot",text:"Battre l’IA Difficile",test:(gs)=>gs.some(g=>g.won&&g.mode==="ai"&&g.aiMode==="hard")},
+    {id:"hard-5",name:"Newtype confirmé",text:"Battre 5 fois l’IA Difficile",test:(gs)=>gs.filter(g=>g.won&&g.mode==="ai"&&g.aiMode==="hard").length>=5},
+    {id:"flawless",name:"Sans une égratignure",text:"Gagner contre l’IA sans perdre une seule Unité",test:(gs)=>gs.some(g=>g.won&&g.mode==="ai"&&g.unitsLost===0)},
+    {id:"ace",name:"As de la bataille",text:"Détruire 3 Unités ennemies avec la même Unité dans une partie",test:(gs)=>gs.some(g=>(g.bestKills||0)>=3)},
+    {id:"landslide",name:"Écrasement",text:"Gagner avec 30 PV d’écart ou plus",test:(gs)=>gs.some(g=>g.won&&g.vp&&g.vp[g.side]-g.vp[g.side==="fed"?"zeon":"fed"]>=30)},
+    {id:"photo-finish",name:"Sur le fil",text:"Gagner avec 3 PV d’écart ou moins",test:(gs)=>gs.some(g=>g.won&&g.vp&&g.vp[g.side]-g.vp[g.side==="fed"?"zeon":"fed"]<=3)},
+    {id:"all-maps",name:"Tour du front",text:"Gagner sur les 4 scénarios officiels",test:(gs)=>OFFICIAL_MAPS.every(id=>gs.some(g=>g.won&&g.scenario===id))},
+    {id:"random-map",name:"Terrain inconnu",text:"Gagner sur une carte aléatoire",test:(gs)=>gs.some(g=>g.won&&/^random-/.test(g.scenario||""))},
+    {id:"all-presets",name:"Toutes les couleurs",text:"Gagner avec chacune des équipes officielles toutes faites (White Devil, The Rival, Unicorn, The Witch from Mercury)",test:(gs)=>OFFICIAL_PRESETS.every(id=>gs.some(g=>g.won&&myFaction(g)===id))},
+    {id:"free-squad",name:"Sur mesure",text:"Gagner avec une équipe libre",test:(gs)=>gs.some(g=>g.won&&/^custom-/.test(myFaction(g)||""))},
+    {id:"draft",name:"Premier choix",text:"Gagner après un draft d’Unités",test:(gs)=>gs.some(g=>g.won&&/^draft-/.test(myFaction(g)||""))},
+    {id:"daily",name:"Défi relevé",text:"Gagner un défi du jour",test:(gs)=>gs.some(g=>g.won&&g.daily)},
+    {id:"daily-5",name:"Habitué du front",text:"Gagner 5 défis du jour différents",test:(gs)=>new Set(gs.filter(g=>g.won&&g.daily).map(g=>g.daily)).size>=5},
+    {id:"rescuer",name:"Ange gardien",text:"Secourir 4 Garnisons dans une même partie",test:(gs)=>gs.some(g=>(g.rescued||0)>=4)},
+    {id:"demolition",name:"Démolisseur",text:"Détruire 5 Garnisons ennemies dans une même partie",test:(gs)=>gs.some(g=>(g.garrisonsDestroyed||0)>=5)},
+    {id:"online",name:"Connecté",text:"Terminer une partie en ligne",test:(gs)=>gs.some(g=>g.mode==="online")},
+    {id:"duel",name:"Face à face",text:"Terminer une partie à deux sur le même écran",test:(gs)=>gs.some(g=>g.mode==="hotseat")},
+    {id:"veteran",name:"Vétéran",text:"Terminer 25 parties",test:(gs)=>gs.length>=25},
+  ];
+  function unlockedAchievements(){const all=storeGet(ACHIEVEMENTS_KEY,{});return all&&typeof all==="object"?all:{};}
+  function unlockAchievements(games,entry){
+    const unlocked=unlockedAchievements(),fresh=[];
+    // Parties enregistrées avant les succès : camp et victoire déduits (contre l'IA : le camp humain ; sinon le vainqueur).
+    games=games.map(g=>g.side?g:{...g,side:g.humanSide||g.winner,won:g.mode==="ai"?g.winner===g.humanSide:true});
+    for(const a of ACHIEVEMENTS){if(unlocked[a.id])continue;let ok=false;try{ok=a.test(games,entry);}catch{}if(ok){unlocked[a.id]=Date.now();fresh.push(a);}}
+    if(fresh.length)storeSet(ACHIEVEMENTS_KEY,unlocked);
+    return fresh;
+  }
+  function achievementsHtml(){
+    const unlocked=unlockedAchievements(),count=ACHIEVEMENTS.filter(a=>unlocked[a.id]).length;
+    return `<h3>Succès <small>${count}/${ACHIEVEMENTS.length}</small></h3><div class="achievement-grid">${ACHIEVEMENTS.map(a=>`<div class="achievement ${unlocked[a.id]?"unlocked":""}" title="${esc(a.text)}"><b>${unlocked[a.id]?"★":"☆"} ${esc(a.name)}</b><small>${esc(a.text)}</small></div>`).join("")}</div>`;
   }
   function showStats(){
     const games=(()=>{const g=storeGet(STATS_KEY,[]);return Array.isArray(g)?g:[];})();
     const pct=(w,n)=>n?`${Math.round(100*w/n)} %`:"—";
     let body;
     if(!games.length){
-      body=`<p class="stats-empty">Aucune partie terminée pour l’instant. Les résultats s’enregistrent automatiquement dans ce navigateur à la fin de chaque partie.</p>`;
+      body=`<p class="stats-empty">Aucune partie terminée pour l’instant. Les résultats s’enregistrent automatiquement dans ce navigateur à la fin de chaque partie.</p>${achievementsHtml()}`;
     }else{
       const ai=games.filter(g=>g.mode==="ai"),duo=games.filter(g=>g.mode!=="ai");
       const aiRow=level=>{const list=ai.filter(g=>g.aiMode===level),wins=list.filter(g=>g.winner===g.humanSide).length;return `<tr><td>IA ${level==="hard"?"Difficile":"Normale"}</td><td>${list.length}</td><td>${wins}</td><td>${list.length-wins}</td><td>${pct(wins,list.length)}</td></tr>`;};
@@ -6968,7 +7076,9 @@
         ${ai.length?`<h3>Contre l’IA</h3><table class="stats-table"><thead><tr><th></th><th>Parties</th><th>V</th><th>D</th><th>Victoires</th></tr></thead><tbody>${aiRow("normal")}${aiRow("hard")}</tbody></table>`:""}
         <h3>Par équipe</h3><table class="stats-table"><thead><tr><th>Équipe</th><th>Jouée</th><th>V</th><th>Victoires</th></tr></thead><tbody>${teamRows}</tbody></table>
         <p class="stats-maps">Scénarios : ${mapList}</p>
-        <h3>Dernières parties</h3><div class="stats-scroll"><table class="stats-table stats-recent"><tbody>${recent}</tbody></table></div>`;
+        <h3>Dernières parties</h3><div class="stats-scroll"><table class="stats-table stats-recent"><tbody>${recent}</tbody></table></div>
+        ${(()=>{const book=storeGet(DAILY_KEY,{})||{},days=Object.keys(book);if(!days.length)return "";const wins=days.filter(k=>book[k].best?.won).length;return `<p class="stats-maps">Défis du jour : ${days.length} tenté(s), ${wins} réussi(s) · aujourd’hui : ${esc(dailySummaryText(dailyChallenge().key))}</p>`;})()}
+        ${achievementsHtml()}`;
     }
     const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">ARCHIVES DE COMBAT</span><h2>Statistiques</h2>${body}<div class="extras-actions">${games.length?`<button class="action-btn" data-stats-reset>Réinitialiser</button>`:""}<button class="primary-btn" data-extras-close>Fermer</button></div>`,"Statistiques");
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
@@ -6984,7 +7094,7 @@
 
   function showResult() {
     const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div><div class="modal-actions"><button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div>${state.dailyChallenge?`<p class="result-daily">Défi du jour du ${esc(state.dailyChallenge.split("-").reverse().join("/"))} · ${esc(dailySummaryText(state.dailyChallenge))}</p>`:""}${lastUnlockedAchievements.length?`<div class="result-achievements"><b>Succès débloqué${lastUnlockedAchievements.length>1?"s":""} :</b> ${lastUnlockedAchievements.map(a=>`<span title="${esc(a.text)}">★ ${esc(a.name)}</span>`).join(" ")}</div>`:""}<div class="modal-actions"><button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);
   }
 
   // ---------------------------------------------------------------------------
@@ -7142,7 +7252,7 @@
   });
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
   // « ?debug » : accès à l'état pour les scripts de test (placer des Unités, forcer un rendu). Sans effet sinon.
-  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),showResult:()=>showResult(),E,D};
+  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),showResult:()=>showResult(),recordMatchResult:()=>recordMatchResult(),E,D};
   if(autoplayMode()){
     window.__gaTrace=[];
     window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,

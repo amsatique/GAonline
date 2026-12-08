@@ -6,14 +6,14 @@
   const hardMode = state => state?.aiMode === "hard";
   // Comportements propres au niveau Difficile, regroupés pour pouvoir les mesurer un par un (state.hardOff, parties automatiques).
   // Banc d'essai (parties automatiques, ?aiTweak=a,b) : si une liste est donnée, la Difficile = la Normale + exactement ces réglages.
-  // La Difficile par défaut = la Normale + « tempo » (attaques jugées plus sévèrement sur leur coût en Chronologie),
-  // plus deux écarts restés dans game.js (aiTakePrimary) : hors scénario de ravitaillement, elle ne fait pas le Dash
-  // de capture d'Objectif de la Normale ; à partir du tour 8 elle presse davantage les Objectifs quand elle doit
-  // attaquer (strategicContext). La mesure ci-dessous a été faite avec ce code.
+  // La Difficile par défaut = la Normale + « tempo » (attaques jugées plus sévèrement sur leur coût en Chronologie)
+  // + « legacy » : trois comportements historiques de game.js (aiTakePrimary, aiAdvance) — pas de Sprint de capture
+  // d'Objectif hors ravitaillement, pression sur les Objectifs à partir de la Manche 8, prudence de Delta Plus quand il
+  // porte un Objectif. La mesure ci-dessous a été faite avec ces deux réglages.
   // Mesuré le 2026-12-06 : 56,7 % de victoires contre la Normale sur 240 parties (IC 95 % 50–63 %), alors que les
   // quatre anciens groupes (primary, cards, target, position) faisaient 44 %. Ils restent disponibles pour les
   // essais, comme « lookahead », « obj », « rescue » et « dumb » (étalonnage : 1 victoire sur 80).
-  const HARD_DEFAULT = ["tempo"];
+  const HARD_DEFAULT = ["tempo", "legacy"];
   const hardOn = (state, feature) => hardMode(state) && (state.aiTweaks?.length ? state.aiTweaks.includes(feature) : HARD_DEFAULT.includes(feature) && !(state.hardOff || []).includes(feature));
 
   // HARD only: use public board information, never the opponent's hand or future dice.

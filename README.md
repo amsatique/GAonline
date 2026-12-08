@@ -49,6 +49,11 @@ Après le nombre de joueurs, le jeu demande à quoi jouer :
 - **Non officiel** : les équipes Secret (EVA-01, Mazinger Z, Mechazawa) et GQX, créées par l'auteur du jeu d'origine avec des cartes maison en thaï (`unofficial: true` dans `teams`).
 - **Démo** : les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï, `demo: true`). Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales.
 
+## Défi du jour et succès
+
+- **Défi du jour** (après « 1 JOUEUR ») : une carte aléatoire et deux équipes libres de 3 Unités officielles, avec leurs paquets, tirées au sort à partir de la date. Elles sont donc les mêmes pour tout le monde ce jour-là, contre l'IA Difficile. Le meilleur résultat du jour et le nombre d'essais sont gardés dans le navigateur (`ga.daily.v1`) et rappelés sur le bouton, en fin de partie et dans les Statistiques.
+- **Succès** : 20 objectifs, par exemple battre la Difficile, gagner sans perdre d'Unité, gagner sur les 4 scénarios officiels, avec chaque équipe officielle, après un draft, réussir des défis du jour… Ils se débloquent en fin de partie (`ga.achievements.v1`) et sont affichés dans les Statistiques. Les parties enregistrées avant leur ajout comptent aussi.
+
 ## Draft d'Unités
 
 Option « DRAFT » au choix de l'équipe adverse (1 joueur, 2 joueurs sur le même écran ou en ligne) : les Unités des deux équipes choisies sont mises en commun, puis piochées à tour de rôle dans l'ordre J1, J2, J2, J1, J1, J2, jusqu'à 3 Unités chacun. Toucher une Unité affiche sa carte avec un bouton « Prendre ». Contre l'IA, elle pioche pour son camp (Unité la plus forte selon PV, HP et Force). En ligne, l'hôte choisit les deux équipes, puis chacun pioche sur son appareil : l'hôte fait tourner le draft, envoie son état à l'invité à chaque choix et vérifie ses choix ; si l'invité n'est pas encore là (ou se reconnecte), le draft l'attend et lui renvoie l'état complet. Les équipes draftées sont enregistrées à part (`draft-fed` / `draft-zeon`), sans toucher aux équipes libres dont elles viennent ; chaque paquet Tactique de 9 cartes reprend les Signatures de ses Unités, puis les cartes de son équipe d'origine encore jouables, et se complète comme une équipe libre.

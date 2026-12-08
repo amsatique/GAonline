@@ -1244,3 +1244,19 @@ found('Card audit DX01-T09/T22: a moved Garrison pays elevation like any movemen
  assert(!c.dxGarrisonMoves(g).some(h=>h.q===aq&&h.r===ar),'cannot end on an ally');
  assert(c.dxGarrisonMoves(g).length>=flat-1,'allies can be passed through: at most their own hex is lost');
 });
+found('Daily challenge: same squads, decks and map for everyone on a given date, legal squads and 9-card decks',()=>{
+ const c=harness();c.load('seededRandom','dailyChallenge');c.ensureMap=id=>/^random-\d+$/.test(id);
+ const a=c.dailyChallenge(new Date(2026,11,8)),b=c.dailyChallenge(new Date(2026,11,8)),other=c.dailyChallenge(new Date(2026,11,9));
+ assert.deepEqual(a,b);assert.equal(a.key,'2026-12-08');assert.notDeepEqual(a.player,other.player);
+ for(const squad of [a.player,a.ai]){assert.equal(E.validateSquad(squad,3),'');assert.equal(new Set(squad).size,3);}
+ assert(!a.ai.some(id=>a.player.includes(id)&&!E.mirrorSafeUnit(id)));
+ for(const [units,deck] of [[a.player,a.playerDeck],[a.ai,a.aiDeck]]){assert.equal(deck.length,9);assert(deck.every(id=>E.tacticAllowedForSquad(D.tactics.find(t=>t.id===id),units)));}
+ assert(/^random-\d+$/.test(a.mapId));
+});
+found('Achievements unlock from recorded games, including games recorded before achievements existed',()=>{
+ const c=harness();c.load('unlockedAchievements','unlockAchievements');const store={};c.storeGet=(k,f)=>store[k]??f;c.storeSet=(k,v)=>{store[k]=v;return true;};
+ c.ACHIEVEMENTS=[{id:'first-win',test:gs=>gs.some(g=>g.won)},{id:'beat-hard',test:gs=>gs.some(g=>g.won&&g.mode==='ai'&&g.aiMode==='hard')}];c.ACHIEVEMENTS_KEY='ach';
+ const old={mode:'ai',aiMode:'hard',winner:'fed',humanSide:'fed'};
+ const fresh=c.unlockAchievements([old],old);assert.deepEqual(fresh.map(a=>a.id),['first-win','beat-hard']);
+ assert.deepEqual(c.unlockAchievements([old],old),[],'already unlocked');
+});
