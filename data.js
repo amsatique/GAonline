@@ -124,7 +124,7 @@
         // Carte ST01-U04 : [After Combat Damage] Sprint supplémentaire à Chronologie 0 (à chaque attaque) ; Critique : Dégâts +2.
         { id: "red-comet-bazooka", name: "Zaku Bazooka", timeline: 4, range: 4, strength: 7, afterCombat: "dashTimeline0", critical: "damage2" }
       ],
-      command: { id: "checkmate", name: "Checkmate", energy: 1, text: "Gagnez Précision +2 pour cette Activation ; après l’attaque, détruisez 1 Amélioration sur la cible" },
+      command: { id: "checkmate", name: "Checkmate", energy: 1, text: "Gagnez Précision +2 pour cette Activation ; après chaque jet d’attaque, détruisez 1 Amélioration sur la cible" },
       ongoing: { name: "Three-Times Faster", text: "Lors d’un Sprint, peut se déplacer d’1 case supplémentaire" },
       response: { name: "Char Kick", text: "Après un Sprint, inflige 1 Dégât à une Unité ennemie ou une Garnison ennemie adjacente" }
     },
@@ -462,7 +462,7 @@
     "gundam-vidar": ["Poussez une Unité ennemie adjacente de 2 cases max, puis infligez-lui 1 Dégât.", "Si vous contrôlez au moins 2 Objectifs, gagnez Déplacement +2 et Force +1 pour cette Activation."],
     "barbatos-lupus-rex": ["Si cette Unité a attaqué avec Tail Blade durant cette Activation, elle effectue une attaque supplémentaire avec Rex Claws à Chronologie 0.", "Infligez 3 Dégâts à cette Unité pour la déplacer de 2 cases.", "Tant que cette Unité a subi au moins 6 Dégâts, gagnez Force +1. À 12 Dégâts ou plus, gagnez encore Force +1."],
     "hero-gundam": ["Déplacez-vous de 2 cases. Pour cette Activation, Beam Saber gagne Force +1 par Garnison secourue par votre camp.", "Après que cette Unité a secouru une Garnison, gagnez 1 Énergie."],
-    "red-comet-zaku": ["Gagnez Précision +2 pour cette Activation. Après l’attaque, détruisez 1 Amélioration sur la cible.", "Lors d’un Sprint, vous pouvez vous déplacer d’1 case supplémentaire.", "Après un Sprint, infligez 1 Dégât à une Unité ennemie ou une Garnison ennemie adjacente."],
+    "red-comet-zaku": ["Ses attaques gagnent Précision +2 et « [Après le jet d’attaque] Détruisez 1 Amélioration sur la cible » pour cette Activation.", "Lors d’un Sprint, vous pouvez vous déplacer d’1 case supplémentaire.", "Après un Sprint, infligez 1 Dégât à une Unité ennemie ou une Garnison ennemie adjacente."],
     "gundam-epyon": ["Infligez Ralenti à une Unité ennemie à Portée 2.", "Gagnez Force +2 en attaquant une Unité ennemie affectée par un statut.", "Ignorez les pénalités de terrain et d’Élévation pendant le déplacement."],
     "eva-01": ["Si cette Unité n’a aucune Amélioration Bouclier, gagnez 1 Amélioration Bouclier.", "Cette Unité ignore l’Engagement."],
     "mazinger-z": ["Les résultats de 6, 7 et 8 comptent aussi comme des Touches critiques pour cette Activation.", "Chaque fois que cette Unité se déploie depuis une Base, gagnez 1 Amélioration Bouclier."],

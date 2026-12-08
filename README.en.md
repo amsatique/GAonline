@@ -225,6 +225,19 @@ Reference: the official Core Rulebook v1.0 (August 28, 2026), the scenario sheet
 - **AoE attacks (p. 26):** an ability Accuracy bonus that applies to a single target (an adjacent Corax) applies to every target.
 - **Azure Fang (scenario sheet):** a unit that ends its move on a crate *may* pick it up ("Ramasser l'Objectif", a free action). The AI always picks it up.
 - **Shields (p. 37):** a Shield that changes unit (Material Transfer, Swift Appropriation) is reactivated.
+- **Cards (checked card by card, 115 official cards):** every value (HP, VP, TL, Range, Strength, costs) matches. Fixed:
+  - the Bop Missile area: the flower sits diagonally, and the unit touches two of its hexes;
+  - SP weapons are never used for single-target counter-attacks, nor at unlimited range;
+  - the defender chooses freely among the playable after-roll defence cards (p. 29);
+  - Beam Saber and Checkmate apply after the roll, so before damage;
+  - the 240mm Fracture applies after the damage;
+  - Colony Suppression also triggers on collisions;
+  - Last Shooting fires at a target of your choice;
+  - Tri-Star Assault is limited to once per attack;
+  - Inspiring Presence also works on area attacks;
+  - the AI uses Attitude Control Vernier.
+
+  Minor deviations remain, such as the all-or-nothing choice in Minefield Cascade and Mine Pack Thrusters, or Garrisons moved without terrain costs.
 - **Known remaining deviations:**
   - The Secret and GQX teams (unofficial) have a 3-card deck.
   - The same unit can be in both squads only for some boxes.

@@ -699,9 +699,13 @@
     // legal if their normal Range/LOS requirements are met. AoE attacks enforce
     // the same "must include an Engaging target" rule in the AoE selector.
     const targetPool = engaged.length ? engaged : [...enemyUnits, ...enemyGarrisons, ...deployedRws(state).filter(r=>r.team!==unit.team)];
+    // Armes SP (attaques de zone) : portée de leur schéma (3 cases) et ligne de vue des attaques de zone (p.24).
+    // Elles ne font jamais d'attaque à cible unique ; ce test sert seulement à savoir si une cible est possible.
+    const range = Number.isFinite(weapon?.range) ? weapon.range : weapon?.aoe ? 3 : 0;
     return targetPool.filter(target => {
-      if (distance(unit, target) > weapon.range) return false;
-      return weapon.ignoreLos || hasLineOfSight(state, unit, target);
+      if (distance(unit, target) > range) return false;
+      if (weapon.ignoreLos) return true;
+      return weapon.aoe ? hasLineOfSight(state, unit, target, {ignorePieces:true}) : hasLineOfSight(state, unit, target);
     });
   }
 

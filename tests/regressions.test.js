@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("leavingBase","autoPickupCrate","noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("leavingBase","autoPickupCrate","inspiringThenPermet","noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -896,7 +896,7 @@ found('DX01 Guncannon, Guntank and Oggo: official stats, Entrenched, Fueled, Bop
   assert(E.entrenchedUnit(s,tank));const near=E.attackStrengthBonus(s,tank,zk,cannon);tank.q=1;tank.r=1;assert(!E.entrenchedUnit(s,tank));assert.equal(near-E.attackStrengthBonus(s,tank,zk,cannon),2);
   // Quadruple Bop Missile: 7 distinct hexes, centre 2 hexes away, one hex adjacent to the unit, in all six rotations.
   const c=harness({fed:f.fed,zeon:f.zeon});c.load('twinBusterRawPattern');const t2=c.state.units.find(x=>x.id==='dx-guntank');t2.zone='board';t2.q=7;t2.r=6;
-  for(let rot=0;rot<6;rot++){const p=c.twinBusterRawPattern(t2,rot,t2.weapons[0]);assert.equal(p.length,7);assert.equal(new Set(p.map(h=>E.key(h.q,h.r))).size,7);assert.equal(E.distance(t2,p[0]),2);assert.equal(p.filter(h=>E.distance(t2,h)===1).length,1);assert(p.slice(1).every(h=>E.distance(p[0],h)===1));}
+  for(let rot=0;rot<6;rot++){const p=c.twinBusterRawPattern(t2,rot,t2.weapons[0]);assert.equal(p.length,7);assert.equal(new Set(p.map(h=>E.key(h.q,h.r))).size,7);assert.equal(E.distance(t2,p[0]),2);const touching=p.filter(h=>E.distance(t2,h)===1);assert.equal(touching.length,2,'the unit touches two petals (card diagram)');assert.equal(E.distance(touching[0],touching[1]),1);assert(p.slice(1).every(h=>E.distance(p[0],h)===1));}
  }finally{D.map=prev;}
  delete D.customSquads['custom-fed'];delete D.customSquads['custom-zeon'];delete D.tacticDecks['custom-fed'];delete D.tacticDecks['custom-zeon'];
 });
@@ -1200,4 +1200,25 @@ found('Deploy p.12: a deployed unit is on the board on its Base, may attack from
  const enemy=c.state.units.find(x=>x.team==='zeon');const [q,r]=E.neighbors(u.q,u.r)[0];Object.assign(enemy,{zone:'board',q,r});
  assert(E.legalWeaponTargets(c.state,u,u.weapons[0]).some(t=>t.id===enemy.id),'can attack an adjacent enemy from the Base');
  const [q2,r2]=E.neighbors(u.q,u.r).find(([a,b])=>!(a===q&&b===r));Object.assign(u,{q:q2,r:r2});assert(!c.leavingBase(u),'off the Base');
+});
+found('Card audit: an SP weapon has a legal target only within its 3-hex pattern reach, never at any range',()=>{
+ const c=harness({fed:'pa01-fed',zeon:'zeon'});const g=c.state.units.find(u=>u.id==='pa-guntank');Object.assign(g,{zone:'board',q:2,r:2});
+ const bop=g.weapons.find(w=>w.aoe==='bopMissile');const far=c.unit('zaku-enforcer',2,9),near=c.unit('chars-zaku',2,5);
+ const ids=E.legalWeaponTargets(c.state,g,bop).map(t=>t.id);assert(!ids.includes(far.id),'10 hexes away is out of reach');assert(ids.includes(near.id));
+});
+found('Card audit p.29: every playable after-roll defence card is offered and the defender chooses (Quick Block no longer hides the others)',()=>{
+ const c=harness();c.load('offerQuickBlock','responseCardReady');let offered=null;
+ c.factionHasTactic=()=>true;c.inHand=(team,id)=>['quick-block','formation-defense','zeon-fortification'].includes(id);c.isUsed=()=>false;
+ c.getTactic=id=>({id,name:id});c.openResponse=(cards,onPlay,onSkip)=>{offered=cards.map(x=>x.id);onSkip();};
+ const a=c.unit('hero-gundam',0,0),d=c.unit('zaku-enforcer',0,1);
+ c.offerQuickBlock(a,[{target:d,result:{damage:3}}],{},()=>{});
+ assert.deepEqual(offered,['quick-block','formation-defense','zeon-fortification']);
+ c.offerQuickBlock(a,[{target:d,result:{damage:0}}],{},()=>{});
+ assert.deepEqual(offered,['zeon-fortification'],'at 0 damage only the card with a counter-effect stays playable');
+});
+found('Card audit ST01-U01: Beam Saber deactivates every Shield after the roll, before damage',()=>{
+ const c=harness();c.load('offerWeaponAfterRollEffectCore');const a=c.unit('hero-gundam',0,0),d=c.unit('zaku-enforcer',0,1);
+ d.upgrades.shield=2;d.inactiveShields=0;const saber=a.weapons.find(w=>w.effect==='disableAllShields');
+ c.offerWeaponAfterRollEffectCore(a,d,saber,()=>{});assert.equal(d.inactiveShields,2);
+ const hp=d.hp;E.applyDamage(d,5,{sourceType:'attack'});assert.equal(d.hp,hp-5,'no active Shield left to block');
 });

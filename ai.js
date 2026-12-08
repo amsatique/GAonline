@@ -239,7 +239,7 @@
     const activeShields = totalShields - inactiveShields;
     // Shield Break destroys one Shield token before Combat Damage. destroyUpgradeToken
     // effectively removes an active Shield first when one exists.
-    const effectiveActiveShields = weapon.effect === "shieldBreak" ? Math.max(0, activeShields - 1) : weapon.effect==="disableAllShields"&&unit.rwsType==="corax"?0:activeShields;
+    const effectiveActiveShields = weapon.effect === "shieldBreak" ? Math.max(0, activeShields - 1) : weapon.effect==="disableAllShields"?0:activeShields;
     const objectiveBonus = weapon.effect === "objectiveBonus" && state.objectives.some(objective => engine.distance(target, objective) <= 1) ? 1 : 0;
     const adjacentBonus=weapon.effect==="adjacentDamage2"&&engine.distance(unit,target)===1?2:0;
     const rescuedBonus = Math.max(0, state.rescuedGarrisons?.[unit.team] || 0);
@@ -385,8 +385,9 @@
       // PA01 Guncannon : éventail de 4 cases devant l'Unité (schéma de la carte).
       ?[{x:0,y:1,z:-1},{x:0,y:2,z:-2},{x:1,y:1,z:-2},{x:-1,y:2,z:-1}]
       :weapon?.aoe==="bopMissile"
-      // DX01 Guntank : fleur de 7 cases dont le centre est à 2 cases de l'Unité (schéma de la carte).
-      ?[{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},{x:0,y:3,z:-3},{x:-1,y:3,z:-2},{x:-1,y:2,z:-1}]
+      // Bop Missile (Guntank DX01/PA01, Arm Mega Particle Cannon de Zeong) : fleur de 7 cases en diagonale de l'Unité,
+      // qui en touche deux cases (schéma de la carte : centre à 2 cases, hors des 6 lignes droites).
+      ?[{x:1,y:1,z:-2},{x:2,y:0,z:-2},{x:2,y:1,z:-3},{x:1,y:2,z:-3},{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:0,z:-1}]
       :["warEdge","breastFire"].includes(weapon?.aoe)
       ?[full[0],full[1],full[3],full[4],full[6]]
         :full;

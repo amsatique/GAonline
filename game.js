@@ -422,7 +422,7 @@
   // Attaque hors de son tour (Protective Shot, Zaku Ambush Tactics, Last Shooting, Three-Pronged Assault) :
   // `unit` attaque `target` avec `weapon`, hors de sa propre Activation, sur le modèle d'Iron-Blooded Tenacity.
   // La cible est imposée ; `cost` est le coût de Chronologie payé par l'attaquant.
-  function dxOutOfTurnAttack(unit,target,weapon,cost,label,done=()=>{}){
+  function dxOutOfTurnAttack(unit,target,weapon,cost,label,done=()=>{},options={}){
     if(!unit||unit.zone!=="board"||!target||target.zone!=="board"||usesSpecialAoeLine(weapon)||!E.legalWeaponTargets(state,unit,weapon).some(t=>t.id===target.id)){done(false);return false;}
     if(cost>0)E.advanceUnitTimeline(state,unit,cost);
     addLog(`${label} : ${unit.name} attaque ${target.name} avec ${weapon.name}${cost>0?` · Chronologie ${cost}`:""}`);
@@ -437,7 +437,8 @@
     };
     const started=beginAttackFor(unit,{...weapon},{free:true,required:true,onComplete:()=>{finished=true;done(true);}});
     if(!started){finished=true;done(false);return false;}
-    if(mode?.type==="attack"){mode.targets=new Set([E.key(target.q,target.r)]);mode.hint=`${label} : confirmez l’attaque de ${unit.name} contre ${target.name}`;}
+    if(mode?.type==="attack"&&!options.anyTarget){mode.targets=new Set([E.key(target.q,target.r)]);mode.hint=`${label} : confirmez l’attaque de ${unit.name} contre ${target.name}`;}
+    else if(mode?.type==="attack")mode.hint=`${label} : choisissez la cible de ${unit.name}`;
     renderAll();
     if(matchMode==="ai")watch();
     return true;
@@ -459,15 +460,20 @@
   }
   // PA01 Gundam — Inspiring Presence (RESPONSE) : après le jet d'attaque d'une autre Unité alliée à Portée 2, relance jusqu'à 3 Ratés.
   function dxInspiringPresence(attacker,defender,weapon,result,done){
-    if(!result||result.inspiringOffered||result.sharedThreshold||E.responsesBlocked(attacker,[defender],attacker.team)){done();return;}
+    const shared=result?.sharedThreshold?(attacker.lastAoeTargets||[defender]):null;
+    if(!result||result.inspiringOffered||E.responsesBlocked(attacker,shared||[defender],attacker.team)){done();return;}
     const leader=state.units.find(u=>(u.originalId||u.id)==="pa-gundam"&&u.team===attacker.team&&u!==attacker&&u.zone==="board"&&E.distance(u,attacker)<=2&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
-    const misses=(result.results||[]).map((r,i)=>r==="miss"?i:-1).filter(i=>i>=0).slice(0,3);
+    // Attaque de zone (un seul jet pour toutes les cibles) : on ne relance que les dés ratés contre toutes les cibles.
+    const missFor=target=>{const surrogate=target.weapons?target:{...target,upgrades:{shield:0,speed:0,strength:0},statuses:{slow:false,fracture:false,disarm:false}};return E.attackResultFromDice(state,attacker,surrogate,weapon,result.dice).results;};
+    const sharedResults=shared?shared.map(missFor):null;
+    const misses=(result.results||[]).map((r,i)=>(shared?sharedResults.every(list=>list[i]==="miss"):r==="miss")?i:-1).filter(i=>i>=0).slice(0,3);
     if(!leader||!misses.length){done();return;}
     result.inspiringOffered=true;
     const apply=()=>{
       const dice=[...result.dice];misses.forEach(i=>dice[i]=Math.floor(Math.random()*10)+1);
       const fresh=E.attackResultFromDice(state,attacker,defender,weapon,dice,{criticalEffectsDisabled:result.criticalEffectsDisabled});
       Object.assign(result,{dice:fresh.dice,results:fresh.results,hits:fresh.hits,criticals:fresh.criticals,damage:fresh.damage,criticalBonusDamage:fresh.criticalBonusDamage});
+      if(shared)result.aoeDisplay=sharedAoeDiceDisplay(attacker,weapon,result.dice,shared);
       lastDice=result;addLog(`Inspiring Presence : ${leader.name} fait relancer ${misses.length} Raté(s)`);renderAll();
       showDiceRoll(result,"INSPIRING PRESENCE",done,{manualClose:!isAiTeam(attacker.team),aiRoll:isAiTeam(attacker.team)});
     };
@@ -488,6 +494,7 @@
     if(isAiTeam(attacker.team)){if(dice.some(x=>x.result==="miss")||!result.criticals)apply();else done();return;}
     exChoose(attacker.team,[{name:`Placer ${dice.length} dé(s) sur Critique (${dice.map(x=>x.d).join(", ")}) · Énergie 1`}],"RÉACTION D’UNITÉ // NEWTYPE REFLEXES",apply,done);
   }
+  function inspiringThenPermet(attacker,defender,weapon,result,done){dxInspiringPresence(attacker,defender,weapon,result,()=>exPermet(attacker,defender,weapon,result,done));}
   function exPermet(attacker,defender,weapon,result,done){
     if(!result||result.exPermetOffered||E.responsesBlocked(attacker,result.sharedThreshold?(attacker.lastAoeTargets||[defender]):[defender],attacker.team)){done();return;}result.exPermetOffered=true;
     const aerial=state.units.find(u=>u.rwsType==="bit-stave"&&u.team===attacker.team&&u.zone==="board"&&u.energy>=1&&(u===attacker||(E.distance(u,attacker)<=3&&E.hasLineOfSight(state,u,attacker))));
@@ -684,19 +691,27 @@
         return;
       }
     }
-    let candidates=entries.filter(entry=>entry.target&&(entry.result?.damage||0)>0);
-    const defendingTeam=candidates[0]?.target?.team;
+    // Livret p.29 : le défenseur choisit librement parmi ses cartes « après le jet » jouables (une seule par
+    // Activation). Zeon Fortification (riposte) et Federation Shield (Bouclier) gardent un effet à 0 Dégât.
+    const pool=entries.filter(entry=>entry.target);
+    const defendingTeam=pool[0]?.target?.team;
     if(!defendingTeam||E.responsesBlocked(attacker,entries.map(e=>e.target),defendingTeam)){onComplete();return;}
-    const cardId=responseCardReady(defendingTeam,"quick-block")?"quick-block":responseCardReady(defendingTeam,"bit-shield")?"bit-shield":responseCardReady(defendingTeam,"grunts-guard")?"grunts-guard":responseCardReady(defendingTeam,"formation-defense")?"formation-defense":responseCardReady(defendingTeam,"federation-shield-dx")&&candidates.some(e=>e.target.weapons&&E.hasTrait(e.target,"trait-ef"))?"federation-shield-dx":responseCardReady(defendingTeam,"zeon-fortification")?"zeon-fortification":responseCardReady(defendingTeam,"defensive-matrix")&&Number.isFinite(attacker.lastWeaponTimeline)&&attacker.lastWeaponTimeline<=3?"defensive-matrix":null;
-    candidates=candidates.filter(e=>cardId==="grunts-guard"?E.gruntEligible(attacker,e.target):e.target.weapons&&e.target.zone==="board"&&(cardId!=="federation-shield-dx"||E.hasTrait(e.target,"trait-ef")));
-    const dxBase=cardId==="grunts-guard"||cardId==="defensive-matrix"?4:cardId==="federation-shield-dx"||cardId==="zeon-fortification"?2:3;
-    if(!cardId||!candidates.length){onComplete();return;}const card=getTactic(cardId,defendingTeam);
-    const blockBenefit=entry=>{
+    const ZERO_DAMAGE_OK=new Set(["federation-shield-dx","zeon-fortification"]);
+    const targetsFor=id=>pool.filter(e=>(ZERO_DAMAGE_OK.has(id)||(e.result?.damage||0)>0)&&(id==="grunts-guard"?E.gruntEligible(attacker,e.target):e.target.weapons&&e.target.zone==="board"&&(id!=="federation-shield-dx"||E.hasTrait(e.target,"trait-ef"))));
+    const cardReady=id=>responseCardReady(defendingTeam,id)&&(id!=="defensive-matrix"||Number.isFinite(attacker.lastWeaponTimeline)&&attacker.lastWeaponTimeline<=3)&&targetsFor(id).length>0;
+    const readyIds=["quick-block","bit-shield","grunts-guard","formation-defense","federation-shield-dx","zeon-fortification","defensive-matrix"].filter(cardReady);
+    if(!readyIds.length){onComplete();return;}
+    const readyCards=readyIds.map(id=>getTactic(id,defendingTeam));
+    const baseReduction=id=>id==="grunts-guard"||id==="defensive-matrix"?4:id==="federation-shield-dx"||id==="zeon-fortification"?2:3;
+    const benefitFor=(card,entry)=>{
       const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
-      const reduction=dxBase+extra;
-      return A.damageCardValue?A.damageCardValue(entry.target,Math.max(0,entry.result.damage-(reductions[entry.target.id]||0)),-reduction,E,state):entry.result.damage;
+      const reduction=baseReduction(card.id)+extra;
+      return A.damageCardValue?A.damageCardValue(entry.target,Math.max(0,(entry.result?.damage||0)-(reductions[entry.target.id]||0)),-reduction,E,state):(entry.result?.damage||0);
     };
-    openResponse([card],()=>{
+    const playCard=played=>{
+    const card=readyCards.find(c=>c.id===played?.id)||readyCards[0];
+    const candidates=targetsFor(card.id),dxBase=baseReduction(card.id);
+    const blockBenefit=entry=>benefitFor(card,entry);
       const apply=entry=>{
         useResponse(card);closeModal();const extra=card.id==="bit-shield"?E.deployedRws(state,defendingTeam).filter(r=>E.distance(r,entry.target)<=2&&E.hasLineOfSight(state,entry.target,r)).length:0;
         const reduction=dxBase+extra;
@@ -716,7 +731,8 @@
       modal.innerHTML=`<div class="modal-card"><span class="eyebrow">${card.name.toUpperCase()} // APRÈS LE JET D’ATTAQUE</span><h2>Choisissez le défenseur à protéger</h2><p>${card.name} réduit les Dégâts d’un seul défenseur lors de cette attaque</p><div class="modal-actions">${candidates.map(entry=>`<button class="primary-btn" data-quick-block="${entry.target.id}">${entry.target.name||"Garnison"} · Dégâts ${entry.result.damage}</button>`).join("")}</div></div>`;
       modal.classList.add("show");lockResolutionModal(modal);
       modal.querySelectorAll("[data-quick-block]").forEach(button=>button.addEventListener("click",()=>apply(candidates.find(entry=>entry.target.id===button.dataset.quickBlock))));
-    },onComplete,{damage:Math.max(...candidates.map(entry=>entry.result.damage)),hp:Math.min(...candidates.map(entry=>entry.target.hp)),blockValue:isAiTeam(defendingTeam)&&A.damageCardValue?Math.max(...candidates.map(blockBenefit)):undefined});
+    };
+    openResponse(readyCards,playCard,onComplete,{damage:Math.max(0,...pool.map(entry=>entry.result?.damage||0)),hp:Math.min(...pool.map(entry=>entry.target.hp??99)),blockValue:isAiTeam(defendingTeam)&&A.damageCardValue?Math.max(...readyCards.flatMap(card=>targetsFor(card.id).map(entry=>benefitFor(card,entry)))):undefined});
   }
 
   // Livret p.25, étape 6 : l'attaquant résout d'abord ses capacités « après le jet » (Strikethrough, Claiming
@@ -737,13 +753,14 @@
   function resolveUnitDefeatWithTactics(unit,byTeam,onComplete=()=>{},attackSource=null) {
     if(!unit||unit.hp>0){onComplete(false);return false;}
     // DX01 — Last Shooting (Signature du Gundam « Committed to the End ») : avant d'être détruit par un attaquant,
-    // Gundam effectue l'attaque de Beam Rifle de la carte contre lui.
+    // Gundam effectue l'attaque de Beam Rifle de la carte, sur la cible de son choix (la carte ne l'impose pas).
     const lastShooting=!unit.lastShootingPending&&(unit.originalId||unit.id)==="dx-gundam"&&unit.zone==="board"&&attackSource?.weapons&&attackSource.zone==="board"&&attackSource.team!==unit.team&&!uniCombatBlocked(unit.team)&&!E.responsesBlocked(attackSource,[unit],unit.team)&&state.hands?.[unit.team]?.includes("last-shooting")&&responseCardReady(unit.team,"last-shooting")?getTactic("last-shooting",unit.team):null;
-    if(lastShooting&&E.legalWeaponTargets(state,unit,lastShooting.weapon).some(t=>t.id===attackSource.id)){
+    const lastShootingTargets=lastShooting?E.legalWeaponTargets(state,unit,lastShooting.weapon):[];
+    if(lastShooting&&lastShootingTargets.length){
       const finishDefeat=()=>{unit.lastShootingPending=false;const defeated=unit.hp<=0?E.defeatUnit(state,unit,byTeam):false;renderAll();onComplete(defeated);};
       openResponse([lastShooting],played=>{
         useResponse(played);closeModal();unit.lastShootingPending=true;
-        dxOutOfTurnAttack(unit,attackSource,lastShooting.weapon,0,"Last Shooting",finishDefeat);
+        dxOutOfTurnAttack(unit,lastShootingTargets.find(t=>t.id===attackSource.id)||lastShootingTargets[0],lastShooting.weapon,0,"Last Shooting",finishDefeat,{anyTarget:true});
       },()=>{const defeated=E.defeatUnit(state,unit,byTeam);onComplete(defeated);});
       return false;
     }
@@ -2064,7 +2081,7 @@
     }
     if (unit.tempStrength > 0) effects.push({ type:"temp-strength", kind:"temporary", icon:assetPath("assets/tokens/strength.webp"), count:`+${unit.tempStrength}`, title:`Force temporaire +${unit.tempStrength}` });
     if (unit.tempAccuracy > 0) effects.push({ type:"temp-accuracy", kind:"temporary", text:`PRÉC+${unit.tempAccuracy}`, title:`Précision temporaire +${unit.tempAccuracy}` });
-    if (unit.destroyUpgradeAfterAttack) effects.push({ type:"checkmate", kind:"temporary", text:"AMÉ−1", title:"Checkmate — après l’attaque, détruit 1 Amélioration de la cible" });
+    if (unit.destroyUpgradeAfterAttack) effects.push({ type:"checkmate", kind:"temporary", text:"AMÉ−1", title:"Checkmate — après le jet d’attaque, détruit 1 Amélioration de la cible" });
     if (Number.isFinite(unit.critFloorOverride)) {
       const critFloorSource=unit.id==="gfred"?"Nyaan Focus":unit.id==="mazinger-z"?"Mazin Power":"Critical Threshold";
       effects.push({ type:"crit-floor", kind:"temporary", text:`C${unit.critFloorOverride}+`, title:`${critFloorSource} — les résultats de ${unit.critFloorOverride} ou plus sont des Critiques pendant cette Activation` });
@@ -3841,8 +3858,9 @@
       // PA01 Guncannon : éventail de 4 cases devant l'Unité (schéma de la carte).
       ?[{x:0,y:1,z:-1},{x:0,y:2,z:-2},{x:1,y:1,z:-2},{x:-1,y:2,z:-1}]
       :weapon?.aoe==="bopMissile"
-      // DX01 Guntank : fleur de 7 cases dont le centre est à 2 cases de l'Unité (schéma de la carte).
-      ?[{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:1,z:-2},{x:1,y:2,z:-3},{x:0,y:3,z:-3},{x:-1,y:3,z:-2},{x:-1,y:2,z:-1}]
+      // Bop Missile (Guntank DX01/PA01, Arm Mega Particle Cannon de Zeong) : fleur de 7 cases en diagonale de l'Unité,
+      // qui en touche deux cases (schéma de la carte : centre à 2 cases, hors des 6 lignes droites).
+      ?[{x:1,y:1,z:-2},{x:2,y:0,z:-2},{x:2,y:1,z:-3},{x:1,y:2,z:-3},{x:0,y:2,z:-2},{x:0,y:1,z:-1},{x:1,y:0,z:-1}]
       :["warEdge","breastFire"].includes(weapon?.aoe)
       ?[fullPattern[0],fullPattern[1],fullPattern[3],fullPattern[4],fullPattern[6]]
         :fullPattern;
@@ -3947,7 +3965,7 @@
       lastDice=master;
       addLog(`${attacker.name} utilise ${weapon.name} sur ${targets.length} cible(s) avec un seul jet d’attaque`);
       renderAll();
-      showDiceRoll(master,weapon.name.toUpperCase(),()=>exPermet(attacker,surrogate,weapon,master,()=>uniReacquisition(attacker,surrogate,weapon,master,()=>offerStrikethrough(attacker,targets,weapon,master,()=>{
+      showDiceRoll(master,weapon.name.toUpperCase(),()=>inspiringThenPermet(attacker,surrogate,weapon,master,()=>uniReacquisition(attacker,surrogate,weapon,master,()=>offerStrikethrough(attacker,targets,weapon,master,()=>{
         // Livret p.25, étape 6a : Disarm se déclenche après les capacités « après le jet » de l'attaquant.
         resolveDisarmReroll(attacker,surrogate,weapon,master,()=>{
           const results=targets.map(target=>{
@@ -3994,11 +4012,15 @@
                   if(result.damage>0)playDamageFeedback({to:{q:impact.q,r:impact.r},garrison:true,destroyed:impact.destroyed});
                   applyNext();return;
                 }
-                if(criticalEffectsActive(result)&&weapon.critical==="fracture")applyDebuff(target,"fracture");
-                if(criticalEffectsActive(result)&&weapon.critical==="disarm")applyDebuff(target,"disarm");
+                // Critique d'état : avant les Dégâts (livret p.25, étape 7), sauf « [After Combat Damage] » imprimé sur
+                // la carte (240mm du Guncannon PA01) : la Fracture vaut alors pour la prochaine attaque, pas celle-ci.
+                const lateCritical=weapon.criticalTiming==="afterCombatDamage";
+                const applyStatusCritical=()=>{if(!criticalEffectsActive(result)||target.zone!=="board")return;if(weapon.critical==="fracture")applyDebuff(target,"fracture");if(weapon.critical==="disarm")applyDebuff(target,"disarm");};
+                if(!lateCritical)applyStatusCritical();
                 const amount=reducedAttackDamage(attacker,target,Math.max(0,result.damage-(reduction||0)),entry.bitReduction||0);
                 const impact={q:target.q,r:target.r};
                 const applied=E.applyDamage(target,amount,{sourceType:"attack"});noteAttackDamage(attacker,target,applied);
+                if(lateCritical&&target.hp>0)applyStatusCritical();
                 addLog(`${weapon.name} : ${target.name} subit ${applied.taken} Dégâts${applied.fractured?" (Fracture +3)":""}`);
                 resolveUnitDefeatWithTactics(target,attacker.team,defeated=>{
                   if(!defeated&&target.zone==="board")survivingDefenders.push(target);
@@ -4153,19 +4175,21 @@
     const {target,to,scoringTeam}=pending;
     resolveUnitDefeatWithTactics(target,scoringTeam,defeated=>{
       if(pending.taken>0)playDamageFeedback({to,targetUnitId:target.id,destroyed:defeated});
-      renderAll();onComplete({...pending,defeated,to});
+      renderAll();
+      const done=()=>onComplete({...pending,defeated,to});
+      // DX01 — Colony Suppression : après des Dégâts hors combat (capacités, cartes, collisions — glossaire du livret)
+      // subis par une Unité ennemie qui survit, elle subit Fracture et Ralenti.
+      const suppressor=target?.team==="fed"?"zeon":"fed";
+      const offer=pending.sourceType!=="attack"&&pending.taken>0&&!defeated&&target?.weapons&&!target.entityType&&target.zone==="board"
+        &&!(target.statuses?.fracture&&target.statuses?.slow)&&responseCardReady(suppressor,"colony-suppression");
+      if(!offer){done();return;}
+      openResponse([getTactic("colony-suppression",suppressor)],played=>{useResponse(played);closeModal();applyDebuff(target,"fracture");applyDebuff(target,"slow");addLog(`Colony Suppression : ${target.name} subit Fracture et Ralenti`);renderAll();done();},done);
     });
   }
 
   function damageUnitResolved(source,target,amount,label,sourceType="direct",onComplete=()=>{}) {
     const pending=applyUnitDamagePending(source,target,amount,label,sourceType);
-    // DX01 — Colony Suppression : après des Dégâts hors combat subis par une Unité ennemie, elle subit Fracture et Ralenti.
-    const suppressor=target?.team==="fed"?"zeon":"fed";
-    const suppress=sourceType!=="attack"&&pending.taken>0&&target?.weapons&&!target.entityType&&state.hands?.[suppressor]?.includes("colony-suppression");
-    resolvePendingUnitDamage(pending,!suppress?onComplete:(...args)=>{
-      if(target.zone!=="board"||(target.statuses?.fracture&&target.statuses?.slow)||!responseCardReady(suppressor,"colony-suppression")){onComplete(...args);return;}
-      openResponse([getTactic("colony-suppression",suppressor)],played=>{useResponse(played);closeModal();applyDebuff(target,"fracture");applyDebuff(target,"slow");addLog(`Colony Suppression : ${target.name} subit Fracture et Ralenti`);renderAll();onComplete(...args);},()=>onComplete(...args));
-    });
+    resolvePendingUnitDamage(pending,onComplete);
     return {...pending,pendingDefeat:target.hp<=0};
   }
 
@@ -4198,8 +4222,12 @@
   function offerWeaponAfterRollEffect(attacker,defender,weapon,onComplete=()=>{}) {
     dxVeteranSwing(attacker,defender,weapon,lastDice,()=>dxNewtypeReflexes(attacker,defender,weapon,lastDice,()=>dxInspiringPresence(attacker,defender,weapon,lastDice,()=>exPermet(attacker,defender,weapon,lastDice,()=>{if(state.hands?.[attacker.team]?.includes("target-reacquisition"))uniReacquisition(attacker,defender,weapon,lastDice,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete));else offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete);}))));
   }
-  function offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete=()=>{}) {
-    if(weapon.effect==="disableAllShields"&&attacker.rwsType==="corax"){
+  function offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete=()=>{},checkmateDone=false) {
+    // Checkmate (Char's Zaku II) : « [After Attack Roll] Destroy 1 Upgrade on the target » — avant les Dégâts.
+    if(!checkmateDone&&attacker?.destroyUpgradeAfterAttack&&defender?.weapons){offerCheckmateUpgrade(attacker,defender,()=>offerWeaponAfterRollEffectCore(attacker,defender,weapon,onComplete,true));return;}
+    // « [After Attack Roll] Deactivate all Shield Upgrades on the target » (Beam Saber de Gundam, Beam Arquebus
+    // de Pharact / Corax) : avant les Dégâts, donc les Boucliers ne protègent pas de cette attaque.
+    if(weapon.effect==="disableAllShields"){
       if(defender.upgrades?.shield>0){defender.inactiveShields=defender.upgrades.shield;addLog(`${weapon.name} : toutes les Améliorations Bouclier sont désactivées`);renderAll();}onComplete();return;
     }
     if(weapon.effect==="moveToward1"){
@@ -4384,7 +4412,7 @@
       apply(choices.includes(selected)?selected:choices[0]);return;
     }
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">CHECKMATE // APRÈS L’ATTAQUE</span><h2>Choisissez l’Amélioration à détruire</h2><p>${defender.name} — Checkmate détruit 1 Amélioration de la cible</p><div class="modal-actions">${choices.map(type=>`<button class="primary-btn" data-checkmate-upgrade="${type}">${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]||type.toUpperCase()} · ${defender.upgrades[type]}</button>`).join("")}</div></div>`;
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">CHECKMATE // APRÈS LE JET D’ATTAQUE</span><h2>Choisissez l’Amélioration à détruire</h2><p>${defender.name} — Checkmate détruit 1 Amélioration de la cible</p><div class="modal-actions">${choices.map(type=>`<button class="primary-btn" data-checkmate-upgrade="${type}">${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]||type.toUpperCase()} · ${defender.upgrades[type]}</button>`).join("")}</div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
     modal.querySelectorAll("[data-checkmate-upgrade]").forEach(button=>button.addEventListener("click",()=>apply(button.dataset.checkmateUpgrade)));
   }
@@ -4398,10 +4426,7 @@
     const dealDamageAndFinish=()=>{
       let applied={incoming:0,blocked:0,taken:0,fractured:false};
       const afterSplash=()=>{
-        if(defender.zone==="board"&&weapon.effect==="disableAllShields"&&attacker.rwsType!=="corax"&&defender.upgrades.shield>0){
-          defender.inactiveShields=defender.upgrades.shield;
-          addLog(`${weapon.name} : toutes les Améliorations Bouclier de ${defender.name} sont désactivées`);
-        }
+        
         pendingAttack=null;
         resolveUnitDefeatWithTactics(defender,attacker.team,defeated=>{
           if (attacker.lastShotBonus) {
@@ -4429,8 +4454,7 @@
               });
             });
           };
-          if(!defeated)offerCheckmateUpgrade(attacker,defender,continueAfterCheckmate);
-          else continueAfterCheckmate();
+          continueAfterCheckmate();
         },attacker);
       };
       if(defender.zone==="board"){
@@ -4820,14 +4844,16 @@
     const next=()=>{const shot=shots.shift();if(!shot){renderAll();onComplete();return;}addLog(`Artillery Support : ${shot.oggo.name} inflige 1 Dégât à ${shot.target.name||"Garnison"}`);exDeal(shot.oggo,shot.target,1,"Artillery Support",next);};
     next();
   }
+  // Tri-Star Assault : une fois par attaque et par Rick Dom (registre hors de l'état sauvegardé).
+  const triStarRolls=new WeakMap();
   function offerTriStarAssault(attacker,defender,onComplete=()=>{}) {
     const targets=attacker?.lastAoeTargets?.length?attacker.lastAoeTargets:[defender];
     const team=defender?.team;
     if(!attacker||!team||attacker.team===team||attacker.zone!=="board"||!attacker.weapons||E.responsesBlocked(attacker,targets,team)){onComplete();return;}
-    const doms=state.units.filter(u=>(u.originalId||u.id)==="rick-dom"&&u.team===team&&u.zone==="board"&&u.energy>=1&&!state.activation.triStarUsed?.[u.id]&&targets.some(t=>t&&t!==u)&&E.distance(u,attacker)<=4&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
+    const doms=state.units.filter(u=>(u.originalId||u.id)==="rick-dom"&&u.team===team&&u.zone==="board"&&u.energy>=1&&!(lastDice&&triStarRolls.get(lastDice)?.has(u.id))&&targets.some(t=>t&&t!==u)&&E.distance(u,attacker)<=4&&(E.distance(u,attacker)<=1||E.hasLineOfSight(state,u,attacker)));
     if(!doms.length){onComplete();return;}
     exChoose(team,doms,"RÉACTION D’UNITÉ // TRI-STAR ASSAULT",dom=>{
-      dom.energy-=1;(state.activation.triStarUsed??={})[dom.id]=true;
+      dom.energy-=1;/* une fois par attaque, pas par Activation (rien sur la carte ne l'en limite) */if(lastDice){if(!triStarRolls.has(lastDice))triStarRolls.set(lastDice,new Set());triStarRolls.get(lastDice).add(dom.id);}
       addLog(`Tri-Star Assault : ${dom.name} inflige 3 Dégâts à ${attacker.name}`);
       damageUnitResolved(dom,attacker,3,"Tri-Star Assault","ability",()=>{renderAll();onComplete();});
     },onComplete,dom=>`${dom.name} : 3 Dégâts à ${attacker.name} · Énergie 1`,()=>1);
@@ -4841,7 +4867,8 @@
     const responders=(responseWindow.responders||[responseWindow.role==="defender"?defender:attacker]).filter(unit=>unit?.zone==="board");
     if(!responders.length)return continueQueue();
     const opposingUnit=responseWindow.role==="defender"?attacker:defender;
-    const canAttack=responders.some(respondingUnit=>respondingUnit.weapons.some(weapon=>E.legalWeaponTargets(state,respondingUnit,weapon).some(target=>target.id===opposingUnit.id)));
+    // Riposte = une attaque contre l'attaquant : jamais avec une arme SP (elles n'attaquent qu'en zone).
+    const canAttack=responders.some(respondingUnit=>respondingUnit.weapons.some(weapon=>!usesSpecialAoeLine(weapon)&&E.legalWeaponTargets(state,respondingUnit,weapon).some(target=>target.id===opposingUnit.id)));
     const legalCards=responseWindow.cards.filter(card=>
       !E.responsesBlocked(attacker,attacker.lastAoeTargets||[defender],tacticOwner(card))&&
       inHand(tacticOwner(card),card.id)&&
@@ -4869,7 +4896,7 @@
     useResponse(card);
     if (["return-fire","counter-attack"].includes(card.id)) {
       const returnOptions=(responders.length?responders:[defender]).flatMap(unit=>unit.weapons
-        .filter(weapon=>E.legalWeaponTargets(state,unit,weapon).some(target=>target.id===attacker.id))
+        .filter(weapon=>!usesSpecialAoeLine(weapon)&&E.legalWeaponTargets(state,unit,weapon).some(target=>target.id===attacker.id))
         .map(weapon=>({unit,weapon})));
       if (!returnOptions.length) {
         addLog("Return Fire : aucune arme ne peut atteindre l’attaquant");closeModal();renderAll();done();return;
@@ -5250,7 +5277,7 @@
       if(unit.id==="mechazawa")queueHackingSystem(unit.team);
       if(onSuccess)onSuccess();
       addLog(`${unit.name} secourt une Garnison — +${D.rules.rescue.vp} PV`);
-      const continueResponses=()=>{const next=()=>offerEscapeFromSide7(unit,()=>offerRescueMechanics(unit,()=>offerHackingSystem(unit,onComplete)));if((unit.originalId||unit.id)==="torohachi")uniSupply(unit,next);else if((unit.originalId||unit.id)==="ball"&&unit.zone==="board"&&!isAiTeam(unit.team)){addLog("Attitude Control Vernier : déplacement de 2 cases possible");startMoveFor(unit,2,0,"Attitude Control Vernier",moved=>afterUnitMove(unit,"ability",next,moved),{allowStay:true});}else next();};
+      const continueResponses=()=>{const next=()=>offerEscapeFromSide7(unit,()=>offerRescueMechanics(unit,()=>offerHackingSystem(unit,onComplete)));if((unit.originalId||unit.id)==="torohachi")uniSupply(unit,next);else if((unit.originalId||unit.id)==="ball"&&unit.zone==="board"){addLog("Attitude Control Vernier : déplacement de 2 cases possible");const started=startMoveFor(unit,2,0,"Attitude Control Vernier",moved=>afterUnitMove(unit,"ability",next,moved),{allowStay:true});if(!started)next();else if(isAiTeam(unit.team))scheduleAiResolveMode();}else next();};
       const rescueCards=["shield-recovery","logistics-relay"].filter(id=>factionHasTactic(unit.team,id)&&inHand(unit.team,id)&&!isUsed(id,unit.team)).map(id=>getTactic(id,unit.team));
       if(rescueCards.length&&!state.activation.tacticUsed[unit.team])openResponse(rescueCards,card=>{useResponse(card);if(card.id==="shield-recovery")grantUpgrade(unit,"shield",1);else grantUpgrade(unit,"speed",1);closeModal();renderAll();continueResponses();},continueResponses);
       else continueResponses();
