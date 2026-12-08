@@ -264,6 +264,20 @@
     modal.querySelectorAll("[data-ex-choice]").forEach(btn=>btn.addEventListener("click",()=>{closeModal();onChoose(options[Number(btn.dataset.exChoice)]);}));
     modal.querySelector("[data-ex-skip]")?.addEventListener("click",()=>{closeModal();onSkip();});return true;
   }
+  // Choix de plusieurs éléments (« any number of… ») : cases à cocher, puis Confirmer. L'IA prend aiPick(options).
+  function exChooseSubset(owner,options,label,onConfirm,onSkip=null,format=x=>x.name||`${x.q},${x.r}`,initial=options=>options,aiPick=initial){
+    if(!options.length){if(onSkip)onSkip();return false;}
+    if(isAiTeam(owner)){onConfirm(aiPick(options));return true;}
+    const chosen=new Set(initial(options).map(x=>options.indexOf(x)).filter(i=>i>=0));
+    const modal=ensureModal();modalOwnerTeam=owner;
+    const render=()=>{
+      modal.innerHTML=`<div class="modal-card"><span class="eyebrow">${label}</span><h2>Choisissez (plusieurs possibles)</h2><div class="modal-actions">${options.map((x,i)=>`<button class="action-btn ${chosen.has(i)?"selected":""}" aria-pressed="${chosen.has(i)}" data-ex-toggle="${i}">${chosen.has(i)?"✓ ":""}${format(x)}</button>`).join("")}</div><div class="modal-actions"><button class="primary-btn" data-ex-confirm>Confirmer (${chosen.size})</button>${onSkip?'<button class="action-btn" data-ex-skip>‹ Retour / Passer</button>':""}</div></div>`;
+      modal.querySelectorAll("[data-ex-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const i=Number(btn.dataset.exToggle);if(chosen.has(i))chosen.delete(i);else chosen.add(i);render();}));
+      modal.querySelector("[data-ex-confirm]").addEventListener("click",()=>{closeModal();onConfirm(options.filter((_,i)=>chosen.has(i)));});
+      modal.querySelector("[data-ex-skip]")?.addEventListener("click",()=>{closeModal();onSkip();});
+    };
+    render();modal.classList.add("show");lockResolutionModal(modal);return true;
+  }
   function exSelectHex(actor,cells,label,onChoose,onCancel=null,score=null,previewRws=null){
     if(!cells.length){if(onCancel)onCancel();return false;}
     if(isAiTeam(actor.team)){const choice=cells.slice().sort((a,b)=>(score?score(b)-score(a):A.positionScore(state,actor,b.q,b.r,D,E)-A.positionScore(state,actor,a.q,a.r,D,E)))[0];onChoose(choice);return true;}
@@ -352,7 +366,9 @@
     },()=>renderAll(),h=>exPlacementScore(unit,remote,h),remote);
   }
   function exCommandIssue(card,unit){
-    if(!unit?.rwsType)return "Unité Asticassia requise";
+    // Dismantle (« Your active unit… ») et Drone Assault (« Each allied RWS… ») : le trait Asticassia ne sert qu'à
+    // la construction du paquet ; n'importe quelle Unité active peut les jouer.
+    if(!unit?.rwsType&&!["dismantle","drone-assault"].includes(card.id))return "Unité Asticassia requise";
     const remote=E.ownRws(state,unit),allies=E.deployedRws(state,unit.team),enemies=E.livingEnemies(state,unit);
     if(card.id==="bit-assault"&&!E.deployedRws(state).length)return "Aucun RWS déployé";
     if(card.id==="cold-silence"&&(!remote||remote.zone!=="board"||!enemies.some(t=>E.distance(remote,t)===1)))return "Aucune Unité ennemie adjacente à Corax";
@@ -752,6 +768,15 @@
 
   function resolveUnitDefeatWithTactics(unit,byTeam,onComplete=()=>{},attackSource=null) {
     if(!unit||unit.hp>0){onComplete(false);return false;}
+    // DX01 Zeong — Emergency Escape est une Réaction (Énergie 1) : le joueur choisit de la jouer ou non. L'IA la joue toujours.
+    if((unit.originalId||unit.id)==="zeong"&&!unit.zeongHead&&unit.zone==="board"&&unit.energy>=1&&!unit.emergencyEscapeDecided){
+      if(E.responsesBlocked(attackSource,[unit],unit.team)||uniCombatBlocked(unit.team))unit.declineEmergencyEscape=true;
+      else if(!isAiTeam(unit.team)){
+        const resume=()=>{unit.emergencyEscapeDecided=true;resolveUnitDefeatWithTactics(unit,byTeam,(...args)=>{unit.emergencyEscapeDecided=false;onComplete(...args);},attackSource);};
+        exChoose(unit.team,[{name:"Emergency Escape · Énergie 1 : Zeong devient Zeong Head (HP 3)"}],"RÉACTION D’UNITÉ // EMERGENCY ESCAPE",resume,()=>{unit.declineEmergencyEscape=true;resume();});
+        return false;
+      }
+    }
     // DX01 — Last Shooting (Signature du Gundam « Committed to the End ») : avant d'être détruit par un attaquant,
     // Gundam effectue l'attaque de Beam Rifle de la carte, sur la cible de son choix (la carte ne l'impose pas).
     const lastShooting=!unit.lastShootingPending&&(unit.originalId||unit.id)==="dx-gundam"&&unit.zone==="board"&&attackSource?.weapons&&attackSource.zone==="board"&&attackSource.team!==unit.team&&!uniCombatBlocked(unit.team)&&!E.responsesBlocked(attackSource,[unit],unit.team)&&state.hands?.[unit.team]?.includes("last-shooting")&&responseCardReady(unit.team,"last-shooting")?getTactic("last-shooting",unit.team):null;
@@ -3471,7 +3496,7 @@
       if (target) {if(onDeclare)onDeclare();resolveAttack(unit,target,weapon,{free,onComplete});}
       else if (garrison) {if(onDeclare)onDeclare();resolveGarrisonAttack(unit,garrison,weapon,{free,onComplete});}
     } else if (mode.type==="select-unit") {
-      const target=E.unitAt(state,q,r); const callback=mode.callback; mode=null;
+      const target=E.unitAt(state,q,r)||(mode.includeGarrisons&&mode.targets?.has(E.key(q,r))?state.garrisons.find(g=>g.q===q&&g.r===r):null); const callback=mode.callback; mode=null;
       if (target) callback(target);
       renderAll();
     } else if (mode.type==="select-garrison") {
@@ -4176,7 +4201,14 @@
     resolveUnitDefeatWithTactics(target,scoringTeam,defeated=>{
       if(pending.taken>0)playDamageFeedback({to,targetUnitId:target.id,destroyed:defeated});
       renderAll();
-      const done=()=>onComplete({...pending,defeated,to});
+      const finished=()=>onComplete({...pending,defeated,to});
+      // PA01 — Sayla's Encouragement : « After an allied unit is dealt Damage » (tous Dégâts, pas seulement en combat ;
+      // les Dégâts d'attaque passent par dxSaylasEncouragement) : l'Unité gagne 2 Énergies.
+      const done=()=>{
+        const ally=target.team;
+        if(pending.sourceType==="attack"||!(pending.taken>0)||defeated||target.zone!=="board"||!target.weapons||target.entityType||!state.hands?.[ally]?.includes("saylas-encouragement")||!responseCardReady(ally,"saylas-encouragement")){finished();return;}
+        openResponse([getTactic("saylas-encouragement",ally)],played=>{useResponse(played);closeModal();target.energy+=2;addLog(`Sayla’s Encouragement : ${target.name} gagne 2 Énergies`);renderAll();finished();},finished);
+      };
       // DX01 — Colony Suppression : après des Dégâts hors combat (capacités, cartes, collisions — glossaire du livret)
       // subis par une Unité ennemie qui survit, elle subit Fracture et Ralenti.
       const suppressor=target?.team==="fed"?"zeon":"fed";
@@ -4266,7 +4298,7 @@
       destroyUpgradeToken(defender,choices.includes(selected)?selected:choices[0],weapon.name);renderAll();onComplete();return;
     }
     const modal=ensureModal();
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">${weapon.name.toUpperCase()} // APRÈS LE JET D’ATTAQUE</span><h2>Choisissez le jeton Amélioration à détruire</h2><p>${defender.name} a plusieurs types d’Amélioration — Heat Hawk peut en détruire 1</p><div class="modal-actions">${choices.map(type=>`<button class="primary-btn" data-weapon-upgrade="${type}">${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]||type.toUpperCase()} · ${defender.upgrades[type]}</button>`).join("")}</div></div>`;
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">${weapon.name.toUpperCase()} // APRÈS LE JET D’ATTAQUE</span><h2>Choisissez le jeton Amélioration à détruire</h2><p>${defender.name} a plusieurs types d’Amélioration — ${weapon.name} peut en détruire 1</p><div class="modal-actions">${choices.map(type=>`<button class="primary-btn" data-weapon-upgrade="${type}">${({shield:"BOUCLIER",speed:"VITESSE",strength:"FORCE"})[type]||type.toUpperCase()} · ${defender.upgrades[type]}</button>`).join("")}</div></div>`;
     modal.classList.add("show");lockResolutionModal(modal);
     modal.querySelectorAll("[data-weapon-upgrade]").forEach(button=>button.addEventListener("click",()=>{
       destroyUpgradeToken(defender,button.dataset.weaponUpgrade,weapon.name);closeModal();renderAll();onComplete();
@@ -4511,8 +4543,8 @@
       offerWeaponCriticalFollowUp(attacker,weapon,result,onComplete);return;
     }
     if(weapon.critical==="move2IgnoreEngagement"){
-      addLog("Critique Beam Saber : déplacement de 2 cases en ignorant l’Engagement");
-      const started=startMoveFor(attacker,2,0,"Déplacement Critique Beam Saber",moved=>afterUnitMove(attacker,"critical",onComplete,moved),{allowStay:true,ignoreEngagement:true,onCancel:onComplete});
+      addLog(`Critique ${weapon.name} : déplacement de 2 cases en ignorant l’Engagement`);
+      const started=startMoveFor(attacker,2,0,`Déplacement Critique ${weapon.name}`,moved=>afterUnitMove(attacker,"critical",onComplete,moved),{allowStay:true,ignoreEngagement:true,onCancel:onComplete});
       if(started&&isAiTeam(attacker.team))scheduleAiResolveMode();
       if(!started)onComplete();
       return;
@@ -4794,7 +4826,7 @@
     next();
   }
   // PA01 — Sayla's Encouragement : une Unité alliée qui vient de subir des Dégâts gagne 2 Énergies.
-  // (Déclenchée ici après les Dégâts d'une attaque ; les Dégâts hors combat ne l'ouvrent pas.)
+  // (Ici après les Dégâts d'une attaque ; les Dégâts hors combat passent par resolvePendingUnitDamage.)
   function dxSaylasEncouragement(attacker,defender,onComplete=()=>{}) {
     const hurt=state.units.filter(u=>u.team!==attacker?.team&&u.zone==="board"&&(attacker?.attackDamagedIds||[]).includes(u.id));
     const team=hurt[0]?.team;
@@ -5019,7 +5051,7 @@
       const collect=()=>{
         const near=mines().filter(c=>E.distance(unit,c)<=1);
         if(!near.length){menuOpen=true;renderAll();return;}
-        exChoose(unit.team,[{name:`Reprendre ${near.length} Space Mine(s) adjacente(s)`}],"MINE PACK THRUSTERS",()=>{near.forEach(c=>{E.removeFusionCharge(state,c);unit.spaceMines+=1;});addLog(`Mine Pack Thrusters : ${near.length} Space Mine(s) reprise(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();});
+        exChooseSubset(unit.team,near,"MINE PACK THRUSTERS",picked=>{picked.forEach(c=>{E.removeFusionCharge(state,c);unit.spaceMines+=1;});if(picked.length)addLog(`Mine Pack Thrusters : ${picked.length} Space Mine(s) reprise(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();},c=>`Mine en ${c.q},${c.r}`);
       };
       const anchors=mines().filter(c=>E.distance(unit,c)<=3);
       const started=startMoveFor(unit,1,0,"Mine Pack Thrusters",moved=>{spend();afterUnitMove(unit,"ability",collect,moved);},{allowStay:true,destinationFilter:h=>(h.q===unit.q&&h.r===unit.r)||anchors.some(c=>E.distance(h,c)!==E.distance(unit,c))});
@@ -5136,15 +5168,17 @@
       startMoveFor(unit,2,0,"Alaya-Vijnana Type E",moved=>{spend();unit.tempStrength+=1;afterUnitMove(unit,"ability",()=>{addLog("Alaya-Vijnana Type E : Force +1 jusqu’à la fin de l’Activation");renderAll();},moved);},{allowStay:true});
     }
     else if(unit.id==="gundam-vidar"){
-      const adjacent=E.livingEnemies(state,unit).filter(enemy=>E.distance(unit,enemy)===1);
+      // « Push 2 an adjacent enemy and deal [Damage 1] to it » : Unité ou Garnison ennemie.
+      const adjacent=[...E.livingEnemies(state,unit),...state.garrisons.filter(g=>g.team!==unit.team)].filter(enemy=>E.distance(unit,enemy)===1);
       if(!adjacent.length){addLog("Hunter’s Edge : aucune Unité ennemie adjacente");menuOpen=true;renderAll();return;}
       selectEnemy(unit,1,"Hunter’s Edge : choisissez une Unité ennemie adjacente",target=>{
         spend();
         beginPushDirection(unit,target,2,()=>{
+          if(!target.weapons){if(state.garrisons.includes(target))damageGarrison(unit,target,1,"Hunter’s Edge");renderAll();return;}
           if(target.zone!=="board"){renderAll();return;}
           damageUnitResolved(unit,target,1,"Hunter’s Edge","direct",()=>renderAll());
         },"Hunter’s Edge");
-      },enemy=>adjacent.includes(enemy),{required:true});
+      },enemy=>adjacent.includes(enemy),{required:true,includeGarrisons:true});
     }
     else if(unit.id==="barbatos-lupus-rex"&&slot===2){
       const legalMove=E.reachable(state,unit,2);
@@ -5178,9 +5212,11 @@
   }
 
   function selectEnemy(unit,range,hint,callback,filter=()=>true,options={}) {
-    const targets=E.livingEnemies(state,unit).filter(x=>E.distance(unit,x)<=range&&(options.ignoreLos||E.hasLineOfSight(state,unit,x))&&filter(x));
+    // options.includeGarrisons : « an enemy » au sens du livret (Unités et Garnisons ennemies).
+    const pool=[...E.livingEnemies(state,unit),...(options.includeGarrisons?state.garrisons.filter(g=>g.team!==unit.team):[])];
+    const targets=pool.filter(x=>E.distance(unit,x)<=range&&(options.ignoreLos||E.hasLineOfSight(state,unit,x))&&filter(x));
     if (!targets.length) { addLog(`${hint} : aucune cible légale`); renderAll(); return false; }
-    mode={type:"select-unit",unitId:unit.id,targets:new Set(targets.map(x=>E.key(x.q,x.r))),returnMenu:"main",hint,callback,onCancel:options.onCancel,required:!!options.required};menuOpen=true;renderAll();return true;
+    mode={type:"select-unit",unitId:unit.id,targets:new Set(targets.map(x=>E.key(x.q,x.r))),returnMenu:"main",hint,callback,onCancel:options.onCancel,required:!!options.required,includeGarrisons:!!options.includeGarrisons};menuOpen=true;renderAll();return true;
   }
 
   function chooseWhiteBaseUpgrade(target,onChoose) {
@@ -5409,16 +5445,12 @@
   function dxInRange(unit,target,range){return E.distance(unit,target)<=range&&(E.distance(unit,target)<=1||E.hasLineOfSight(state,unit,target));}
   // Déplacement d'une Garnison (White Base Support, Guerrilla Tactics) : jusqu'à 2 cases, à travers des cases libres,
   // arrivée sur une case vide.
+  // « Move 2 » d'une Garnison (White Base Support, Guerrilla Tactics) : glossaire du livret, le déplacement est
+  // soumis aux ennemis et au terrain comme tout autre (dénivelé, eau, engagement), et traverse les alliés.
+  // On réutilise le calcul des Unités avec un pion fictif ; la Garnison finit sur une case vide.
   function dxGarrisonMoves(garrison){
-    const seen=new Set([E.key(garrison.q,garrison.r)]),queue=[[garrison.q,garrison.r,0]],out=[];
-    while(queue.length){
-      const [q,r,cost]=queue.shift();if(cost>=2)continue;
-      for(const [nq,nr] of E.neighbors(q,r)){
-        const k=E.key(nq,nr);if(seen.has(k)||!E.unitLandingHex(state,nq,nr))continue;
-        seen.add(k);queue.push([nq,nr,cost+1]);if(E.emptyHex(state,nq,nr))out.push({q:nq,r:nr});
-      }
-    }
-    return out;
+    const mover={id:`garrison-move-${garrison.id}`,team:garrison.team,q:garrison.q,r:garrison.r,zone:"board",upgrades:{shield:0,speed:0,strength:0},statuses:{},hp:1};
+    return [...E.reachable(state,mover,2).keys()].map(k=>{const [q,r]=E.fromKey(k);return {q,r};}).filter(h=>!(h.q===garrison.q&&h.r===garrison.r)&&E.emptyHex(state,h.q,h.r));
   }
   function dxMoveGarrison(unit,label,score,after){
     const movable=state.garrisons.filter(g=>g.team===unit.team&&dxGarrisonMoves(g).length);
@@ -5435,7 +5467,7 @@
     if(!unit||unit.zone!=="board")return "L’Unité active doit être sur le plateau";
     const foes=E.livingEnemies(state,unit);
     if(card.id==="patch-system"&&unit.hp>=unit.maxHp&&!Object.values(unit.statuses||{}).some(Boolean))return "Aucun Dégât ni effet de statut à retirer";
-    if(card.id==="shoulder-bash-tactic"&&!foes.some(t=>E.distance(unit,t)===1))return "Aucune Unité ennemie adjacente";
+    if(card.id==="shoulder-bash-tactic"&&![...foes,...state.garrisons.filter(g=>g.team!==unit.team)].some(t=>E.distance(unit,t)===1))return "Aucune Unité ennemie adjacente";
     if(card.id==="contest-ground"&&(E.supplyScenario(state)||!state.objectives.some(o=>E.distance(unit,o)<=1)))return "Aucun Objectif à contester sur cette case ou à côté";
     if(card.id==="breaker-sweep"&&!foes.some(t=>dxInRange(unit,t,2)&&totalUpgrades(t)>0))return "Aucune Unité ennemie améliorée à Portée 2";
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
@@ -5456,7 +5488,9 @@
     if(card.id==="bulwark-siege"&&(unit.originalId||unit.id)!=="pa-guntank")return "Utilisable uniquement quand Guntank « Battlefield Bombarder » est actif";
     if(card.id==="dig-in"){
       if((unit.originalId||unit.id)!=="dx-guntank")return "Utilisable uniquement quand Guntank « Long-Range Support » est actif";
-      if(E.supplyScenario(state)||!state.objectives.some(o=>E.distance(unit,o)<=1&&o.owner!==unit.team))return "Aucun Objectif à capturer sur cette case ou à côté";
+      // « Guntank captures an Objective it is on or adjacent to. Then, it makes an additional attack » : jouable dès qu'un
+      // Objectif est à côté, même déjà à vous (pour l'attaque supplémentaire).
+      if(E.supplyScenario(state)||!state.objectives.some(o=>E.distance(unit,o)<=1))return "Aucun Objectif à capturer sur cette case ou à côté";
     }
     if(card.id==="dominion-of-zeong"&&!E.allEnemies(state,unit).some(t=>dxInRange(unit,t,3)))return "Aucun ennemi à Portée 3";
     if(card.id==="through-the-debris"&&!E.hasTrait(unit,"trait-zeon"))return "Utilisable uniquement quand une Unité Zeon est active";
@@ -5477,7 +5511,7 @@
       done();return;
     }
     if(card.id==="shoulder-bash-tactic"){
-      selectEnemy(unit,1,"Shoulder Bash : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>{markCommand(card);beginPushDirection(unit,target,2,()=>renderAll(),"Shoulder Bash");},()=>true,{ignoreLos:true});return;
+      selectEnemy(unit,1,"Shoulder Bash : choisissez une Unité ennemie adjacente à pousser de 2 cases",target=>{markCommand(card);beginPushDirection(unit,target,2,()=>renderAll(),"Shoulder Bash");},()=>true,{ignoreLos:true,includeGarrisons:true});return;
     }
     if(card.id==="breaker-sweep"){
       selectEnemy(unit,2,"Breaker Sweep : choisissez une Unité ennemie améliorée à Portée 2",target=>{
@@ -5558,10 +5592,13 @@
       markCommand(card);
       const mines=()=>(state.fusionCharges||[]).filter(c=>c.kind==="mine"&&c.team===unit.team);
       const detonate=()=>{
-        const armed=mines().filter(c=>E.fusionVictims(state,c).length);
-        if(!armed.length){addLog("Minefield Cascade : aucune Space Mine à portée d’un ennemi");done();return;}
-        const blow=()=>{
-          const queue=armed.slice();
+        // « Detonate any number of allied Space Mines » : le joueur choisit lesquelles (une mine sans ennemi autour
+        // revient simplement dans la réserve). Proposées d'office : celles qui touchent un ennemi.
+        const all=mines(),armed=all.filter(c=>E.fusionVictims(state,c).length);
+        if(!all.length){done();return;}
+        const blow=selected=>{
+          if(!selected.length){done();return;}
+          const queue=selected.slice();
           const nextMine=()=>{
             const charge=queue.shift();
             if(!charge){renderAll();return;}
@@ -5573,7 +5610,7 @@
           };
           nextMine();
         };
-        exChoose(unit.team,[{name:`Faire exploser ${armed.length} Space Mine(s) à portée d’un ennemi`}],"MINEFIELD CASCADE // EXPLOSION",blow,done);
+        exChooseSubset(unit.team,all,"MINEFIELD CASCADE // EXPLOSION",blow,done,c=>`Mine en ${c.q},${c.r} · ${E.fusionVictims(state,c).length} ennemi(s)`,()=>armed);
       };
       let moved=0;
       const moveStep=()=>{
@@ -5603,13 +5640,19 @@
     }
     if(card.id==="dig-in"){
       markCommand(card);
-      const objective=state.objectives.filter(o=>E.distance(unit,o)<=1&&o.owner!==unit.team).sort((a,b)=>E.objectiveVp(b)-E.objectiveVp(a))[0];
-      if(objective&&E.captureObjective(state,unit,objective))addLog(`Dig In : ${unit.name} capture l’Objectif ${objective.number}`);
+      const nearby=state.objectives.filter(o=>E.distance(unit,o)<=1);
+      const attackAfter=()=>{
       const missile=unit.weapons.find(w=>w.id==="dx-guntank-bop-missile");
       if(missile&&E.legalWeaponTargets(state,unit,missile).length){
         payTimeline(unit,1);addLog("Dig In : attaque supplémentaire de Quadruple Bop Missile · Chronologie 1");
         if(!beginAttack(missile,{free:true,required:true}))renderAll();
       }else{addLog("Dig In : aucune cible pour Quadruple Bop Missile");done();}
+      };
+      // Le joueur choisit l'Objectif (l'IA prend le plus rentable qui n'est pas déjà à elle).
+      exChoose(unit.team,nearby,"DIG IN // OBJECTIF À CAPTURER",objective=>{
+        if(objective.owner!==unit.team&&E.captureObjective(state,unit,objective))addLog(`Dig In : ${unit.name} capture l’Objectif ${objective.number}`);
+        renderAll();attackAfter();
+      },null,o=>`Objectif ${o.number} · ${E.objectiveVp(o)} PV${o.owner===unit.team?" (déjà à vous)":""}`,o=>(o.owner===unit.team?0:10)+E.objectiveVp(o));
       return;
     }
     if(card.id==="dominion-of-zeong"){
@@ -6769,7 +6812,7 @@
     const allowedUnits=new Set(groups.flatMap(group=>group.units.map(unit=>unit.id)));
     let editing=null,teamName="",notice="";
     const who=forAi?"de l’IA":side==="fed"?"du Joueur 1":"du Joueur 2";
-    const requirementLabel=card=>{const req=E.tacticRequirement(card);return req.type==="signature"?"Signature":req.type==="trait"?`Trait · ${factionLabel(req.team)}`:"Libre";};
+    const requirementLabel=card=>{const req=E.tacticRequirement(card);return req.type==="signature"?"Signature":req.type==="trait"?`Trait · ${req.londoBell?"Londo Bell":factionLabel(req.team)}`:"Libre";};
     // Paquet : 9 cartes exactement, à choisir parmi toutes les cartes autorisées pour cette équipe (livret p.39-40).
     const showDeck=deck=>{
       const chosen=new Set(deck),timingLabel={COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"};

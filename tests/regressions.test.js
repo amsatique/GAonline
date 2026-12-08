@@ -1222,3 +1222,25 @@ found('Card audit ST01-U01: Beam Saber deactivates every Shield after the roll, 
  c.offerWeaponAfterRollEffectCore(a,d,saber,()=>{});assert.equal(d.inactiveShields,2);
  const hp=d.hp;E.applyDamage(d,5,{sourceType:'attack'});assert.equal(d.hp,hp-5,'no active Shield left to block');
 });
+found('Card audit EX01-T04..T08: Londo Bell cards need a Londo Bell unit, not just any Unicorn-box unit',()=>{
+ const fsb=D.tactics.find(t=>t.id==='full-system-burn');
+ assert.equal(E.tacticAllowedForSquad(fsb,['torohachi','gm','ball']),false);
+ assert.equal(E.tacticAllowedForSquad(fsb,['delta-plus','gm','ball']),true);
+ assert.equal(E.tacticAllowedForSquad(D.tactics.find(t=>t.id==='grunts-guard'),['gm','ball','zaku-i']),true);
+});
+found('Card audit EX02-T04/T05: Dismantle and Drone Assault are playable by any active unit (Asticassia is a deck-building trait)',()=>{
+ const c=harness();c.load('exCommandIssue');const u=c.unit('hero-gundam',0,0);
+ assert.notEqual(c.exCommandIssue({id:'dismantle'},u),'Unité Asticassia requise');
+ assert.notEqual(c.exCommandIssue({id:'drone-assault'},u),'Unité Asticassia requise');
+ assert.equal(c.exCommandIssue({id:'interference-pattern'},u),'Unité Asticassia requise');
+});
+found('Card audit DX01-T09/T22: a moved Garrison pays elevation like any movement and may pass through allies',()=>{
+ const c=harness();c.load('dxGarrisonMoves');const g={id:'g1',team:'fed',q:5,r:5,hp:1};c.state.garrisons=[g];
+ const flat=c.dxGarrisonMoves(g).length;
+ for(const [q,r] of E.neighbors(5,5))c.state.board[E.key(q,r)].elevation=1;
+ assert(c.dxGarrisonMoves(g).length<flat,'climbing costs 2, so fewer hexes are reachable');
+ for(const [q,r] of E.neighbors(5,5))c.state.board[E.key(q,r)].elevation=0;
+ const [aq,ar]=E.neighbors(5,5)[0];c.unit('hero-gundam',aq,ar);
+ assert(!c.dxGarrisonMoves(g).some(h=>h.q===aq&&h.r===ar),'cannot end on an ally');
+ assert(c.dxGarrisonMoves(g).length>=flat-1,'allies can be passed through: at most their own hex is lost');
+});

@@ -572,12 +572,16 @@
     // Cartes des équipes Classic / Secret / GQX nommant une Unité : Signature de cette Unité.
     const named=DATA.units.filter(u=>u.team===card.team&&[card.text,card.textEn,card.name].some(text=>text&&text.includes(u.name)));
     if(named.length===1&&["secret","gqx"].includes(card.team))return {type:"signature",unit:named[0].id};
+    // EX-01 : les cartes au trait « Londo Bell » exigent une Unité Londo Bell (Unicorn Gundam, Delta Plus),
+    // pas n'importe quelle Unité de la boîte (Torohachi n'a pas ce trait).
+    if((DATA.tacticLondoBell||[]).includes(card.id))return {type:"trait",team:card.team,londoBell:true};
     return {type:"trait",team:card.team};
   }
   function tacticAllowedForSquad(card,unitIds){
     const req=tacticRequirement(card);
     if(req.type==="none")return true;
     if(req.type==="signature")return [].concat(req.unit).some(id=>unitIds.includes(id));
+    if(req.londoBell)return unitIds.some(id=>DATA.units.find(x=>x.id===id)?.londoBell);
     return unitIds.some(id=>{const u=DATA.units.find(x=>x.id===id);return u&&(u.team===req.team||(u.traits||[]).includes(req.team));});
   }
   function validateSquad(unitIds,size=3){
@@ -1009,7 +1013,9 @@
   function defeatUnit(state, unit, byTeam) {
     if (unit.hp > 0) return false;
     // Emergency Escape (RESPONSE, Énergie 1) : au lieu d'être détruit, Zeong retire tous ses Dégâts et devient Zeong Head.
-    if((unit.originalId||unit.id)==="zeong"&&!unit.zeongHead&&unit.zone==="board"&&unit.energy>=1&&zeongTransform(unit,true)){
+    // Réaction facultative : unit.declineEmergencyEscape est posé quand le joueur la refuse (ou ne peut pas la jouer).
+    const declined=!!unit.declineEmergencyEscape;unit.declineEmergencyEscape=false;
+    if(!declined&&(unit.originalId||unit.id)==="zeong"&&!unit.zeongHead&&unit.zone==="board"&&unit.energy>=1&&zeongTransform(unit,true)){
       unit.energy-=1;state.log.unshift("Emergency Escape : Zeong se transforme en Zeong Head (HP 3)");
       return false;
     }

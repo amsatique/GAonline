@@ -89,8 +89,8 @@
         { id: "vidar-handgun", name: "Handguns", timeline: 3, range: 2, strength: 3, critical: "repeatAtTimeline0", criticalTiming: "afterCombatDamage" },
         { id: "buret-saber", name: "Burst Saber", timeline: 4, range: 1, strength: 8, critical: "damage2" }
       ],
-      command: { id: "hunters-edge", name: "Hunter’s Edge", energy: 1, text: "Poussez une Unité ennemie adjacente de 2 cases max, puis infligez-lui 1 Dégât" },
-      command2: { id: "alaya-type-e", name: "Alaya-Vijnana Type E System", energy: 0, text: "Si vous contrôlez au moins 2 Objectifs, gagnez Déplacement +2 et Force +1 pour cette Activation" }
+      command: { id: "hunters-edge", name: "Hunter’s Edge", energy: 1, text: "Poussez un ennemi adjacent (Unité ou Garnison) de 2 cases max, puis infligez-lui 1 Dégât" },
+      command2: { id: "alaya-type-e", name: "Alaya-Vijnana Type E System", energy: 0, text: "Si vous contrôlez au moins 2 Objectifs, déplacez-vous de 2 cases et gagnez Force +1 pour cette Activation" }
     },
     {
       id: "barbatos-lupus-rex", team: "white-devil", name: "Gundam Barbatos Lupus Rex", model: "ASW-G-08", role: "Final Stand",
@@ -310,7 +310,7 @@
         { id: "pa-guncannon-240mm", name: "240mm Low-Recoil Cannon", timeline: 2, range: "SP", strength: 3, aoe: "cannonFan", critical: "fracture", criticalTiming: "afterCombatDamage" },
         { id: "pa-guncannon-beam-rifle", name: "Beam Rifle", timeline: 4, range: 4, strength: 7, effect: "splash", splashFull: true, critical: "damage1" }
       ],
-      response: { id: "stunning-shot", name: "Stunning Shot", energy: 1, text: "Après les Dégâts de combat, si cette Unité a attaqué, chaque cible recule de 1 sur la Chronologie", textEn: "Après les Dégâts de combat : si cette Unité a attaqué, chaque cible avance de 1 sur la Chronologie." },
+      response: { id: "stunning-shot", name: "Stunning Shot", energy: 1, text: "Après les Dégâts de combat, si cette Unité a attaqué, chaque cible avance de 1 sur la Chronologie (elle rejouera plus tard)", textEn: "Après les Dégâts de combat : si cette Unité a attaqué, chaque cible avance de 1 sur la Chronologie." },
       ongoing: { id: "firing-line", name: "Firing Line", text: "Si cette Unité ne s’est pas déplacée pendant cette Activation, ses attaques gagnent Précision +1 et Force +1", textEn: "Si cette Unité ne s’est pas déplacée pendant cette Activation, ses attaques gagnent Précision +1 et Force +1." }
     },
     {
@@ -406,7 +406,7 @@
     // team "dx01-common" = sans condition ; "trait-ef" / "trait-zeon" = au moins une Unité portant ce trait.
     { id: "patch-system", team: "dx01-common", name: "Patch System", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t14-en.webp", text: "L’Unité active répare 2 Dégâts et retire tous ses effets de statut" },
     { id: "focus", team: "dx01-common", name: "Focus", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t28-en.webp", text: "L’Unité active gagne 1 Énergie" },
-    { id: "shoulder-bash-tactic", team: "dx01-common", name: "Shoulder Bash", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t29-en.webp", text: "L’Unité active pousse de 2 cases une Unité ennemie adjacente" },
+    { id: "shoulder-bash-tactic", team: "dx01-common", name: "Shoulder Bash", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t29-en.webp", text: "L’Unité active pousse de 2 cases un ennemi adjacent (Unité ou Garnison)" },
     { id: "contest-ground", team: "dx01-common", name: "Contest Ground", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t13-en.webp", text: "L’Unité active conteste un Objectif sur sa case ou sur une case adjacente" },
     { id: "breaker-sweep", team: "dx01-common", name: "Breaker Sweep", timing: "COMMAND", card: "assets/cards/tactics/pa01/pa01-t06-en.webp", text: "L’Unité active détruit jusqu’à 2 Améliorations sur une Unité ennemie à Portée 2" },
     { id: "clean-shot", team: "trait-zeon", name: "Clean Shot", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t21-en.webp", text: "L’Unité active inflige 1 Dégât à une Unité ennemie à Portée 3. Si cela la détruit, piochez 1 carte" },
@@ -459,7 +459,7 @@
     "zaku-line": ["Déplacez-vous de 5 cases max vers une Unité ennemie endommagée, en ignorant les pénalités de terrain.", "Après que cette Unité a secouru une Garnison, vous pouvez réparer 2 Dégâts sur 1 Unité alliée."],
     "zaku-enforcer": ["Capturez immédiatement un Objectif situé sur la case de cette Unité ou adjacent à celle-ci.", "Gagnez Force +1 en attaquant une Unité ennemie endommagée."],
     "wing-zero-ew": ["Gagnez Force +3 jusqu’à la fin de cette Activation.", "Les résultats de 7 et 8 comptent aussi comme des Touches critiques.", "Ignorez les pénalités de terrain et d’Élévation pendant le déplacement."],
-    "gundam-vidar": ["Poussez une Unité ennemie adjacente de 2 cases max, puis infligez-lui 1 Dégât.", "Si vous contrôlez au moins 2 Objectifs, gagnez Déplacement +2 et Force +1 pour cette Activation."],
+    "gundam-vidar": ["Poussez une Unité ennemie adjacente de 2 cases max, puis infligez-lui 1 Dégât.", "Si vous contrôlez au moins 2 Objectifs, déplacez-vous de 2 cases et gagnez Force +1 pour cette Activation."],
     "barbatos-lupus-rex": ["Si cette Unité a attaqué avec Tail Blade durant cette Activation, elle effectue une attaque supplémentaire avec Rex Claws à Chronologie 0.", "Infligez 3 Dégâts à cette Unité pour la déplacer de 2 cases.", "Tant que cette Unité a subi au moins 6 Dégâts, gagnez Force +1. À 12 Dégâts ou plus, gagnez encore Force +1."],
     "hero-gundam": ["Déplacez-vous de 2 cases. Pour cette Activation, Beam Saber gagne Force +1 par Garnison secourue par votre camp.", "Après que cette Unité a secouru une Garnison, gagnez 1 Énergie."],
     "red-comet-zaku": ["Ses attaques gagnent Précision +2 et « [Après le jet d’attaque] Détruisez 1 Amélioration sur la cible » pour cette Activation.", "Lors d’un Sprint, vous pouvez vous déplacer d’1 case supplémentaire.", "Après un Sprint, infligez 1 Dégât à une Unité ennemie ou une Garnison ennemie adjacente."],
@@ -485,6 +485,46 @@
     abilities.forEach((ability, index) => { ability.textEn = abilityEnglish[unit.id]?.[index] ?? ability.textEn; });
   }
   const tacticEnglish = {
+    // DX01 / PA01 : traduction fidèle du texte imprimé (cartes officielles anglaises).
+    "last-shooting": "Beam Rifle — Quand Gundam devrait être détruit par un attaquant, avant de le remettre dans votre Réserve, effectuez cette attaque. Critique : Dégâts +5.",
+    "cowardly-reflex": "Après qu’un ennemi a terminé son déplacement à Portée 3 de Guncannon : Guncannon se déplace de 3 cases.",
+    "dig-in": "Guntank capture un Objectif situé sur sa case ou adjacent. Puis il effectue une attaque supplémentaire de Quadruple Bop Missile à Chronologie 1.",
+    "bold-stand": "[Avant le jet d’attaque] GM peut utiliser Challenge sur des Unités à Portée 4 pour cette attaque. GM subit Dégâts -2 lors de cette attaque.",
+    "ball-reinforcements": "Ajoutez un Ball de renfort à votre Réserve et placez son jeton de Chronologie à la fin de la manche suivante. Quand il est détruit, retirez du jeu l’Unité et son jeton de Chronologie.",
+    "federation-advance": "Chaque Unité alliée Earth Federation se déplace d’1 case, en ignorant l’Engagement et les pénalités de terrain. La prochaine attaque de votre Unité active pendant cette Activation gagne Force +2.",
+    "pin-down": "Votre Unité active applique Ralenti à une Unité ennemie à Portée 2. Puis votre Unité active et chaque autre Unité alliée à Portée 2 de cette Unité gagnent 1 Énergie.",
+    "three-man-team": "Vos Gundam (RX-78-2), Guncannon (RX-77-2) et Guntank (RX-75) alliés peuvent chacun effectuer une attaque supplémentaire d’une arme à Chronologie 2, pour Chronologie 1.",
+    "white-base-support": "Une Garnison alliée se déplace de 2 cases. Puis, si elle est adjacente à une Unité alliée, cette Unité la secourt. Si vous avez secouru 3 Garnisons ou plus, piochez 1 carte.",
+    "federation-fire": "[Avant le jet d’attaque] L’Unité Earth Federation qui attaque gagne Force +4 pour cette attaque.",
+    "federation-shield-dx": "[Après le jet d’attaque] Un défenseur allié Earth Federation subit Dégâts -2 lors de cette attaque et gagne 1 Amélioration Bouclier.",
+    "formation-defense": "[Après le jet d’attaque] Chaque défenseur subit Dégâts -3 lors de cette attaque.",
+    "contest-ground": "Votre Unité active conteste un Objectif situé sur sa case ou adjacent.",
+    "patch-system": "Votre Unité active répare 2 Dégâts et retire tous ses états.",
+    "defensive-matrix": "[Après le jet d’attaque] Si cette attaque coûte Chronologie 3 ou moins, elle inflige Dégâts -4.",
+    "veteran-swing": "[Après le jet d’attaque] Si Zaku I attaque, mettez 1 dé sur Critique. Les Dégâts de collision qu’il inflige augmentent de 1 pendant cette Activation.",
+    "three-pronged-assault": "Bazooka — [Après les Dégâts de combat] Chaque autre Unité alliée à Portée 3 de cette Unité se déplace de 2 cases vers la cible, puis peut effectuer une attaque contre la cible. Critique : Dégâts +2.",
+    "dominion-of-zeong": "Zeong inflige 1 Dégât à chaque ennemi à Portée 3.",
+    "minefield-cascade": "Jusqu’à deux Space Mines alliées se déplacent d’1 case en ignorant les pénalités de terrain. Puis faites exploser autant de Space Mines alliées que vous le souhaitez.",
+    "oggo-reinforcements": "Ajoutez un Oggo de renfort à votre Réserve et placez son jeton de Chronologie à la fin de la manche suivante. Quand il est détruit, retirez du jeu l’Unité et son jeton de Chronologie.",
+    "clean-shot": "Votre Unité active inflige 1 Dégât à une Unité ennemie à Portée 3. Si elle la détruit, piochez 1 carte.",
+    "guerrilla-tactics": "Une Garnison alliée se déplace de 2 cases. Puis elle inflige 2 Dégâts à un ennemi adjacent.",
+    "through-the-debris": "La prochaine attaque de votre Unité Zeon active pendant cette Activation gagne Force +2 et ignore la ligne de vue.",
+    "zeonic-devotion": "Chaque Unité alliée Zeon inflige 1 Dégât à un ennemi à Portée 2.",
+    "colony-suppression": "Après qu’une Unité ennemie a subi des Dégâts hors combat : elle subit Fracture et Ralenti.",
+    "zaku-ambush-tactics": "Après qu’un ennemi a terminé son déplacement à Portée 3 d’une Unité alliée Zeon : cette Unité alliée effectue une attaque contre cet ennemi.",
+    "zeon-fortification": "[Après le jet d’attaque] Un défenseur subit Dégâts -2 lors de cette attaque. Puis, s’il survit à cette attaque, il inflige 2 Dégâts à l’attaquant.",
+    "focus": "Votre Unité active gagne 1 Énergie.",
+    "shoulder-bash-tactic": "Votre Unité active pousse de 2 cases un ennemi adjacent.",
+    "underdog-strike": "[Avant le jet d’attaque] L’attaquant gagne Force +4 pour cette attaque s’il vaut moins de PV qu’un des défenseurs.",
+    "protective-shot": "Après qu’un ennemi a terminé son déplacement à Portée 3 de cette Unité : Gundam effectue immédiatement une attaque de Beam Rifle à Chronologie 1 contre lui.",
+    "all-in": "Guncannon effectue une attaque supplémentaire de 240mm Low-Recoil Cannon à Chronologie 0.",
+    "bulwark-siege": "Guntank se déplace de 2 cases. Puis il applique Fracture à chaque Unité ennemie à Portée 2.",
+    "formative-strength": "[Avant le jet d’attaque] L’attaquant gagne Précision +2 et Force +2 pour cette attaque s’il est à Portée 3 d’une autre Unité alliée.",
+    "saylas-encouragement": "Après qu’une Unité alliée a subi des Dégâts : elle gagne 2 Énergies.",
+    "breaker-sweep": "Votre Unité active détruit jusqu’à 2 Améliorations sur une Unité ennemie à Portée 2.",
+    "systematic-elimination": "[Avant le jet d’attaque] Si vous avez détruit 3 Garnisons ou plus, l’attaquant gagne Force +4 pour cette attaque.",
+    "counter-attack": "[Après les Dégâts de combat] Si le défenseur allié survit, il effectue une attaque contre l’Unité ennemie qui attaque, à Chronologie -1.",
+    "interference": "[Avant le jet d’attaque] L’attaquant subit Précision -2 pour cette attaque.",
     "built-to-last": "Réparez 1 Dégât sur l’Unité active pour chaque jeton Amélioration qu’elle possède.",
     "entrenched-position": "Guntank gagne 1 Amélioration Bouclier, puis capture immédiatement un Objectif situé sur sa case ou adjacent à celle-ci.",
     "forward-artillery": "Guncannon gagne 1 Énergie, puis Force +1 par Garnison secourue par votre camp, jusqu’à la fin de son Activation.",
@@ -854,7 +894,7 @@
       "id": "psycho-frame-synchrony",
       "name": "Psycho-Frame Synchrony",
       "energy": 1,
-      "text": "Avant le jet d’attaque : les autres attaquants alliés à Portée 3 gagnent Force +1 par Amélioration Force d’Unicorn",
+      "text": "Avant le jet d’attaque : un autre attaquant allié à Portée 3 gagne Force +1 par Amélioration Force d’Unicorn",
       "textEn": "Avant le jet d’attaque : un autre attaquant à Portée 3 gagne Force +1 pour cette attaque par Amélioration Force sur cette Unité."
     },
     "ongoing": {
@@ -1242,6 +1282,8 @@
     // Construction du paquet (livret p.39-40) : une carte Signature exige son Unité dans l'équipe ;
     // une carte à trait exige au moins une Unité de l'équipe d'origine correspondante (`team` de la carte).
     // Les cartes absentes de cette table et dont le `team` est "st01-common" n'ont aucune condition.
+    // EX-01 : cartes au trait Londo Bell (livret p.39 : il faut au moins une Unité portant ce trait).
+    tacticLondoBell: ["full-system-burn", "on-site-integration", "salvage-systems", "special-ops", "target-reacquisition"],
     tacticSignatures: {
       "epic-shot": "hero-gundam", "sacrificial-overload": "wing-zero-ew", "iron-blooded-tenacity": "barbatos-lupus-rex",
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",

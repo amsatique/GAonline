@@ -237,7 +237,18 @@ Reference: the official Core Rulebook v1.0 (August 28, 2026), the scenario sheet
   - Inspiring Presence also works on area attacks;
   - the AI uses Attitude Control Vernier.
 
-  Minor deviations remain, such as the all-or-nothing choice in Minefield Cascade and Mine Pack Thrusters, or Garrisons moved without terrain costs.
+  Second batch:
+  - Dismantle and Drone Assault can be played by any active unit;
+  - Londo Bell cards need a squad with a Londo Bell unit;
+  - Hunter's Edge and Shoulder Bash can target a Garrison;
+  - Minefield Cascade and Mine Pack Thrusters let you choose the mines;
+  - Dig In lets you choose the Objective;
+  - moved Garrisons pay terrain costs and may pass through allies;
+  - Emergency Escape is optional;
+  - Sayla's Encouragement triggers on any damage;
+  - the 39 DX01/PA01 Tactic cards have a faithful French translation.
+
+  One approximation remains: Saturated Fire (Oggo) makes a second free attack instead of adding a target to the same roll.
 - **Known remaining deviations:**
   - The Secret and GQX teams (unofficial) have a 3-card deck.
   - The same unit can be in both squads only for some boxes.
