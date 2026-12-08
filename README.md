@@ -59,6 +59,7 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 
 - **3 Unités au choix** parmi les boîtes officielles, sans doublon — sauf les Unités *Mass Produced* (GM, Ball, Zaku I, Rick Dom, Oggo, Torohachi), qu'on peut prendre en plusieurs exemplaires.
 - **9 cartes Tactique** à choisir parmi celles autorisées pour l'équipe : une carte Signature exige son Unité (`tacticSignatures` dans `data.js`), une carte à trait exige au moins une Unité portant ce trait, les autres sont libres. Un paquet légal est proposé d'office.
+- **Équipes sauvegardées** : à l'étape du paquet, « Enregistrer l'équipe » la garde dans le navigateur (5 au plus, clé `ga.teams.v1`) avec son nom. Elles apparaissent en haut de l'écran de composition, dans « Mes équipes » : Jouer, Modifier, Partager (code `GA1-…` à envoyer, qui s'importe au même endroit) ou Supprimer. Une équipe relue est revalidée : une Unité déjà dans l'équipe adverse la rend indisponible pour ce match, et une carte devenue interdite fait proposer un paquet légal à la place.
 - **Instances** : une Unité prise en plusieurs exemplaires, ou présente dans les deux camps, reçoit un identifiant d'instance (`gm-fed`, `gm-fed-2`…) et garde l'identifiant de sa carte dans `originalId`. Les capacités doivent donc tester `unit.originalId || unit.id`. Les 6 Unités du Starter Set, identifiées par leur `id` dans le code d'origine, ne peuvent pas encore figurer dans les deux camps.
 
 ## Zoom et déplacement sur le plateau

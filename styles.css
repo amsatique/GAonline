@@ -2827,3 +2827,27 @@ body.dice-kept #game-modal.show { z-index: 70; }
 @media (min-width: 1401px) {
   .match-state { grid-template-columns: 170px 155px 170px; }
 }
+
+/* Équipe libre : équipes sauvegardées (« Mes équipes ») et enregistrement depuis l'étape du paquet. */
+.saved-teams { margin: 0 0 14px; padding: 10px; border: 1px solid rgba(105,211,255,.28); background: rgba(5,22,36,.6); }
+.saved-teams h3 { margin: 0 0 8px; }
+.saved-teams h3 small { color: var(--muted); font-weight: 600; }
+.saved-team { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(105,211,255,.14); }
+.saved-team:first-of-type { border-top: 0; }
+.saved-team-icons { display: flex; }
+.saved-team-icons img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #eaf5ff; margin-right: -8px; border: 2px solid #0b2438; }
+.saved-team-text { min-width: 0; display: grid; }
+.saved-team-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-team-text small { color: var(--muted); font-size: .72rem; }
+.saved-team-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.saved-team-actions button { width: auto; min-height: 32px; padding: 4px 9px; font-size: .72rem; }
+.saved-team-empty { margin: 0; color: var(--muted); font-size: .8rem; }
+.saved-team-import { display: flex; gap: 6px; margin-top: 8px; }
+.saved-team-import input, .saved-team-save input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid rgba(105,211,255,.35); background: #04121e; color: var(--ink); font: inherit; }
+.saved-team-note { display: block; min-height: 1em; margin-top: 6px; color: #ffe08a; font-size: .74rem; overflow-wrap: anywhere; }
+.saved-team-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0; }
+.saved-team-save label { display: flex; flex: 1 1 220px; gap: 6px; align-items: center; color: var(--muted); font-size: .8rem; }
+@media (max-width: 560px) {
+  .saved-team { grid-template-columns: auto minmax(0,1fr); }
+  .saved-team-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}

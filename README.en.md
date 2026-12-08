@@ -79,6 +79,7 @@ Team selection offers "Composer son équipe" (build your squad), following the o
 
 - **Any 3 units** from the official boxes, without duplicates. *Mass Produced* units (GM, Ball, Zaku I, Rick Dom, Oggo, Torohachi) are the exception and can be taken several times.
 - **9 tactic cards** from those allowed for the squad. A Signature card requires its unit (`tacticSignatures` in `data.js`), and a trait card requires at least one unit with that trait; the other cards are unrestricted. A legal deck is suggested by default.
+- **Saved squads:** at the deck step, "Enregistrer l'équipe" stores the squad in the browser, with its name (up to 5, key `ga.teams.v1`). Saved squads appear at the top of the squad builder under "Mes équipes", with four actions: play, edit, share (a `GA1-…` code that imports at the same place) or delete. A loaded squad is validated again: a unit already in the opposing squad makes it unavailable for that match, and a card that is no longer allowed gets a legal deck proposed instead.
 - **Instances:** a unit taken several times, or present on both sides, gets an instance id (`gm-fed`, `gm-fed-2`…) and keeps its card id in `originalId`. Abilities must therefore test `unit.originalId || unit.id`. The 6 Starter Set units, which the original code identifies by `id`, cannot be on both sides yet.
 
 ## Board zoom and panning
