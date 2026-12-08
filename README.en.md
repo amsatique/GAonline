@@ -114,6 +114,8 @@ The "3D" button in the top bar tilts the board and extrudes each hex according t
 - **Server:** `server.js` only relays messages within a room and knows nothing of the rules.
 - **No saves:** online games are not saved. If the host reloads the page the game is lost; the guest can come back with the same code from the same browser tab.
 
+**Your turn:** when control passes to a player (their turn, or a Response from their side), the "EN LIGNE" badge pulses and a chime plays unless sound is muted. The phone vibrates on Android. If the page is in the background, the tab title says so, and a system notification appears if the player allowed it when going online; tapping it brings the game back. On iPhone, notifications only work when the game is added to the home screen.
+
 Protections:
 
 - **Reserved seats:** when a player creates or joins a room, the server gives them a secret token. After a disconnection (network change, guest page reload), only that token can reclaim the seat, so someone who guesses the code cannot take a disconnected player's place. A player who returns with their token also replaces an old connection that has not yet been detected as dead.

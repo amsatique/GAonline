@@ -86,6 +86,15 @@ async function rangeResponse(request, full) {
     'content-range': `bytes ${start}-${end}/${blob.size}`, 'content-length': String(part.size), 'accept-ranges': 'bytes' } });
 }
 
+// Notification « À vous de jouer » (partie en ligne) : un clic ramène sur le jeu.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const client = list.find(c => 'focus' in c);
+    return client ? client.focus() : self.clients.openWindow('./');
+  }));
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);

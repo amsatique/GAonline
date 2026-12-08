@@ -949,6 +949,11 @@
       tone({type:"square",from:520,to:760,duration:.075,gain:.045});
       tone({type:"triangle",from:760,to:1120,duration:.11,gain:.05,delay:.055});
     }
+    // Partie en ligne : c'est à vous de jouer (carillon court, distinct des menus).
+    function yourTurn() {
+      tone({type:"sine",from:660,to:660,duration:.12,gain:.06});
+      tone({type:"sine",from:990,to:990,duration:.18,gain:.06,delay:.13});
+    }
     function menuDenied() {
       tone({type:"square",from:220,to:150,duration:.09,gain:.035});
       tone({type:"square",from:170,to:120,duration:.11,gain:.028,delay:.07});
@@ -960,7 +965,7 @@
     }
     function suspend(){if(ctx&&ctx.state==="running")ctx.suspend().catch(()=>{});}
     function resume(){if(!soundMuted&&ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});}
-    return { unlock, setMuted, suspend, resume, shot, hit, explosion, capture, upgrade, debuff, dash, objectiveScore, phaseShift, menuConfirm, menuDenied };
+    return { unlock, setMuted, suspend, resume, shot, hit, explosion, capture, upgrade, debuff, dash, objectiveScore, phaseShift, menuConfirm, menuDenied, yourTurn };
   })();
 
   const BGM = (() => {
@@ -6368,6 +6373,22 @@
     }
     return template.innerHTML;
   }
+  // « À vous de jouer » : quand la main passe à ce joueur (son tour ou une Réaction de son camp) en partie en ligne,
+  // carillon (sauf son coupé), vibration (Android), titre de l'onglet qui l'annonce et notification système si la
+  // page est en arrière-plan et que le joueur l'a autorisée.
+  const NET_BASE_TITLE=typeof document!=="undefined"?document.title:"";
+  function netTurnAlert(previous,owner){
+    if(!net.role||!state||state.status!=="playing"||owner!==humanTeam||previous===owner||previous==null)return;
+    SFX.yourTurn?.();
+    try{navigator.vibrate?.([120,60,120]);}catch{}
+    if(document.hidden){
+      document.title=`▶ À vous de jouer — ${NET_BASE_TITLE}`;
+      try{if("Notification" in window&&Notification.permission==="granted")navigator.serviceWorker?.ready.then(reg=>reg.showNotification("Gundam Assemble",{body:"À vous de jouer !",tag:"ga-your-turn",renotify:true,icon:"assets/app/icon-192.png"})).catch(()=>{});}catch{}
+    }
+  }
+  if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{if(!document.hidden&&document.title!==NET_BASE_TITLE)document.title=NET_BASE_TITLE;});
+  // Autorisation des notifications demandée au moment d'entrer en ligne (geste du joueur requis par les navigateurs).
+  function netAskNotifications(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch{}}
   function netUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws`;}
   function netSend(msg){if(net.ws?.readyState===1)net.ws.send(JSON.stringify(msg));}
   function netRelay(data){netSend({t:"relay",data});}
@@ -6383,8 +6404,8 @@
   // après un rechargement de la page (gardé pour l'onglet, sessionStorage).
   function netStoredToken(code){try{return code?sessionStorage.getItem(`ga.net.${code}`):null;}catch{return null;}}
   function netStoreToken(code,token){net.token=token||null;try{if(code&&token)sessionStorage.setItem(`ga.net.${code}`,token);}catch{}}
-  function netHost(onCreated){net.role="host";netConnect(()=>netSend({t:"create",code:net.code,token:net.token}));net.onJoined=onCreated;}
-  function netJoin(code,onJoined,onError){net.role="guest";net.code=String(code||"").toUpperCase().trim();net.token=null;net.onJoined=onJoined;net.onError=onError;netConnect(()=>netSend({t:"join",code:net.code,token:netStoredToken(net.code)}));}
+  function netHost(onCreated){netAskNotifications();net.role="host";netConnect(()=>netSend({t:"create",code:net.code,token:net.token}));net.onJoined=onCreated;}
+  function netJoin(code,onJoined,onError){netAskNotifications();net.role="guest";net.code=String(code||"").toUpperCase().trim();net.token=null;net.onJoined=onJoined;net.onError=onError;netConnect(()=>netSend({t:"join",code:net.code,token:netStoredToken(net.code)}));}
   function netLeave(){const ws=net.ws;Object.assign(net,{role:null,ws:null,code:null,token:null,peer:false,owner:null,last:"",snapshot:null});clearInterval(net.timer);net.timer=null;try{ws?.close();}catch{}document.body.classList.remove("net-host","net-guest","net-wait");$("#net-badge")?.remove();}
   function netOnMessage(msg){
     if(msg.t==="created"){net.code=msg.code;netStoreToken(msg.code,msg.token);net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
@@ -6403,6 +6424,7 @@
     const turn=net.peer&&state&&net.owner?(net.owner===humanTeam?"à vous de jouer":"tour de l’adversaire"):"";
     badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b>${turn?`<em>${turn}</em>`:""}<small>${esc(status)}</small>`;
     badge.classList.toggle("waiting",!net.peer);
+    badge.classList.toggle("your-turn",!!(net.peer&&state&&state.status==="playing"&&net.owner===humanTeam));
   }
   // Qui doit décider en ce moment : dés (l'attaquant les ferme), fenêtre ouverte, sélection en cours, Unité active.
   function netUiOwner(){
@@ -6415,7 +6437,7 @@
   function netMirror(selector){const el=$(selector);return el?{html:el.innerHTML,cls:el.className}:null;}
   function netHostTick(){
     if(net.role!=="host"||!state)return;
-    const owner=netUiOwner();if(owner!==net.owner){net.owner=owner;renderNetBadge();}
+    const owner=netUiOwner();if(owner!==net.owner){const previous=net.owner;net.owner=owner;renderNetBadge();netTurnAlert(previous,owner);}
     document.body.classList.toggle("net-wait",owner!==humanTeam&&state.status!=="finished");
     if(!net.peer)return;
     const custom={};for(const faction of Object.values(matchFactions))if(D.customSquads?.[faction])custom[faction]={units:D.customSquads[faction],deck:D.tacticDecks[faction]};
@@ -6453,7 +6475,7 @@
     if(["draft","draft-cancel","draft-done"].includes(raw?.kind)){netGuestDraft(netSafe(raw));return;}
     if(raw?.kind!=="snap")return;
     const data={...netSafe({...raw,menu:null,modal:null,dice:null,phase:null}),menu:raw.menu,modal:raw.modal,dice:raw.dice,phase:raw.phase};
-    net.snapshot=data;if(data.owner!==net.owner){net.owner=data.owner;renderNetBadge();}
+    net.snapshot=data;if(data.owner!==net.owner){const previous=net.owner;net.owner=data.owner;renderNetBadge();netTurnAlert(previous,data.owner);}
     for(const [faction,squad] of Object.entries(data.custom||{})){D.customSquads[faction]=squad.units;D.tacticDecks[faction]=squad.deck;}
     matchFactions=data.factions;selectedScenarioId=data.scenario;if(ensureMap(data.scenario))D.map=D.maps[data.scenario];
     state=data.state;mode=data.mode;menuOpen=!!data.menuOpen;menuView=data.menuView||"main";movementDraft=data.movementDraft;

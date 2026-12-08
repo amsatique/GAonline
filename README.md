@@ -79,6 +79,8 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 
 « 2 JOUEURS » propose de jouer sur le même écran, de **créer une partie en ligne** ou d'en **rejoindre** une avec un code de 4 lettres. Le joueur 1 (hôte) choisit les équipes et le terrain ; son navigateur fait tourner la partie et envoie l'état au joueur 2, dont les clics sont renvoyés à l'hôte. Chaque écran se bloque quand c'est à l'autre de décider (son tour ou une Réaction de son camp) ; en fin de partie, chacun utilise librement l'écran de résultat. `server.js` ne fait que relayer les messages d'un salon ; il ne connaît pas les règles. Les parties en ligne ne sont pas sauvegardées : si l'hôte recharge sa page, la partie est perdue (l'invité, lui, peut revenir avec le même code depuis le même onglet).
 
+**À vous de jouer** : quand la main passe à un joueur (son tour ou une Réaction de son camp), le badge « EN LIGNE » pulse et un carillon retentit, sauf son coupé. Le téléphone vibre (Android). Si la page est en arrière-plan, le titre de l'onglet l'annonce, et une notification système apparaît si le joueur l'a autorisée en entrant en ligne ; la toucher ramène au jeu. Sur iPhone, les notifications ne fonctionnent que pour le jeu ajouté à l'écran d'accueil.
+
 Protections :
 
 - **Places réservées** : à la création et à l'arrivée, le serveur remet à chaque joueur un jeton secret. Après une coupure (changement de réseau, page rechargée par l'invité), seul ce jeton permet de reprendre la place : quelqu'un qui devine le code ne peut pas s'installer à la place d'un joueur déconnecté. Un joueur qui revient avec son jeton remplace aussi une ancienne connexion pas encore détectée comme morte.
