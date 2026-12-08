@@ -1265,6 +1265,17 @@
       proceed(button.dataset.faction);
     }));
     // Partie d'entraînement : lancée depuis le Guide, avec un état préparé (voir startTutorial).
+    // Revanche : mêmes équipes et même terrain (contre l'IA ou sur un même écran), camps éventuellement inversés.
+    // Un défi du jour rejoué sans inverser les camps compte comme un nouvel essai.
+    rematchLauncher=swap=>{
+      const mode=matchMode,aiLevel=matchAiMode,scenario=selectedScenarioId,daily=state?.dailyChallenge||null;
+      const factions=swap?{fed:matchFactions.zeon,zeon:matchFactions.fed}:{...matchFactions};
+      returnToTitle();
+      selectedScenarioId=scenario;if(ensureMap(scenario))D.map=D.maps[scenario];
+      setAiMode(aiLevel);setDraft(false);
+      if(daily&&!swap&&daily===dailyChallenge().key)pendingDaily=daily;
+      launch(mode,factions);
+    };
     tutorialLauncher=(save,factions)=>{selectedScenarioId=save.scenario;D.map=D.maps[selectedScenarioId];setAiMode("normal");pendingResume=save;launch("ai",factions);};
     $("#title-resume")?.addEventListener("click",()=>{
       const save=loadGameSnapshot();if(!save){refreshResumeButton();return;}
@@ -1805,7 +1816,7 @@
     $("#title-one-player")?.focus();
   }
 
-  let tutorialLauncher=null,tutorial=null;
+  let tutorialLauncher=null,tutorial=null,rematchLauncher=null;
   function resetGame() {
     gameEpoch+=1;if(combatCamera){clearInterval(combatCamera.timer);combatCamera=null;}boardZoom.k=1;boardZoom.cx=boardZoom.cy=null;
     if(aiThinkingTimer){clearTimeout(aiThinkingTimer);aiThinkingTimer=null;}
@@ -2523,6 +2534,41 @@
     board.setAttribute("viewBox",`${(mid.x-reach-8).toFixed(0)} ${top.toFixed(0)} ${(2*reach+16).toFixed(0)} ${(bottom-top).toFixed(0)}`);
   }
 
+  // Carte des menaces : cases que les Unités ennemies peuvent attaquer à leur prochaine Activation (Avancée puis
+  // attaque avec une de leurs armes, Portée et ligne de vue comprises). Point de vue : le joueur humain (ou celui
+  // dont c'est le tour sur un même écran).
+  let threatMapOn=false,threatCache={key:"",hexes:null};
+  function threatenedHexes(viewer){
+    const enemies=state.units.filter(u=>u.zone==="board"&&u.team!==viewer&&u.weapons?.length&&!u.entityType);
+    const key=JSON.stringify([viewer,D.map.id,state.units.map(u=>[u.id,u.zone,u.q,u.r,u.upgrades?.speed||0]),(state.garrisons||[]).map(g=>[g.q,g.r])]);
+    if(threatCache.key===key)return threatCache.hexes;
+    const hexes=new Set(),board=Object.values(state.board);
+    for(const enemy of enemies){
+      const allowance=D.rules.advance.distance+(enemy.upgrades?.speed||0)+(enemy.movementBonus||0);
+      const positions=[{q:enemy.q,r:enemy.r},...[...E.reachable(state,enemy,allowance).keys()].map(k=>{const [q,r]=E.fromKey(k);return {q,r};})];
+      for(const weapon of enemy.weapons){
+        const range=weaponRange(weapon);if(!range)continue;
+        for(const pos of positions){
+          const from={q:pos.q,r:pos.r,team:enemy.team};
+          for(const h of board){
+            const k=E.key(h.q,h.r);if(hexes.has(k))continue;
+            const d=E.distance(from,h);if(d<1||d>range)continue;
+            if(weapon.ignoreLos||E.hasLineOfSight(state,from,h,weapon.aoe?{ignorePieces:true}:{}))hexes.add(k);
+          }
+        }
+      }
+    }
+    threatCache={key,hexes};return hexes;
+  }
+  function renderThreatMap(){
+    if(!threatMapOn||!state||state.status!=="playing")return "";
+    const viewer=matchMode==="hotseat"?(activeUnit()?.team||"fed"):(humanTeam||"fed");
+    let out="";
+    for(const k of threatenedHexes(viewer)){const [q,r]=E.fromKey(k);const p=boardPoint(q,r);out+=`<polygon class="threat-hex" points="${hexPoints(p.x,p.y,24)}"></polygon>`;}
+    // Hachures rouges, distinctes des reliefs (bruns / orangés) du plateau.
+    return out?`<pattern id="threat-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(255,60,70,.18)"></rect><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,70,80,.55)" stroke-width="3"></line></pattern>${out}`:"";
+  }
+  function toggleThreatMap(){threatMapOn=!threatMapOn;const button=$("#threat-btn");if(button){button.setAttribute("aria-pressed",String(threatMapOn));button.classList.toggle("active",threatMapOn);}renderAll();}
   function renderBoard() {
     const size = 27, x0 = 72, y0 = 32, dx = size*1.5, dy = Math.sqrt(3)*size;
     $("#board")?.setAttribute("viewBox",`0 0 780 ${D.map.rows>13?680:650}`);
@@ -2639,12 +2685,25 @@
       });
     }
     const losLayer=renderLosInspection(active,x0,y0,dx,dy);
+    // Chances d'attaque : au-dessus de chaque cible légale, Dégâts attendus et probabilité de la détruire (même calcul que l'IA).
+    let attackOddsLayer="";
+    if(humanAttack&&mode.weapon&&A.attackOutcomeStats){
+      for(const key of mode.targets||[]){
+        const [q,r]=E.fromKey(key);
+        const target=E.unitAt(state,q,r)||E.garrisonAt(state,q,r)||E.rwsAt(state,q,r);if(!target)continue;
+        let stats=null;try{stats=A.attackOutcomeStats(state,attackSource,target,mode.weapon,E);}catch{}
+        if(!stats)continue;
+        const p=boardPoint(q,r),kill=Math.round(100*stats.killChance),dmg=stats.expectedTaken.toFixed(1).replace(".",",");
+        attackOddsLayer+=`<g class="attack-odds ${kill>=60?"likely":kill>=25?"maybe":""}" transform="translate(${p.x} ${p.y-40})" aria-label="Dégâts attendus ${dmg}, ${kill} % de chances de détruire"><title>Dégâts attendus ${dmg} (après Boucliers)${stats.activeShields?` · ${stats.activeShields} Bouclier(s) actif(s)`:""} · ${kill} % de chances de détruire</title><rect x="-34" y="-11" width="68" height="20" rx="4"></rect><text x="0" y="4" text-anchor="middle">≈${dmg} · ${kill}%</text></g>`;
+      }
+    }
+    const threatLayer=renderThreatMap();
     let attackWarningLayer="";
     if(humanAttack&&mode.losWarningKey&&mode.losBlockedTargets?.has(mode.losWarningKey)){
       const [q,r]=E.fromKey(mode.losWarningKey);
       const warning=boardPoint(q,r);attackWarningLayer=attackLosWarningMarker(warning.x,warning.y);
     }
-    $("#board").innerHTML=`<defs>${defs}</defs>${cells}${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g><g class="attack-warning-layer">${attackWarningLayer}</g>`;
+    $("#board").innerHTML=`<defs>${defs}</defs>${cells}<g class="threat-layer">${threatLayer}</g>${units}<g class="los-overlay-layer">${losLayer}</g><g class="engaged-overlay-layer">${engagedLayer}</g><g class="attack-warning-layer">${attackWarningLayer}</g><g class="attack-odds-layer">${attackOddsLayer}</g>`;
     $("#board").classList.toggle("iso",isoView);
     if(isoView)applyIsoView(size,x0,y0,dx,dy);
     applyBoardZoom();
@@ -7116,7 +7175,7 @@
 
   function showResult() {
     const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div>${state.dailyChallenge?`<p class="result-daily">Défi du jour du ${esc(state.dailyChallenge.split("-").reverse().join("/"))} · ${esc(dailySummaryText(state.dailyChallenge))}</p>`:""}${lastUnlockedAchievements.length?`<div class="result-achievements"><b>Succès débloqué${lastUnlockedAchievements.length>1?"s":""} :</b> ${lastUnlockedAchievements.map(a=>`<span title="${esc(a.text)}">★ ${esc(a.name)}</span>`).join(" ")}</div>`:""}<div class="modal-actions"><button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div>${state.dailyChallenge?`<p class="result-daily">Défi du jour du ${esc(state.dailyChallenge.split("-").reverse().join("/"))} · ${esc(dailySummaryText(state.dailyChallenge))}</p>`:""}${lastUnlockedAchievements.length?`<div class="result-achievements"><b>Succès débloqué${lastUnlockedAchievements.length>1?"s":""} :</b> ${lastUnlockedAchievements.map(a=>`<span title="${esc(a.text)}">★ ${esc(a.name)}</span>`).join(" ")}</div>`:""}<div class="modal-actions">${matchMode!=="online"&&!tutorial?`<button class="action-btn" id="result-rematch">Revanche</button><button class="action-btn" id="result-rematch-swap" title="Mêmes équipes et même terrain, en échangeant les camps">Revanche, camps inversés</button>`:""}<button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);modal.querySelector("#result-rematch")?.addEventListener("click",()=>rematchLauncher?.(false));modal.querySelector("#result-rematch-swap")?.addEventListener("click",()=>rematchLauncher?.(true));
   }
 
   // ---------------------------------------------------------------------------
@@ -7304,6 +7363,7 @@
   $("#title-stats")?.addEventListener("click",()=>{SFX.menuConfirm?.();showStats();});
   if($("#title-screen")?.classList.contains("show")&&!storeGet(GUIDE_SEEN_KEY,false))setTimeout(()=>{if(!$("#extras-overlay")?.classList.contains("show"))showGuide(0);},700);
   $("#los-btn")?.addEventListener("click",toggleLosInspection);
+  $("#threat-btn")?.addEventListener("click",toggleThreatMap);
   renderSoundButton();
   $("#log-toggle").addEventListener("click",()=>{
     const feed=$("#combat-feed");

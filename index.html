@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr75">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr76">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -130,7 +130,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr75" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr76" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -194,7 +194,7 @@
               <div id="dice-tray" class="dice-tray" aria-live="polite"></div>
               <ol id="battle-log"></ol>
             </section>
-            <button id="los-btn" class="los-btn hud-los-btn" type="button" aria-label="Activer la vérification de la ligne de vue" title="Afficher la ligne de vue selon la Portée de l’arme la plus longue" aria-pressed="false"><span class="los-eye" aria-hidden="true"><i></i></span><span>LIGNE DE VUE</span></button>
+            <button id="los-btn" class="los-btn hud-los-btn" type="button" aria-label="Activer la vérification de la ligne de vue" title="Afficher la ligne de vue selon la Portée de l’arme la plus longue" aria-pressed="false"><span class="los-eye" aria-hidden="true"><i></i></span><span>LIGNE DE VUE</span></button><button id="threat-btn" class="los-btn hud-los-btn threat-btn" type="button" aria-pressed="false" aria-label="Afficher les cases que l’ennemi peut attaquer à sa prochaine activation" title="Cases que l’ennemi peut attaquer à sa prochaine activation (Avancée puis attaque)"><span aria-hidden="true">⚠</span><span>MENACES</span></button>
           </div>
         </div>
         <div id="board-wrap" class="board-wrap">
@@ -223,12 +223,12 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr75"></script>
-  <script src="engine.js?v=beta15-4-fr75"></script>
-  <script src="ai.js?v=beta15-4-fr75"></script>
-  <script src="card-download.js?v=beta15-4-fr75"></script>
-  <script src="mapgen.js?v=beta15-4-fr75"></script>
-  <script src="game.js?v=beta15-4-fr75"></script>
+  <script src="data.js?v=beta15-4-fr76"></script>
+  <script src="engine.js?v=beta15-4-fr76"></script>
+  <script src="ai.js?v=beta15-4-fr76"></script>
+  <script src="card-download.js?v=beta15-4-fr76"></script>
+  <script src="mapgen.js?v=beta15-4-fr76"></script>
+  <script src="game.js?v=beta15-4-fr76"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {

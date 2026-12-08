@@ -2874,3 +2874,13 @@ body.dice-kept #game-modal.show { z-index: 70; }
 .net-badge.your-turn em { color: #ffe08a; }
 @keyframes net-your-turn { 0% { box-shadow: 0 0 0 0 rgba(255,212,77,.55); } 70% { box-shadow: 0 0 0 10px rgba(255,212,77,0); } 100% { box-shadow: 0 0 0 0 rgba(255,212,77,0); } }
 @media (prefers-reduced-motion: reduce) { .net-badge.your-turn { animation: none; } }
+
+/* Chances d'attaque (au-dessus des cibles) et carte des menaces */
+#board .attack-odds { pointer-events: none; }
+#board .attack-odds rect { fill: rgba(4,14,24,.88); stroke: #8fa3b5; stroke-width: 1; }
+#board .attack-odds text { fill: #e8f2fb; font-size: 11px; font-weight: 800; }
+#board .attack-odds.maybe rect { stroke: #ffd44d; }
+#board .attack-odds.likely rect { stroke: #ff6b81; fill: rgba(70,8,20,.9); }
+#board .threat-hex { fill: url(#threat-hatch); stroke: rgba(255,80,90,.75); stroke-width: 1.4; pointer-events: none; }
+.threat-btn { margin-left: 6px; }
+.threat-btn[aria-pressed="true"],.threat-btn[aria-pressed="true"]:hover { border-color: #ffb27a; background: linear-gradient(180deg,#b8561c,#7a3208); box-shadow: 0 0 13px rgba(255,140,60,.5); }

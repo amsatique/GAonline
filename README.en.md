@@ -61,6 +61,12 @@ After choosing the number of players, the game asks what to play:
 - **Unofficial:** the Secret (EVA-01, Mazinger Z, Mechazawa) and GQX teams. The original game's author created them with home-made Thai cards (`unofficial: true` in `teams`).
 - **Demo:** the two Federation / Zeon teams from the original demo set (`DM01` cards, in Thai, `demo: true`). Bandai later changed the names and effects of these cards, sometimes keeping the artwork, so they are not interchangeable with the final cards.
 
+## In-game aids
+
+- **Attack odds:** when choosing an attack's target, each legal target shows the expected damage after Shields and the chance to destroy it (`≈2,1 · 35%`). This is the AI's own calculation (`attackOutcomeStats`, ai.js), including Accuracy, criticals, Fracture and Shields.
+- **Threat map** (the "⚠ MENACES" button next to "LIGNE DE VUE"): hatches in red the hexes enemy units can attack on their next activation (Advance, then attack, with Range and Line of Sight).
+- **Rematch** (end screen, against the AI or on one screen): replays the same map with the same teams, or with the sides swapped. Replaying a daily challenge without swapping counts as a new attempt.
+
 ## Daily challenge and achievements
 
 - **Daily challenge** (after "1 JOUEUR"): a random map and two free squads of 3 official units, with their decks, drawn from the date. They are therefore the same for everyone on a given day, against the Hard AI. The day's best result and number of attempts are kept in the browser (`ga.daily.v1`) and shown on the button, at the end of the game and in the statistics.

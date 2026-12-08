@@ -49,6 +49,12 @@ Après le nombre de joueurs, le jeu demande à quoi jouer :
 - **Non officiel** : les équipes Secret (EVA-01, Mazinger Z, Mechazawa) et GQX, créées par l'auteur du jeu d'origine avec des cartes maison en thaï (`unofficial: true` dans `teams`).
 - **Démo** : les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï, `demo: true`). Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales.
 
+## Aides en partie
+
+- **Chances d'attaque** : en choisissant la cible d'une attaque, chaque cible légale affiche les Dégâts attendus après Boucliers et la probabilité de la détruire (`≈2,1 · 35%`). C'est le même calcul que l'IA (`attackOutcomeStats`, ai.js) : Précision, critiques, Fracture et Boucliers compris.
+- **Carte des menaces** (bouton « ⚠ MENACES » à côté de « LIGNE DE VUE ») : hachure en rouge les cases que les Unités ennemies peuvent attaquer à leur prochaine Activation (Avancée puis attaque, Portée et ligne de vue comprises).
+- **Revanche** (écran de fin, contre l'IA ou sur un même écran) : rejoue la même carte avec les mêmes équipes, ou en échangeant les camps. Un défi du jour rejoué sans échanger compte comme un nouvel essai.
+
 ## Défi du jour et succès
 
 - **Défi du jour** (après « 1 JOUEUR ») : une carte aléatoire et deux équipes libres de 3 Unités officielles, avec leurs paquets, tirées au sort à partir de la date. Elles sont donc les mêmes pour tout le monde ce jour-là, contre l'IA Difficile. Le meilleur résultat du jour et le nombre d'essais sont gardés dans le navigateur (`ga.daily.v1`) et rappelés sur le bouton, en fin de partie et dans les Statistiques.

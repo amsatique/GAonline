@@ -921,7 +921,7 @@
     return false;
   }
 
-  const api = { hardOn, strategicContext, strategicPrimary, attackBoostValue, damageCardValue, attacksFrom, tacticAttacksFrom, chooseAttack, positionScore, chooseMove, chooseObjectiveMove, objectiveOpportunityAt, commandTacticScore, chooseCommandTactic, chooseModeTarget, choosePushDirection, choosePullDirection, chooseUpgrade, shouldUseResponse };
+  const api = { attackOutcomeStats, hardOn, strategicContext, strategicPrimary, attackBoostValue, damageCardValue, attacksFrom, tacticAttacksFrom, chooseAttack, positionScore, chooseMove, chooseObjectiveMove, objectiveOpportunityAt, commandTacticScore, chooseCommandTactic, chooseModeTarget, choosePushDirection, choosePullDirection, chooseUpgrade, shouldUseResponse };
   root.GA_AI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
