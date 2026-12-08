@@ -51,43 +51,51 @@
     return Math.max(Math.abs(ac.x - bc.x), Math.abs(ac.y - bc.y), Math.abs(ac.z - bc.z));
   }
 
-  function cubeRound(c) {
-    let rx = Math.round(c.x), ry = Math.round(c.y), rz = Math.round(c.z);
-    const dx = Math.abs(rx - c.x), dy = Math.abs(ry - c.y), dz = Math.abs(rz - c.z);
-    if (dx > dy && dx > dz) rx = -ry - rz;
-    else if (dy > dz) ry = -rx - rz;
-    else rz = -rx - ry;
-    return { x: rx, y: ry, z: rz };
-  }
-
-  function lineNudged(a, b, sign = 1) {
-    const n = distance(a, b);
-    const a0 = oddqToCube(a.q, a.r), b0 = oddqToCube(b.q, b.r);
-    // A microscopic cube-coordinate nudge resolves the exact "between two hexes" case.
-    // Trying both signs gives the two legal sight-lines; the attacker may use either clear one.
-    const eps = 1e-6 * sign;
-    const ac = { x:a0.x+eps, y:a0.y+eps, z:a0.z-2*eps };
-    const bc = { x:b0.x+eps, y:b0.y+eps, z:b0.z-2*eps };
-    const result = [];
-    for (let i = 0; i <= n; i++) {
-      const t = n === 0 ? 0 : i / n;
-      const cube = cubeRound({
-        x: ac.x + (bc.x - ac.x) * t,
-        y: ac.y + (bc.y - ac.y) * t,
-        z: ac.z + (bc.z - ac.z) * t
-      });
-      const [q, r] = cubeToOddq(cube);
-      result.push({ q, r });
+  // Ligne de vue (livret p.19-20) : on trace la ligne de centre à centre et on retient toutes les cases
+  // qu'elle traverse réellement. Calcul exact en coordonnées mises à l'échelle (cases à sommet plat,
+  // colonnes impaires décalées vers le bas, comme le plateau dessiné) : centre (3q, 2r+parité) ; une case
+  // est l'intersection des trois bandes |Y| ≤ 1, |X+Y| ≤ 2, |X−Y| ≤ 2 autour de son centre.
+  // - Une case traversée sur une longueur non nulle compte, même si la ligne n'en coupe qu'un coin.
+  // - Un simple contact par un sommet ne compte pas (longueur nulle).
+  // - Quand la ligne longe exactement l'arête commune à deux cases (même portion de ligne dans les deux),
+  //   elle passe « pile entre deux cases » : l'attaquant choisit laquelle compte, indépendamment à chaque fois.
+  // Résultat : des groupes ordonnés le long de la ligne, chacun = 1 case imposée ou 2 cases au choix.
+  const sightCache=new Map();
+  function sightGroups(a,b){
+    const cacheKey=`${a.q},${a.r}>${b.q},${b.r}`;
+    if(sightCache.has(cacheKey))return sightCache.get(cacheKey);
+    const ax=3*a.q,ay=2*a.r+(a.q&1),dx=3*b.q-ax,dy=2*b.r+(b.q&1)-ay,EPS=1e-9,hits=[];
+    for(let q=Math.min(a.q,b.q)-1;q<=Math.max(a.q,b.q)+1;q++)for(let r=Math.min(a.r,b.r)-1;r<=Math.max(a.r,b.r)+1;r++){
+      if(q===a.q&&r===a.r||q===b.q&&r===b.r)continue;
+      const cx=ax-3*q,cy=ay-2*r-(q&1);let lo=0,hi=1;
+      for(const [v,d,limit] of [[cy,dy,1],[cx+cy,dx+dy,2],[cx-cy,dx-dy,2]]){
+        if(Math.abs(d)<EPS){if(Math.abs(v)>limit+EPS){lo=1;hi=0;}continue;}
+        const t1=(-limit-v)/d,t2=(limit-v)/d;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+      }
+      if(hi-lo>EPS)hits.push({lo,hi,hex:{q,r}});
     }
+    hits.sort((x,y)=>x.lo-y.lo||x.hi-y.hi);
+    const groups=[];
+    for(const hit of hits){
+      const last=groups[groups.length-1];
+      if(last&&Math.abs(last.lo-hit.lo)<1e-7&&Math.abs(last.hi-hit.hi)<1e-7)last.hexes.push(hit.hex);
+      else groups.push({lo:hit.lo,hi:hit.hi,hexes:[hit.hex]});
+    }
+    const result=groups.map(group=>group.hexes);
+    if(sightCache.size>5000)sightCache.clear();
+    sightCache.set(cacheKey,result);
     return result;
   }
-
-  function line(a, b) { return lineNudged(a,b,1); }
-
-  function lineVariants(a,b) {
-    const first=lineNudged(a,b,1), second=lineNudged(a,b,-1);
-    const signature=path=>path.map(hex=>key(hex.q,hex.r)).join("|");
-    return signature(first)===signature(second)?[first]:[first,second];
+  // Cases de la ligne, extrémités comprises (à chaque passage entre deux cases, la première des deux).
+  function line(a,b){
+    if(a.q===b.q&&a.r===b.r)return [{q:a.q,r:a.r}];
+    return [{q:a.q,r:a.r},...sightGroups(a,b).map(group=>group[0]),{q:b.q,r:b.r}];
+  }
+  // Les deux tracés extrêmes (toujours la première / toujours la seconde case de chaque passage).
+  function lineVariants(a,b){
+    const groups=a.q===b.q&&a.r===b.r?[]:sightGroups(a,b);
+    const pick=i=>[{q:a.q,r:a.r},...groups.map(g=>g[Math.min(i,g.length-1)]),...(a.q===b.q&&a.r===b.r?[]:[{q:b.q,r:b.r}])];
+    return groups.some(g=>g.length>1)?[pick(0),pick(1)]:[pick(0)];
   }
 
   function elevationAt(state, q, r) {
@@ -167,66 +175,52 @@
     const tElev = elevationAt(state, target.q, target.r);
     const highElev = Math.max(aElev,tElev);
     const sameElevation = aElev === tElev;
-    const inspectPath = path => {
-      for (const hex of path.slice(1,-1)) {
-        // p.19/p.38 : le terrain infranchissable ne figure pas dans les cas de blocage de la
-        // ligne de vue (seuls l'élévation et les pièces ennemies bloquent). Case vide, niveau 0.
-        if(impassableAt(hex.q,hex.r))continue;
-        if(!inBounds(hex.q,hex.r))return {clear:false,path,blocker:{...hex,type:"edge"}};
-        const hexElevation=elevationAt(state,hex.q,hex.r);
-        // p.20: terrain above both endpoints always blocks. If the endpoints are at
-        // different elevations, terrain level with the higher endpoint also blocks.
-        const terrainBlocks = hexElevation > highElev || (!sameElevation && hexElevation === highElev);
-        if (terrainBlocks) {
-          return {clear:false,path,blocker:{...hex,type:"terrain",elevation:hexElevation}};
-        }
-
-        // Allied pieces never block LOS. Enemy Units, Garrisons, and structures only
-        // block at the shared elevation, or at the higher endpoint's elevation when
-        // the acting unit and target are on different levels. Objectives are not structures.
-        const blockingUnit=options.ignorePieces?null:unitAt(state,hex.q,hex.r);
-        if (blockingUnit && blockingUnit.team !== attacker.team && hexElevation === highElev) {
-          return {clear:false,path,blocker:{...hex,type:"unit",elevation:hexElevation,id:blockingUnit.id}};
-        }
-        const blockingGarrison=options.ignorePieces?null:garrisonAt(state,hex.q,hex.r);
-        if (blockingGarrison && blockingGarrison.team !== attacker.team && hexElevation === highElev) {
-          return {clear:false,path,blocker:{...hex,type:"garrison",elevation:hexElevation,id:blockingGarrison.id}};
-        }
-
-        const blockingBase=baseAt(hex.q,hex.r);
-        if (blockingBase && blockingBase.team !== attacker.team && hexElevation === highElev) {
-          return {clear:false,path,blocker:{...hex,type:"base",elevation:hexElevation}};
-        }
-      }
-      return {clear:true,path,blocker:null};
+    const blockerAt = hex => {
+      // p.19/p.38 : le terrain infranchissable ne figure pas dans les cas de blocage de la
+      // ligne de vue (seuls l'élévation et les pièces ennemies bloquent). Case vide, niveau 0.
+      if(impassableAt(hex.q,hex.r))return null;
+      if(!inBounds(hex.q,hex.r))return {...hex,type:"edge"};
+      const hexElevation=elevationAt(state,hex.q,hex.r);
+      // p.20: terrain above both endpoints always blocks. If the endpoints are at
+      // different elevations, terrain level with the higher endpoint also blocks.
+      if (hexElevation > highElev || (!sameElevation && hexElevation === highElev)) return {...hex,type:"terrain",elevation:hexElevation};
+      // Allied pieces never block LOS. Enemy Units, Garrisons, and structures only
+      // block at the shared elevation, or at the higher endpoint's elevation when
+      // the acting unit and target are on different levels. Objectives are not structures.
+      // AoE (p.24) : options.ignorePieces ignore les Unités et les Garnisons, pas les Bases.
+      if (hexElevation !== highElev) return null;
+      const blockingUnit=options.ignorePieces?null:unitAt(state,hex.q,hex.r);
+      if (blockingUnit && blockingUnit.team !== attacker.team) return {...hex,type:"unit",elevation:hexElevation,id:blockingUnit.id};
+      const blockingGarrison=options.ignorePieces?null:garrisonAt(state,hex.q,hex.r);
+      if (blockingGarrison && blockingGarrison.team !== attacker.team) return {...hex,type:"garrison",elevation:hexElevation,id:blockingGarrison.id};
+      const blockingBase=baseAt(hex.q,hex.r);
+      if (blockingBase && blockingBase.team !== attacker.team) return {...hex,type:"base",elevation:hexElevation};
+      return null;
     };
-    // When the center-to-center line lies exactly between two hexes, the attacker chooses
-    // which of the two hex paths to use. LOS therefore succeeds if either path is clear.
-    const paths=lineVariants(attacker,target).map(inspectPath);
-    return {clear:paths.some(result=>result.clear),paths};
+    // Pour chaque passage, la meilleure case pour l'attaquant (une case libre si l'une des deux l'est).
+    const groups=sightGroups(attacker,target);
+    const chosen=groups.map(group=>group.find(hex=>!blockerAt(hex))||group[0]);
+    const firstBlocker=chosen.map(blockerAt).find(Boolean)||null;
+    const path=[{q:attacker.q,r:attacker.r},...chosen,{q:target.q,r:target.r}];
+    return {clear:!firstBlocker,paths:[{clear:!firstBlocker,path,blocker:firstBlocker}]};
   }
 
   function hasLineOfSight(state, attacker, target, options={}) {
     return lineOfSightDetails(state,attacker,target,options).clear;
   }
 
-  // Twin Buster Rifle does not use normal LOS. Units, Garrisons, Bases and
-  // terrain at or below Wing Zero's firing elevation never block it. The beam
-  // is stopped only when the target is BEHIND an intervening terrain hex that
-  // is strictly higher than Wing Zero. A target standing on that higher hex is
-  // still hit because the endpoint itself is never treated as a blocker.
-  function hasTwinBusterLine(state, attacker, target) {
+  // Attaques de zone et attaques SP (livret p.24) : portée et ligne de vue normales, mais les Unités et les
+  // Garnisons ne bloquent jamais ; relief et Bases ennemies, oui. (Aucune carte officielle ne donne de règle
+  // de ligne de vue propre au Twin Buster Rifle ou aux autres armes SP.) Une arme peut ignorer la ligne de vue.
+  function hasTwinBusterLine(state, attacker, target, weapon=null) {
     if (!attacker || !target) return false;
-    if (distance(attacker,target) <= 1) return true;
-    const firingElevation = elevationAt(state, attacker.q, attacker.r);
-    const inspectPath = path => !path.slice(1,-1).some(hex =>
-      !inBounds(hex.q,hex.r) || elevationAt(state,hex.q,hex.r) > firingElevation
-    );
-    return lineVariants(attacker,target).some(inspectPath);
+    return !!weapon?.ignoreLos || hasLineOfSight(state, attacker, target, {ignorePieces:true});
   }
 
   function engagedEnemies(state, unit) {
-    if (!unit || unit.zone !== "board") return [];
+    // Une Unité qui se déploie est posée sur la case de sa Base (livret p.12) : elle est sur le plateau,
+    // donc engagée comme les autres (p.15, -1 case à son déplacement si un ennemi la touche au même niveau).
+    if (!unit || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
     const elevation = elevationAt(state, unit.q, unit.r);
     return livingEnemies(state, unit).filter(enemy =>
       distance(unit, enemy) === 1 && elevationAt(state, enemy.q, enemy.r) === elevation
@@ -234,7 +228,9 @@
   }
 
   function engagedGarrisons(state, unit) {
-    if (!unit || unit.zone !== "board") return [];
+    // Une Unité qui se déploie est posée sur la case de sa Base (livret p.12) : elle est sur le plateau,
+    // donc engagée comme les autres (p.15, -1 case à son déplacement si un ennemi la touche au même niveau).
+    if (!unit || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
     const elevation = elevationAt(state, unit.q, unit.r);
     return (state.garrisons || []).filter(garrison =>
       garrison.team !== unit.team &&
@@ -398,11 +394,14 @@
     return (state.garrisons||[]).some(garrison=>garrison.id===target.id);
   }
 
+  function forcedMoveNeighbors(target){return rawNeighbors(target.q,target.r).filter(([q,r])=>inBounds(q,r)||impassableAt(q,r));}
   function pushDirectionOptions(state, source, target) {
     if (!state || !source || !target || !forcedMoveTargetOnBoard(state,target)) return [];
     const currentDistance=distance(source,target);
     const targetCube=oddqToCube(target.q,target.r);
-    return neighbors(target.q,target.r)
+    // Les cases infranchissables restent proposées : y être poussé ou attiré est une collision avec le
+    // terrain (livret p.34-35), 2 Dégâts pour chacun.
+    return forcedMoveNeighbors(target)
       .map(([q,r])=>({q,r,d:distance(source,{q,r})}))
       .filter(candidate=>candidate.d>currentDistance)
       .map(candidate=>{
@@ -418,7 +417,9 @@
     if (!state || !source || !target || !forcedMoveTargetOnBoard(state,target)) return [];
     const currentDistance=distance(source,target);
     const targetCube=oddqToCube(target.q,target.r);
-    return neighbors(target.q,target.r)
+    // Les cases infranchissables restent proposées : y être poussé ou attiré est une collision avec le
+    // terrain (livret p.34-35), 2 Dégâts pour chacun.
+    return forcedMoveNeighbors(target)
       .map(([q,r])=>({q,r,d:distance(source,{q,r})}))
       // Pull is "up to" the printed distance and never moves the target into the
       // pulling model's own hex. At distance 1 this leaves no legal Pull step,

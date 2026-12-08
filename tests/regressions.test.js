@@ -1108,3 +1108,72 @@ found('Random maps are reproducible, point-symmetric and playable',()=>{
   }
  }finally{D.map=prev;}
 });
+
+// ---- Livret officiel v1.0 : ligne de vue exacte (p.19-20), attaques de zone (p.24), collisions (p.34-35),
+// ---- déploiement engagé (p.12, p.15), Boucliers transférés (p.37).
+function terrainOnlyState(mapId){
+ const previous=D.map;const m=D.maps[mapId];D.map={...m,featureCoordinates:{...m.featureCoordinates,bases:[]}};
+ try{const s=E.setupGame(()=>.5);s.units.forEach(u=>u.zone='reserve');s.garrisons=[];return {s,restore:()=>{D.map=previous;}};}catch(e){D.map=previous;throw e;}
+}
+found('LOS p.19-20: a hex crossed only at its corner still blocks (Azure Fang 5,3 -> 8,1 through 7,2)',()=>{
+ const {s,restore}=terrainOnlyState('azure-fang');try{
+  assert.equal(E.elevationAt(s,7,2),1);assert.equal(E.elevationAt(s,5,3),1);
+  assert.equal(E.hasLineOfSight(s,{q:5,r:3},{q:8,r:1}),false);
+  assert(E.line({q:5,r:3},{q:8,r:1}).some(h=>h.q===7&&h.r===2));
+ }finally{restore();}
+});
+found('LOS p.19-20: a line that truly crosses two hexes is not a "between two hexes" choice (Sleeping Leviathan 0,1 -> 1,6)',()=>{
+ const {s,restore}=terrainOnlyState('sleeping-leviathan');try{
+  assert.equal(E.elevationAt(s,1,3),1);assert.equal(E.hasLineOfSight(s,{q:0,r:1},{q:1,r:6}),false);
+ }finally{restore();}
+});
+found('LOS p.20: a line along a shared edge lets the attacker pick the clear hex (Azure Fang 2,0 -> 1,1)',()=>{
+ const {s,restore}=terrainOnlyState('azure-fang');try{
+  assert.equal(E.elevationAt(s,2,1),1);assert.equal(E.elevationAt(s,1,0),0);
+  assert.equal(E.lineVariants({q:2,r:0},{q:1,r:1}).length,2);
+  assert.equal(E.hasLineOfSight(s,{q:2,r:0},{q:1,r:1}),true);
+ }finally{restore();}
+});
+found('LOS p.20: the choice is made independently at each shared edge (Sleeping Leviathan 0,0 -> 3,4)',()=>{
+ const {s,restore}=terrainOnlyState('sleeping-leviathan');try{
+  assert.equal(E.hasLineOfSight(s,{q:0,r:0},{q:3,r:4}),true);
+  assert(E.lineVariants({q:0,r:0},{q:3,r:4}).every(path=>path.some(h=>E.elevationAt(s,h.q,h.r)===1)),'both one-sided paths are blocked: only a mixed choice is clear');
+ }finally{restore();}
+});
+found('AoE p.24: terrain blocks as for normal LOS, but enemy Units and Garrisons never do',()=>{
+ const {s,restore}=terrainOnlyState('azure-fang');try{
+  assert.equal(E.elevationAt(s,0,5),1);assert.equal(E.elevationAt(s,0,6),1);assert.equal(E.elevationAt(s,0,7),0);
+  assert.equal(E.hasTwinBusterLine(s,{q:0,r:5,team:'fed'},{q:0,r:7}),false,'terrain level with the higher shooter blocks');
+ }finally{restore();}
+ const c=harness();const a=c.unit('wing-zero-ew',0,0),blocker=c.unit('zaku-enforcer',0,2),t=c.unit('chars-zaku',0,4);
+ assert.equal(E.hasLineOfSight(c.state,a,t),false);assert.equal(E.hasTwinBusterLine(c.state,a,t),true);
+ c.state.garrisons=[{id:'g',team:'zeon',q:0,r:3,hp:1}];assert.equal(E.hasTwinBusterLine(c.state,a,t),true);
+});
+found('AoE p.24: an enemy Base still blocks; an Ignore LOS weapon is never blocked',()=>{
+ const c=harness();assert.equal(D.map.featureCoordinates.bases.find(b=>b.team==='zeon').q,7);
+ const a=c.unit('wing-zero-ew',5,0),t=c.unit('chars-zaku',9,0);
+ assert.equal(E.hasTwinBusterLine(c.state,a,t),false);assert.equal(E.hasTwinBusterLine(c.state,a,t,{ignoreLos:true}),true);
+});
+found('Push p.34: a target can be Pushed into Impassable Terrain, which is a collision (Operation Lockdown)',()=>{
+ const previous=D.map;D.map=D.maps['operation-lockdown'];try{
+  const s=E.setupGame(()=>.5);s.garrisons=[];assert(E.impassableAt(7,3));
+  const source=s.units.find(u=>u.team==='fed'),target=s.units.find(u=>u.team==='zeon');
+  Object.assign(source,{zone:'board',q:5,r:2});Object.assign(target,{zone:'board',q:6,r:3});
+  const option=E.pushDirectionOptions(s,source,target).find(o=>o.q===7&&o.r===3);assert(option,'impassable hex offered');
+  assert.equal(E.forcedPushStep(s,target,option.direction).type,'collision');
+ }finally{D.map=previous;}
+});
+found('Deploy p.12/p.15: a unit on its Base is Engaged by an adjacent enemy at the same elevation',()=>{
+ const c=harness();const u=c.state.units.find(x=>x.team==='fed');E.beginDeploy(c.state,u);
+ const enemy=c.state.units.find(x=>x.team==='zeon');const [q,r]=E.neighbors(u.q,u.r)[0];Object.assign(enemy,{zone:'board',q,r});
+ assert.equal(E.engagedEnemies(c.state,u).length,1);
+ assert(E.movementBudget(c.state,u,3)<3,'the -1 Engagement penalty applies to the deploying move');
+});
+found('Shields p.37: Material Transfer reactivates the Shields that change unit and keeps the others as they were',()=>{
+ const c=harness({fed:'unicorn',zeon:'zeon'});c.load('uniTransfer');c.isAiTeam=()=>true;
+ const giver=c.state.units.find(u=>u.team==='fed'),taker=c.state.units.filter(u=>u.team==='fed')[1];
+ Object.assign(giver,{zone:'board',q:0,r:0});Object.assign(taker,{zone:'board',q:0,r:1});
+ giver.upgrades={shield:0,speed:0,strength:0};giver.inactiveShields=0;taker.upgrades={shield:2,speed:0,strength:0};taker.inactiveShields=2;
+ c.uniTransfer(giver,taker,()=>{});
+ assert.equal(giver.upgrades.shield,2);assert.equal(giver.inactiveShields,0,'received Shields are face up');assert.equal(taker.inactiveShields,0);
+});

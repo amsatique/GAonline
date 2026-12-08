@@ -2851,3 +2851,7 @@ body.dice-kept #game-modal.show { z-index: 70; }
   .saved-team { grid-template-columns: auto minmax(0,1fr); }
   .saved-team-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
+
+/* Poussée / Attraction vers un terrain infranchissable : case proposée (collision, 2 Dégâts). */
+#board .hex-impassable.forced-collision { cursor: pointer; }
+#board .hex-impassable.forced-collision polygon { fill: rgba(255,64,90,.42); stroke: #ff6b81; stroke-width: 3; }

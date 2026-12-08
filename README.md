@@ -155,6 +155,17 @@ Contenu officiel ajouté d'après les cartes et le livret de règles, jouable vi
 
 Les capacités liées à une Unité ne doivent jamais tester la faction du camp (`state.factions`) : en équipe libre, une Unité peut être dans n'importe quelle équipe. Tester la présence de l'Unité ou de la carte.
 
+## Règles : points vérifiés contre le livret officiel
+
+Référence : le livret officiel v1.0 (28 août 2026), les fiches de scénario et les cartes officielles (rangés dans `docs/`, hors dépôt). Les règles du dépôt d'origine ne font pas foi.
+
+- **Ligne de vue (p. 19-20)** : `sightGroups` (engine.js) calcule exactement les cases que traverse la ligne de centre à centre : une case coupée par un coin compte, un simple contact par un sommet non. Quand la ligne longe l'arête commune à deux cases, l'attaquant choisit laquelle compte, séparément à chaque arête. L'aperçu « LIGNE DE VUE » trace ce trait droit.
+- **Attaques de zone et SP (p. 24)** : ligne de vue normale, mais les Unités et les Garnisons ne bloquent pas ; le relief et les Bases ennemies, oui. Aucune carte ne donne de règle propre au Twin Buster Rifle.
+- **Terrain infranchissable (p. 38)** : il empêche seulement le déplacement. Il ne bloque pas la ligne de vue, et être poussé ou attiré dessus est une collision (p. 34-35, 2 Dégâts).
+- **Déploiement (p. 12, p. 15)** : l'Unité posée sur sa Base est sur le plateau, donc engagée par un ennemi adjacent au même niveau.
+- **Boucliers (p. 37)** : un Bouclier qui change d'Unité (Material Transfer, Swift Appropriation) est réactivé.
+- **Écarts connus restants** : une Unité qui se déploie doit bouger avant toute autre action (le livret permet d'agir depuis la Base tant qu'elle a bougé avant la fin de son Activation). Dans une attaque de zone, un bonus de Précision venant d'une capacité ne vaut que pour sa cible, au lieu de toutes (p. 26). Disarm se résout avant les cartes « après le jet » de l'attaquant (p. 25). Les caisses d'Azure Fang sont ramassées automatiquement.
+
 ## Lancer en local avec Docker
 
 ```bash

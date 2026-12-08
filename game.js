@@ -209,7 +209,13 @@
   function uniUpgradeChoice(unit,types,label,done,skip=null){exChoose(unit.team,types.map(type=>({name:frUpgradeLabel(type),type})),label,x=>done(x.type),skip,x=>x.name,x=>A.chooseUpgrade(unit,false)===x.type?2:1);}
   function uniTransfer(unit,target,spend){
     const types=["shield","speed","strength"],initial={...unit.upgrades},totals=Object.fromEntries(types.map(t=>[t,(unit.upgrades[t]||0)+(target.upgrades[t]||0)])),draft={...initial};
-    const apply=()=>{const inactiveTotal=(unit.inactiveShields||0)+(target.inactiveShields||0);spend();for(const t of types){unit.upgrades[t]=draft[t];target.upgrades[t]=totals[t]-draft[t];}unit.inactiveShields=Math.max(0,Math.min(unit.upgrades.shield,Math.max(inactiveTotal-target.upgrades.shield,unit.inactiveShields||0)));target.inactiveShields=Math.min(target.upgrades.shield,inactiveTotal-unit.inactiveShields);addLog(`Material Transfer : ${unit.name} ↔ ${target.name}`);closeModal();renderAll();};
+    const apply=()=>{
+      // Livret p.37 : un Bouclier qui change d'Unité est réactivé. Chacun garde l'état de ses propres Boucliers ;
+      // ceux qu'il cède partent face cachée d'abord (les jetons reçus arrivent face visible).
+      const keepInactive=(who,before,after)=>Math.max(0,Math.min(after,(who.inactiveShields||0)-Math.max(0,before-after)));
+      const unitBefore=unit.upgrades.shield||0,targetBefore=target.upgrades.shield||0;spend();
+      for(const t of types){unit.upgrades[t]=draft[t];target.upgrades[t]=totals[t]-draft[t];}
+      unit.inactiveShields=keepInactive(unit,unitBefore,unit.upgrades.shield||0);target.inactiveShields=keepInactive(target,targetBefore,target.upgrades.shield||0);addLog(`Material Transfer : ${unit.name} ↔ ${target.name}`);closeModal();renderAll();};
     if(isAiTeam(unit.team)){draft.strength=0;draft.speed=Math.min(1,totals.speed);draft.shield=Math.min(2,totals.shield);apply();return;}
     const modal=ensureModal();const render=()=>{modal.innerHTML=`<div class="modal-card"><span class="eyebrow">TRANSFERT DE MATÉRIEL</span><h2>${unit.name} ↔ ${target.name}</h2><p>Répartissez les Améliorations sans changer le total de chaque type</p>${types.map(t=>`<div class="modal-actions"><button class="action-btn" data-transfer="${t}:1" ${draft[t]>=totals[t]?"disabled":""}>‹</button><span>${draft[t]} · ${frUpgradeLabel(t)} · ${totals[t]-draft[t]}</span><button class="action-btn" data-transfer="${t}:-1" ${draft[t]<=0?"disabled":""}>›</button></div>`).join("")}<div class="modal-actions"><button class="primary-btn" data-transfer-confirm>Confirmer</button><button class="action-btn" data-transfer-cancel>Annuler</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelectorAll("[data-transfer]").forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.transfer.split(":");draft[t]=Math.max(0,Math.min(totals[t],draft[t]+Number(d)));render();});modal.querySelector("[data-transfer-confirm]").onclick=apply;modal.querySelector("[data-transfer-cancel]").onclick=()=>{closeModal();renderAll();};};render();
   }
@@ -225,7 +231,7 @@
     if(uniCommandIssue(card,unit))return;const commit=()=>markCommand(card),types=["shield","speed","strength"];
     if(card.id==="psycho-frame-overload"){exChoose(unit.team,E.allEnemies(state,unit).filter(t=>uniInRange(unit,t,2)),card.name,t=>{commit();exDeal(unit,t,totalUpgrades(unit),card.name,()=>renderAll());},()=>renderAll(),t=>t.name||"Garnison",exEnemyScore);return;}
     if(card.id==="critical-rescue"){startMoveFor(unit,5,0,card.name,moved=>{if(!moved)return;commit();const path=unit.lastMovePath||[{q:unit.q,r:unit.r}];afterUnitMove(unit,"tactic",()=>uniRescuePath(unit,path,()=>renderAll()),moved);},{pathTracking:true});return;}
-    if(card.id==="swift-appropriation"){exChoose(unit.team,uniTargets(unit).filter(t=>t.energy||totalUpgrades(t)),card.name,t=>{const eligible=types.filter(k=>t.upgrades[k]>0);const take=k=>{commit();if(t.energy>0){t.energy--;unit.energy++;}if(k){t.upgrades[k]--;if(k==="shield"&&t.inactiveShields>t.upgrades.shield){t.inactiveShields--;unit.inactiveShields=(unit.inactiveShields||0)+1;}grantUpgrade(unit,k,1);}renderAll();};if(eligible.length)uniUpgradeChoice(unit,eligible,card.name,take,()=>renderAll());else take(null);},()=>renderAll(),t=>`${t.name} · É${t.energy} · A${totalUpgrades(t)}`,t=>Number(t.team!==unit.team)*10+totalUpgrades(t)+t.energy);return;}
+    if(card.id==="swift-appropriation"){exChoose(unit.team,uniTargets(unit).filter(t=>t.energy||totalUpgrades(t)),card.name,t=>{const eligible=types.filter(k=>t.upgrades[k]>0);const take=k=>{commit();if(t.energy>0){t.energy--;unit.energy++;}if(k){t.upgrades[k]--;if(k==="shield"&&t.inactiveShields>t.upgrades.shield)t.inactiveShields--; /* p.37 : le Bouclier pris arrive actif */grantUpgrade(unit,k,1);}renderAll();};if(eligible.length)uniUpgradeChoice(unit,eligible,card.name,take,()=>renderAll());else take(null);},()=>renderAll(),t=>`${t.name} · É${t.energy} · A${totalUpgrades(t)}`,t=>Number(t.team!==unit.team)*10+totalUpgrades(t)+t.energy);return;}
     if(card.id==="on-site-integration"){uniUpgradeChoice(unit,types,card.name,t=>{commit();grantUpgrade(unit,t,1);renderAll();},()=>renderAll());return;}
     if(card.id==="salvage-systems"){commit();unit.hp=Math.min(unit.maxHp,unit.hp+3);if(unit.hp===unit.maxHp)unit.energy++;renderAll();return;}
     if(card.id==="full-system-burn"){commit();unit.movementBonus=(unit.movementBonus||0)+3;unit.temporaryHover=true;renderAll();return;}
@@ -2134,7 +2140,7 @@
         const {x:targetX,y:targetY}=boardPoint(target.q,target.r);
         const aria=engagementBlocked?"Ligne de vue dégagée. Ciblage impossible en étant engagé.":canAttack?"Cible d’attaque légale":"Ligne de vue bloquée";
         const title=engagementBlocked?"LDV DÉGAGÉE · Ciblage impossible — ENGAGÉ":specialAoeClear&&!details.clear?"La ligne de zone spéciale atteint cette cible même si la ligne de vue normale est bloquée":ignoresLos?"Cible légale avec une Arme qui ignore la ligne de vue":canAttack?"Cible légale avec au moins une Arme":"Aucune Arme à portée ne peut légalement cibler cet ennemi";
-        return `<g aria-label="${aria}"><title>${title}</title><polyline class="los-path ${status}" points="${route.path.map(point).join(" ")}"></polyline><circle class="los-endpoint ${status}" cx="${targetX}" cy="${targetY}" r="25"></circle><g class="los-range-badge ${status}" transform="translate(${targetX+20} ${targetY-21})"><circle r="8"></circle><text y=".5">${distance}</text></g></g>`;
+        return `<g aria-label="${aria}"><title>${title}</title><polyline class="los-path ${status}" points="${[route.path[0],route.path.at(-1)].map(point).join(" ")}"></polyline><circle class="los-endpoint ${status}" cx="${targetX}" cy="${targetY}" r="25"></circle><g class="los-range-badge ${status}" transform="translate(${targetX+20} ${targetY-21})"><circle r="8"></circle><text y=".5">${distance}</text></g></g>`;
       }).join("");
   }
 
@@ -2441,7 +2447,9 @@
     for (let q=0;q<D.map.cols;q++) for (let r=0;r<D.map.rows;r++) {
       if(E.impassableAt(q,r)){
         const ix=x0+q*dx, iy=y0+(r+(q&1)*.5)*dy;
-        cells += `<g class="hex-impassable map-${D.map.id}" data-info-q="${q}" data-info-r="${r}" aria-label="Terrain infranchissable"><title>Terrain infranchissable — traversable uniquement avec Hover, arrêt interdit</title><polygon points="${hexPoints(ix,iy,size-1)}"></polygon><path d="M ${ix-9} ${iy-9} L ${ix+9} ${iy+9} M ${ix+9} ${iy-9} L ${ix-9} ${iy+9}"></path></g>`;
+        // Poussée / Attraction : la case est proposée (collision avec le terrain, 2 Dégâts) et devient cliquable.
+        const collisionChoice=(mode?.type==="push-direction"||mode?.type==="pull-target")&&isTargetable(q,r);
+        cells += `<g class="hex-impassable map-${D.map.id}${collisionChoice?" targetable forced-collision":""}" data-info-q="${q}" data-info-r="${r}"${collisionChoice?` data-q="${q}" data-r="${r}"`:""} aria-label="Terrain infranchissable${collisionChoice?" — collision possible":""}"><title>Terrain infranchissable — traversable uniquement avec Hover, arrêt interdit</title><polygon points="${hexPoints(ix,iy,size-1)}"></polygon><path d="M ${ix-9} ${iy-9} L ${ix+9} ${iy+9} M ${ix+9} ${iy-9} L ${ix-9} ${iy+9}"></path></g>`;
         continue;
       }
       if(!E.inBounds(q,r))continue;

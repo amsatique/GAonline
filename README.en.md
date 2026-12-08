@@ -213,6 +213,21 @@ Official content added from the cards and the rulebook, playable through the fre
 
 Unit abilities must never test the side's faction (`state.factions`): in a free squad, a unit can be in any team. Test for the presence of the unit or the card instead.
 
+## Rules checked against the official rulebook
+
+Reference: the official Core Rulebook v1.0 (August 28, 2026), the scenario sheets and the official cards, kept in `docs/` and not tracked by git. The original repository's rules are not authoritative.
+
+- **Line of Sight (p. 19-20):** `sightGroups` in engine.js computes exactly which hexes the centre-to-centre line crosses. A hex clipped at a corner counts; a single vertex contact does not. When the line runs along the edge shared by two hexes, the attacker chooses which one counts, separately at each such edge. The "LIGNE DE VUE" preview draws this straight line.
+- **AoE and SP attacks (p. 24):** normal Line of Sight, except that Units and Garrisons never block. Terrain and enemy Bases still do. No card gives the Twin Buster Rifle a Line of Sight rule of its own.
+- **Impassable terrain (p. 38):** it only prevents movement and does not block Line of Sight. Being Pushed or Pulled into it is a collision (p. 34-35, 2 damage).
+- **Deployment (p. 12 and 15):** a unit placed on its Base is on the board, so an adjacent enemy at the same elevation Engages it.
+- **Shields (p. 37):** a Shield that changes unit (Material Transfer, Swift Appropriation) is reactivated.
+- **Known remaining deviations:**
+  - A deploying unit must move before any other action, whereas the rulebook allows acting from the Base as long as the unit moves before its activation ends.
+  - In an AoE attack, an Accuracy bonus from an ability applies only to its own target instead of to all targets (p. 26).
+  - Disarm resolves before the attacker's "after the roll" cards (p. 25).
+  - Azure Fang supply crates are picked up automatically.
+
 ## Run locally with Docker
 
 ```bash
