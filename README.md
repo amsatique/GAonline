@@ -162,9 +162,12 @@ Référence : le livret officiel v1.0 (28 août 2026), les fiches de scénario e
 - **Ligne de vue (p. 19-20)** : `sightGroups` (engine.js) calcule exactement les cases que traverse la ligne de centre à centre : une case coupée par un coin compte, un simple contact par un sommet non. Quand la ligne longe l'arête commune à deux cases, l'attaquant choisit laquelle compte, séparément à chaque arête. L'aperçu « LIGNE DE VUE » trace ce trait droit.
 - **Attaques de zone et SP (p. 24)** : ligne de vue normale, mais les Unités et les Garnisons ne bloquent pas ; le relief et les Bases ennemies, oui. Aucune carte ne donne de règle propre au Twin Buster Rifle.
 - **Terrain infranchissable (p. 38)** : il empêche seulement le déplacement. Il ne bloque pas la ligne de vue, et être poussé ou attiré dessus est une collision (p. 34-35, 2 Dégâts).
-- **Déploiement (p. 12, p. 15)** : l'Unité posée sur sa Base est sur le plateau, donc engagée par un ennemi adjacent au même niveau.
+- **Déploiement (p. 12, p. 15)** : l'Unité est posée sur la case de sa Base, sur le plateau. Elle peut agir (attaquer, Sprint, Recharger, capacités, cartes) et doit seulement avoir quitté la Base avant la fin de son Activation. Un ennemi adjacent au même niveau l'engage. Sans aucune case où Avancer, elle Recharge et reste en Réserve.
+- **Fenêtre « après le jet » (p. 25)** : l'attaquant joue d'abord ses capacités (Strikethrough, Claiming Vengeance), puis Disarm se déclenche, puis le défenseur répond (Quick Block).
+- **Attaques de zone (p. 26)** : un bonus de Précision venant d'une capacité pour une seule cible (Corax adjacent) vaut pour toutes les cibles.
+- **Azure Fang (fiche du scénario)** : une Unité qui finit son déplacement sur une caisse *peut* la ramasser (« Ramasser l'Objectif », action gratuite) ; l'IA la ramasse toujours.
 - **Boucliers (p. 37)** : un Bouclier qui change d'Unité (Material Transfer, Swift Appropriation) est réactivé.
-- **Écarts connus restants** : une Unité qui se déploie doit bouger avant toute autre action (le livret permet d'agir depuis la Base tant qu'elle a bougé avant la fin de son Activation). Dans une attaque de zone, un bonus de Précision venant d'une capacité ne vaut que pour sa cible, au lieu de toutes (p. 26). Disarm se résout avant les cartes « après le jet » de l'attaquant (p. 25). Les caisses d'Azure Fang sont ramassées automatiquement.
+- **Écarts connus restants** : les équipes Secret et GQX (non officielles) ont un paquet de 3 cartes ; une même Unité ne peut figurer dans les deux équipes que pour certaines boîtes ; les Debris Fields (p. 38) ne sont pas gérés (aucune carte n'en a) ; les vaisseaux (Carriers) ne sont pas implémentés.
 
 ## Lancer en local avec Docker
 

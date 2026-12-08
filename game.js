@@ -719,8 +719,18 @@
     },onComplete,{damage:Math.max(...candidates.map(entry=>entry.result.damage)),hp:Math.min(...candidates.map(entry=>entry.target.hp)),blockValue:isAiTeam(defendingTeam)&&A.damageCardValue?Math.max(...candidates.map(blockBenefit)):undefined});
   }
 
+  // Livret p.25, étape 6 : l'attaquant résout d'abord ses capacités « après le jet » (Strikethrough, Claiming
+  // Vengeance), puis Disarm se déclenche (6a), puis le défenseur répond (Quick Block).
+  function deferDisarmReroll(attacker,defender,weapon,result,onComplete=()=>{}){
+    if(result?.disarmedPending)result.deferredDisarm={attackerId:attacker.id,defender,weapon};
+    onComplete();
+  }
+  function runDeferredDisarm(attacker,result,onComplete){
+    const pending=result?.deferredDisarm;if(!pending){onComplete();return;}
+    result.deferredDisarm=null;resolveDisarmReroll(attacker,pending.defender,pending.weapon,result,onComplete);
+  }
   function offerAfterAttackRollTactics(attacker,target,weapon,result,reductions,onComplete=()=>{}) {
-    offerStrikethrough(attacker,[target],weapon,result,()=>offerClaimingVengeanceObjective(attacker,target,weapon,()=>offerQuickBlock(attacker,[{target,result}],reductions,onComplete)));
+    offerStrikethrough(attacker,[target],weapon,result,()=>offerClaimingVengeanceObjective(attacker,target,weapon,()=>runDeferredDisarm(attacker,result,()=>offerQuickBlock(attacker,[{target,result}],reductions,onComplete))));
   }
 
 
@@ -1827,6 +1837,9 @@
     menuView = "main";
     state.justDeployedUnitId = deployed ? unit.id : null;
     addLog(`${teamName(unit.team)} — ${unit.name} ${deployed ? "se déploie sur la Base" : "commence son Activation"}`);
+    // Livret p.12 : sans aucune case où Avancer une fois déployée, l'Unité Recharge (+1 Énergie, Chronologie +2)
+    // et reste en Réserve.
+    if(deployed&&!E.reachable(state,unit,D.rules.advance.distance+(unit.upgrades?.speed||0)+(unit.movementBonus||0)).size&&resolveBlockedDeployment(unit))return;
     renderAll();
     if(isAiTeam(unit.team)) {
       $("#pass-overlay")?.classList.remove("show");setPassControlLock(false);
@@ -1884,16 +1897,29 @@
     startActivation();
   }
 
+  // Azure Fang (fiche du scénario) : une Unité qui termine son déplacement sur une caisse « peut » la ramasser.
+  // L'IA la ramasse d'office ; un joueur choisit avec « Ramasser l'Objectif » dans le menu (action gratuite).
+  // Unité tout juste déployée et encore sur la case de sa Base : elle doit la quitter avant la fin de son Activation.
+  function leavingBase(unit){return !!unit&&unit.zone==="board"&&!!unit.mustLeaveBase&&E.baseAt(unit.q,unit.r)?.team===unit.team;}
+  function autoPickupCrate(unit){
+    if(!isAiTeam(unit?.team)){
+      if(E.supplyScenario(state)&&unit?.zone==="board"&&!E.carriedObjective(state,unit)&&state.objectives.some(o=>!o.carrierId&&o.q===unit.q&&o.r===unit.r))addLog(`${unit.name} est sur une caisse : « Ramasser l’Objectif » dans le menu pour la prendre`);
+      return null;
+    }
+    return E.pickupObjective(state,unit);
+  }
   function endActivation() {
+    for(const u of state?.units||[])if(u.aoeSharedTargets)u.aoeSharedTargets=null;
     if (!state.activeUnitId || state.status !== "playing") return;
     if(movementDraft){commitMovementDraft(()=>endActivation());return;}
     const unit = activeUnit();
-    if (unit.zone === "deploying") { addLog("Vous devez avancer hors de la Base avant de finir l’Activation"); renderAll(); return; }
+    if (leavingBase(unit)) { addLog("Vous devez quitter la Base (Avancée ou Sprint) avant de finir l’Activation"); renderAll(); return; }
+    unit.mustLeaveBase=false;
     if (!state.activation.actionUsed) { addLog("Vous devez choisir une Action principale avant de finir l’Activation"); renderAll(); return; }
     clearAdvanceUndo(unit);
     const objectiveResults=E.contestObjectives(state,unit);
     const capturedObjectives=[];
-    if(E.supplyScenario(state)&&!state.activation.droppedObjective){const picked=E.pickupObjective(state,unit);if(picked)capturedObjectives.push(picked);}
+    if(E.supplyScenario(state)&&!state.activation.droppedObjective){const picked=autoPickupCrate(unit);if(picked)capturedObjectives.push(picked);}
     objectiveResults.forEach(result=>{
       if(result.action==="captured"){
         addLog(`${unit.name} remporte la contestation ${result.friendly}-${result.enemy} : Objectif pris pour ${teamMeta(unit.team).short}`);
@@ -2687,7 +2713,7 @@
       return;
     }
     const a=state.activation;
-    const deploying=unit.zone==="deploying";
+    const deploying=leavingBase(unit);
     const annihilateUnavailable=unit.id==="barbatos-lupus-rex"&&unit.command?.id==="annihilate"&&(!unit.attackedWithTailBlade||!unit.weapons?.some(weapon=>weapon.id==="rex-claws"&&E.legalWeaponTargets(state,unit,weapon).length));
     const moveDistance=D.rules.advance.distance+unit.upgrades.speed+(unit.movementBonus||0);
     const dashDistance=D.rules.dash.distance+dashBonus(unit);
@@ -2712,12 +2738,8 @@
     }
     const moveAvailable=adjustingMove||unit.statuses.slow||E.reachable(state,unit,moveDistance).size>0;
     const dashAvailable=adjustingDash||E.reachable(state,unit,["chars-zaku","red-comet-zaku"].includes(unit.id)?D.rules.dash.distance+1:dashDistance).size>0;
-    const main=(deploying?[
-      item("Déploiement",unit.statuses.slow?"RETIRER RALENTI":`${moveDistance} CASES`,"advance",false),
-      item("Carte d’Unité","INFO","info"),
-      item("Attendre","QUITTEZ D’ABORD LA BASE","end",true,"danger")
-    ]:[
-      item(adjustingMove?"Ajuster l’Avancée":"Avancée",adjustingMove?"Rechoisir dans la même zone":unit.statuses.slow?"RETIRER RALENTI":!moveAvailable?"AUCUNE CASE LÉGALE":`${moveDistance} CASES`,"advance",(a.advanced&&!adjustingMove)||!moveAvailable),
+    const main=([
+      item(adjustingMove?"Ajuster l’Avancée":deploying?"Déploiement":"Avancée",adjustingMove?"Rechoisir dans la même zone":unit.statuses.slow?"RETIRER RALENTI":!moveAvailable?"AUCUNE CASE LÉGALE":`${moveDistance} CASES`,"advance",(a.advanced&&!adjustingMove)||!moveAvailable),
       canUndoAdvance(unit)?item("↶ Annuler le déplacement","AVANCÉE UNIQUEMENT · RETOUR AU DÉPART","undo-move",false,"undo-move"):"",
       item("Attaque","ARME","attack-menu",a.actionUsed),
       item(adjustingDash?"Ajuster le Sprint":"Sprint",adjustingDash?"Rechoisir dans la même zone":!dashAvailable?"AUCUNE CASE LÉGALE":`${dashDistance} CASES · TL${D.rules.dash.timeline}${E.carriedObjective(state,unit)?" · LÂCHE OBJ":""}`,"dash",(a.actionUsed&&!adjustingDash)||!dashAvailable),
@@ -2729,7 +2751,7 @@
       unit.command2?item(unit.command2.name,attackPrepCommandExpired(unit,unit.command2)?"PLUS D’ATTAQUE":commandEnergyLabel(unit,unit.command2),"ability2",!canUseCommandAbilityFromMenu(unit,unit.command2)):"",
       item("Tactique",`${state.hands[unit.team].filter(id=>!isUsed(id,unit.team)).length} CARTES`,"tactics"),
       item("Carte d’Unité","INFO","info"),
-      item("Attendre",a.actionUsed?"FIN":"ACTION PRINCIPALE REQUISE","end",!a.actionUsed,"danger")
+      item("Attendre",deploying?"QUITTEZ D’ABORD LA BASE":a.actionUsed?"FIN":"ACTION PRINCIPALE REQUISE","end",!a.actionUsed||deploying,"danger")
     ]).join("");
     const weapons=unit.weapons.map((weapon,index)=>item(weapon.name,`P${weapon.range}${weapon.ignoreLos?" · IGNORE LA LDV":""} · F${weapon.strength} · TL${weapon.timeline}`,`weapon-${index}`,a.actionUsed)).join("")+item("‹ Retour","COMMANDEMENT","back");
     const energizeMenu=item("Confirmer la recharge","+1 ÉNERGIE · TL2","confirm-energize")+item("‹ Retour","COMMANDEMENT","back");
@@ -3162,8 +3184,8 @@
   }
 
   function resolveBlockedDeployment(unit) {
-    if(!unit||unit.zone!=="deploying")return false;
-    unit.zone="reserve";unit.q=null;unit.r=null;
+    if(!leavingBase(unit))return false;
+    unit.zone="reserve";unit.mustLeaveBase=false;unit.q=null;unit.r=null;
     unit.energy+=1;
     payTimeline(unit,2);
     state.resolvedThisTick.add(unit.id);
@@ -3184,7 +3206,7 @@
     const hasHover=E.hasHover(unit);
     const waterPenalty=!hasHover&&E.terrainAt(state,unit.q,unit.r)==="water"?1:0;
     const reachable=E.reachable(state,unit,allowance);
-    const wasDeploying=unit.zone==="deploying";
+    const wasDeploying=leavingBase(unit);
     if(!reachable.size){
       if(wasDeploying){resolveBlockedDeployment(unit);return false;}
       menuOpen=true;menuView="main";
@@ -3254,10 +3276,10 @@
     const unit=state.units.find(candidate=>candidate.id===draft.unitId);
     movementDraft=null;
     if(!unit){onComplete();return;}
-    const moved=unit.q!==draft.origin.q||unit.r!==draft.origin.r||draft.origin.zone==="deploying";
+    const moved=unit.q!==draft.origin.q||unit.r!==draft.origin.r;
     unit.lastMovePath=draft.path||null;
     const undoCandidate=moved?captureAdvanceUndo(unit,draft):null;
-    if(!moved&&draft.origin.zone!=="deploying"){
+    if(!moved){
       unit.q=draft.origin.q;unit.r=draft.origin.r;unit.zone=draft.origin.zone;
       if(draft.primaryAction)state.activation.actionUsed=false;
       if(draft.movementType==="advance")state.activation.advanced=false;
@@ -3266,7 +3288,7 @@
     if(draft.movementType!=="advance")clearAdvanceUndo(unit);
     if(moved&&draft.movementType==="dash")E.dropObjective(state,unit,draft.origin);
     E.syncObjective(state,unit);
-    if(moved)E.pickupObjective(state,unit);
+    if(moved)autoPickupCrate(unit);
     payTimeline(unit,draft.cost);
     const pickups=E.pickupAt(state,unit);
     playPickupFeedback(unit,pickups);
@@ -3298,7 +3320,7 @@
     const effectiveAllowance=Math.max(0,allowance-(engaged.length?1:0)-waterPenalty);
     const reachable=E.reachable(state,unit,allowance,{ignoreElevation:!!options.ignoreElevation||unit.id==="wing-zero-ew"||unit.id==="gundam-epyon",ignoreEngagement:!!options.ignoreEngagement,ignoreWater:!!options.ignoreWater});
     if(options.destinationFilter){for(const target of [...reachable.keys()]){const [q,r]=E.fromKey(target);if(!options.destinationFilter({q,r}))reachable.delete(target);}}
-    if(!reachable.size&&unit.zone==="deploying"){
+    if(!reachable.size&&leavingBase(unit)){
       resolveBlockedDeployment(unit);return false;
     }
     // Once a Move/Dash is chosen it must end in another hex (p.14). Optional
@@ -3475,7 +3497,7 @@
 
   function completeMove(q,r) {
     const unit=state.units.find(candidate=>candidate.id===mode?.unitId);if(!unit||mode?.type!=="move")return;
-    const adjustableMovement=!!mode.adjustableMovement;const primaryAction=mode.primaryAction;const wasDeploying=unit.zone==="deploying";const callback=mode.afterMove;const label=mode.label;const cost=mode.cost;
+    const adjustableMovement=!!mode.adjustableMovement;const primaryAction=mode.primaryAction;const wasDeploying=leavingBase(unit);const callback=mode.afterMove;const label=mode.label;const cost=mode.cost;
     const moved=unit.q!==q||unit.r!==r;
     const staying=!moved;
     // Never trust a stale highlighted target: validate the destination again against
@@ -3509,7 +3531,7 @@
     }
     if(label!=="Advance")clearAdvanceUndo(unit);
     if(moved&&/dash/i.test(label))E.dropObjective(state,unit);
-    payTimeline(unit,cost);unit.q=q;unit.r=r;unit.zone="board";E.syncObjective(state,unit);if(moved)E.pickupObjective(state,unit);const pickups=moved?E.pickupAt(state,unit):[];playPickupFeedback(unit,pickups);
+    payTimeline(unit,cost);unit.q=q;unit.r=r;unit.zone="board";E.syncObjective(state,unit);if(moved)autoPickupCrate(unit);const pickups=moved?E.pickupAt(state,unit):[];playPickupFeedback(unit,pickups);
     if(/dash/i.test(label)) SFX.dash();
     if(primaryAction)state.activation.actionUsed=true;
     if(label==="Advance")state.activation.advanced=true;
@@ -3722,7 +3744,7 @@
 
   function afterUnitMove(unit, movementType, afterEffects=null, movementOccurred=true, options={}) {
     if(movementOccurred&&unit&&unit.id===state.activeUnitId&&!["push","pull","swap"].includes(movementType))unit.movedThisActivation=true;
-    if(movementOccurred&&unit.zone==="board"&&!unit.entityType){E.syncObjective(state,unit);if(["reposition","swap"].includes(movementType)){E.pickupObjective(state,unit);playPickupFeedback(unit,E.pickupAt(state,unit));}}
+    if(movementOccurred&&unit.zone==="board"&&!unit.entityType){E.syncObjective(state,unit);if(["reposition","swap"].includes(movementType)){autoPickupCrate(unit);playPickupFeedback(unit,E.pickupAt(state,unit));}}
     if(movementOccurred&&unit.zone==="board"&&["push","pull"].includes(movementType)){
       playPickupFeedback(unit,E.pickupAt(state,unit));
     }
@@ -3916,6 +3938,7 @@
       first=targets[0];surrogate=first.weapons?first:{...first,upgrades:{shield:0,speed:0,strength:0},statuses:{slow:false,fracture:false,disarm:false}};
       const priorAoeExploit=attacker.aoeExploitWeakness;
       attacker.aoeExploitWeakness=attacker.id==="gundam-epyon"&&weapon.aoe==="warEdge"&&targets.some(target=>target.weapons&&Object.values(target.statuses||{}).some(Boolean));
+      attacker.aoeSharedTargets=targets.map(t=>({q:t.q,r:t.r}));
       const master=E.rollAttack(state,attacker,surrogate,weapon);
       master.sharedThreshold=true;
       attacker.aoeExploitWeakness=priorAoeExploit;
@@ -3924,13 +3947,15 @@
       lastDice=master;
       addLog(`${attacker.name} utilise ${weapon.name} sur ${targets.length} cible(s) avec un seul jet d’attaque`);
       renderAll();
-      showDiceRoll(master,weapon.name.toUpperCase(),()=>exPermet(attacker,surrogate,weapon,master,()=>uniReacquisition(attacker,surrogate,weapon,master,()=>resolveDisarmReroll(attacker,surrogate,weapon,master,()=>{
-        offerStrikethrough(attacker,targets,weapon,master,()=>{
+      showDiceRoll(master,weapon.name.toUpperCase(),()=>exPermet(attacker,surrogate,weapon,master,()=>uniReacquisition(attacker,surrogate,weapon,master,()=>offerStrikethrough(attacker,targets,weapon,master,()=>{
+        // Livret p.25, étape 6a : Disarm se déclenche après les capacités « après le jet » de l'attaquant.
+        resolveDisarmReroll(attacker,surrogate,weapon,master,()=>{
           const results=targets.map(target=>{
             const targetSurrogate=target.weapons?target:{...target,upgrades:{shield:0,speed:0,strength:0},statuses:{slow:false,fracture:false,disarm:false}};
             const result=E.attackResultFromDice(state,attacker,targetSurrogate,weapon,master.dice,{criticalEffectsDisabled:!!master.criticalEffectsDisabled});
             return {target,result,reduction:0};
           });
+          attacker.aoeSharedTargets=null;
           const tacticReductions={...(weapon.neutralizeReductionByTarget||{})};
           offerQuickBlock(attacker,results,tacticReductions,()=>{
             results.forEach(entry=>{entry.reduction=tacticReductions[entry.target.id]||0;});
@@ -4039,7 +4064,7 @@
           offerAnotherTimeline(attacker,surrogate,weapon,result,()=>{
             offerNewtypeReroll(attacker,surrogate,weapon,result,()=>{
               offerWeaponAfterRollEffect(attacker,surrogate,weapon,()=>{
-                resolveDisarmReroll(attacker,surrogate,weapon,result,()=>{
+                deferDisarmReroll(attacker,surrogate,weapon,result,()=>{
                   const reductions={};
                   offerAfterAttackRollTactics(attacker,garrison,weapon,result,reductions,()=>offerFederationShield(attacker,garrison,weapon,result,reductions,()=>{
                     const dealDamageAndFinish=()=>{
@@ -4339,7 +4364,7 @@
         const attackRecord=pendingAttack;
         addLog(`${attacker.name} utilise ${weapon.name} : ${result.hits} Touche(s) · ${result.criticals} Critique(s)`);
         renderAll();
-        showAttackDiceRoll(result,weapon,weapon.name,()=>offerAnotherTimeline(attacker,defender,weapon,result,()=>offerNewtypeReroll(attacker,defender,weapon,result,()=>offerWeaponAfterRollEffect(attacker,defender,weapon,()=>resolveDisarmReroll(attacker,defender,weapon,result,()=>{
+        showAttackDiceRoll(result,weapon,weapon.name,()=>offerAnotherTimeline(attacker,defender,weapon,result,()=>offerNewtypeReroll(attacker,defender,weapon,result,()=>offerWeaponAfterRollEffect(attacker,defender,weapon,()=>deferDisarmReroll(attacker,defender,weapon,result,()=>{
           // Le garde-fou de l'IA peut abandonner une attaque bloquée (pendingAttack remis à zéro) : sa suite ne doit pas s'exécuter.
           if(pendingAttack!==attackRecord)return;
           offerAfterAttackRollTactics(attacker,defender,weapon,result,attackRecord.reductions,()=>offerFederationShield(attacker,defender,weapon,result,attackRecord.reductions,finishAttack));
@@ -4862,7 +4887,7 @@
           const result=E.rollAttack(state,returningUnit,returnTarget,weapon);
           result.displayOwnerTeam=returningUnit.team;
           lastDice=result;renderAll();
-          showAttackDiceRoll(result,weapon,`RETURN FIRE · ${weapon.name}`,()=>offerNewtypeReroll(returningUnit,returnTarget,weapon,result,()=>offerWeaponAfterRollEffect(returningUnit,returnTarget,weapon,()=>resolveDisarmReroll(returningUnit,returnTarget,weapon,result,()=>{
+          showAttackDiceRoll(result,weapon,`RETURN FIRE · ${weapon.name}`,()=>offerNewtypeReroll(returningUnit,returnTarget,weapon,result,()=>offerWeaponAfterRollEffect(returningUnit,returnTarget,weapon,()=>deferDisarmReroll(returningUnit,returnTarget,weapon,result,()=>{
             const reductions={...(weapon.neutralizeReductionByTarget||{})};
             offerAfterAttackRollTactics(returningUnit,returnTarget,weapon,result,reductions,()=>offerFederationShield(returningUnit,returnTarget,weapon,result,reductions,()=>{
               const from={q:returningUnit.q,r:returningUnit.r};
@@ -5895,10 +5920,10 @@
     if(unit.statuses.slow){handleAction("advance");scheduleAiCallback(onComplete,AI_PACE.between);return;}
     const allowance=D.rules.advance.distance+(unit.upgrades.speed||0)+(unit.movementBonus||0);
     const reachable=E.reachable(state,unit,allowance);
-    let choice=A.chooseMove(state,unit,reachable.keys(),D,E,unit.zone!=="deploying");
+    let choice=A.chooseMove(state,unit,reachable.keys(),D,E,!leavingBase(unit));
     if((unit.originalId||unit.id)==="delta-plus"&&unit.energy>0&&!uniCombatBlocked(unit.team)&&reachable.size){const path=E.bestMovementPath(state,unit,allowance,{},null,E.allEnemies(state,unit),h=>A.positionScore(state,unit,h.q,h.r,D,E)*.3);if(path){const h=path.at(-1),targets=E.pathAdjacentTargets(path,E.allEnemies(state,unit));if(targets.length){const candidate={...h,score:A.positionScore(state,unit,h.q,h.r,D,E)+targets.length*24};if(state.aiMode!=="hard"||(!E.carriedObjective(state,unit)||A.strategicContext(state,unit.team,E).posture!=="defend")&&candidate.score>(choice?.score??-Infinity))choice=candidate;}}}
     const currentScore=unit.zone==="board"?A.positionScore(state,unit,unit.q,unit.r,D,E):-Infinity;
-    const mustMove=unit.zone==="deploying";
+    const mustMove=leavingBase(unit);
     if(!choice&&mustMove){resolveBlockedDeployment(unit);return;}
     if(!choice||(!mustMove&&choice.q===unit.q&&choice.r===unit.r)||(!mustMove&&choice.score<currentScore+4)){
       onComplete();return;
@@ -6829,6 +6854,8 @@
       const save=JSON.parse(raw,(key,value)=>value&&typeof value==="object"&&Array.isArray(value.__set)?new Set(value.__set):value);
       if(save?.version!==1||!save.state?.units?.length||!ensureMap(save.scenario)||save.state.status!=="playing")return null;
       for(const faction of Object.values(save.matchFactions||{}))if(!D.teams[faction])return null;
+      // Ancienne version : une Unité « en déploiement » est désormais sur le plateau, sur sa Base.
+      for(const unit of save.state.units)if(unit.zone==="deploying"){unit.zone="board";unit.mustLeaveBase=true;}
       return save;
     }catch{return null;}
   }

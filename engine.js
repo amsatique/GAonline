@@ -771,12 +771,20 @@
     if(distance(attacker,defender)<=1)return 0;
     return terrainAt(state,attacker.q,attacker.r)==="minovsky"||terrainAt(state,defender.q,defender.r)==="minovsky"?-2:0;
   }
+  // Précision donnée par des Corax alliés adjacents à la cible. Livret p.26 : dans une attaque à plusieurs
+  // cibles, un modificateur de capacité qui ne vaut que pour certaines cibles s'applique à toutes
+  // (attacker.aoeSharedTargets est renseigné le temps de l'attaque de zone).
+  function coraxAccuracy(state,attacker,defender){
+    const shared=attacker?.aoeSharedTargets;
+    if(Array.isArray(shared)&&shared.length)return Math.max(0,...shared.map(t=>adjacentRws(state,attacker.team,t,"corax").length));
+    return adjacentRws(state,attacker.team,defender,"corax").length;
+  }
   function attackAccuracy(state,attacker,defender){
     const elevationMod=Math.sign(elevationAt(state,attacker.q,attacker.r)-elevationAt(state,defender.q,defender.r));
     const targeted=attacker.id==="guntank"&&Object.values(attacker.upgrades).reduce((a,b)=>a+b,0)>=2?1:0;
     // Apply the Water Accuracy modifier independently at both endpoints.
     const waterMod=-Number(terrainAt(state,attacker.q,attacker.r)==="water")-Number(terrainAt(state,defender.q,defender.r)==="water");
-    return elevationMod+waterMod+(firingLine(attacker)?1:0)+minovskyAccuracy(state,attacker,defender)+targeted+(attacker.tempAccuracy||0)+adjacentRws(state,attacker.team,defender,"corax").length;
+    return elevationMod+waterMod+(firingLine(attacker)?1:0)+minovskyAccuracy(state,attacker,defender)+targeted+(attacker.tempAccuracy||0)+coraxAccuracy(state,attacker,defender);
   }
 
   function attackCritFloor(attacker){
@@ -793,7 +801,7 @@
     const results = dice.map(die=>classifyAttackDie(die,accuracy,critFloor));
     const disarmedPending=!!attacker.statuses.disarm;
     return summarizeAttackResult(state,attacker,defender,weapon,{
-      dice, results, accuracy, critFloor, coraxAccuracy:adjacentRws(state,attacker.team,defender,"corax").length,
+      dice, results, accuracy, critFloor, coraxAccuracy:coraxAccuracy(state,attacker,defender),
       rerollEligible:attacker.id==="gundam",
       disarmed:false, disarmedPending, disarmRerolled:[], criticalEffectsDisabled:false
     });
@@ -803,7 +811,7 @@
     const accuracy=attackAccuracy(state,attacker,defender)+(Number(weapon?.accuracy)||0);
     const critFloor=attackCritFloor(attacker);
     const results=dice.map(die=>classifyAttackDie(die,accuracy,critFloor));
-    return summarizeAttackResult(state,attacker,defender,weapon,{dice:[...dice],results,accuracy,critFloor,coraxAccuracy:adjacentRws(state,attacker.team,defender,"corax").length,rerollEligible:false,disarmed:false,disarmedPending:false,disarmRerolled:[],criticalEffectsDisabled:!!options.criticalEffectsDisabled});
+    return summarizeAttackResult(state,attacker,defender,weapon,{dice:[...dice],results,accuracy,critFloor,coraxAccuracy:coraxAccuracy(state,attacker,defender),rerollEligible:false,disarmed:false,disarmedPending:false,disarmRerolled:[],criticalEffectsDisabled:!!options.criticalEffectsDisabled});
   }
 
   function rerollAttackPool(state,attacker,defender,weapon,result,rng=Math.random){
@@ -1027,7 +1035,10 @@
 
   function beginDeploy(state, unit) {
     const base = DATA.map.featureCoordinates.bases.find(item => item.team === unit.team);
-    unit.zone = "deploying";
+    // Livret p.12 : l'Unité est posée sur la case de sa Base et s'active aussitôt ; elle est sur le plateau
+    // (elle peut attaquer, jouer une carte, etc.) et doit seulement avoir quitté la Base avant la fin de son Activation.
+    unit.zone = "board";
+    unit.mustLeaveBase = true;
     unit.q = base.q;
     unit.r = base.r;
     unit.hasDeployed = true;

@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("leavingBase","autoPickupCrate","noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -596,11 +596,11 @@ found('Beta15.3 Azure Fang does not contest, adjacent cannot pick up, exact tile
 found('Beta15.3 Azure Fang one per unit, movement sync, drop and pickup by enemy',()=>{
  const c=azureHarness(),u=c.unit('wing-zero-ew',0,1),enemy=c.unit('zaku-line',1,0);const o=E.pickupObjective(c.state,u);u.r=3;E.syncObjective(c.state,u);assert.equal(o.r,3);assert.equal(E.pickupObjective(c.state,u),null);assert.equal(c.state.objectives[1].owner,null);E.dropObjective(c.state,u);assert.equal(o.owner,null);assert.equal(o.carrierId,null);enemy.r=3;enemy.q=0;assert.equal(E.pickupObjective(c.state,enemy),o);assert.equal(o.owner,'zeon');
 });
-found('Beta15.3 committed Advance picks up a crate and Undo restores both position and objective',()=>{
- const c=azureHarness();c.load('clearAdvanceUndo','captureAdvanceUndo','canUndoAdvance','undoAdvanceMove','commitMovementDraft');c.afterUnitMove=(u,t,cb)=>cb?.();const u=c.unit('wing-zero-ew',0,1);c.state.activeUnitId=u.id;c.movementDraft={unitId:u.id,origin:{q:0,r:0,zone:'board'},placed:true,cost:0,label:'Advance',movementType:'advance',primaryAction:false,activationBefore:{advanced:false,actionUsed:false,timelineSpent:0}};c.commitMovementDraft(()=>{});assert(E.carriedObjective(c.state,u));assert(c.undoAdvanceMove());assert.equal(u.r,0);assert.equal(E.carriedObjective(c.state,u),null);assert.equal(c.state.objectives[0].owner,null);assert.equal(c.state.objectives[0].r,1);
+found('Azure Fang: a crate is picked up only by choice after a committed Advance (sheet: the unit can pick it up); the AI still picks it up; Undo restores position and objective',()=>{
+ const c=azureHarness();c.load('clearAdvanceUndo','captureAdvanceUndo','canUndoAdvance','undoAdvanceMove','commitMovementDraft');c.afterUnitMove=(u,t,cb)=>cb?.();const u=c.unit('wing-zero-ew',0,1);c.state.activeUnitId=u.id;c.movementDraft={unitId:u.id,origin:{q:0,r:0,zone:'board'},placed:true,cost:0,label:'Advance',movementType:'advance',primaryAction:false,activationBefore:{advanced:false,actionUsed:false,timelineSpent:0}};c.commitMovementDraft(()=>{});assert.equal(E.carriedObjective(c.state,u),null,'no automatic pickup for a player');assert(E.pickupObjective(c.state,u),'menu action picks it up');assert(E.carriedObjective(c.state,u));assert(c.undoAdvanceMove());assert.equal(u.r,0);assert.equal(E.carriedObjective(c.state,u),null);assert.equal(c.state.objectives[0].owner,null);assert.equal(c.state.objectives[0].r,1);
 });
-found('Beta15.3 committed Dash drops at starting hex, can pick up different crate at destination',()=>{
- const c=azureHarness();c.load('clearAdvanceUndo','captureAdvanceUndo','commitMovementDraft');c.afterUnitMove=(u,t,cb)=>cb?.();const u=c.unit('wing-zero-ew',0,1);c.state.activeUnitId=u.id;const o=E.pickupObjective(c.state,u);u.r=3;c.movementDraft={unitId:u.id,origin:{q:0,r:1,zone:'board'},placed:true,cost:2,label:'Dash',movementType:'dash',primaryAction:true,activationBefore:{advanced:true,actionUsed:false,timelineSpent:0}};c.commitMovementDraft();assert.equal(o.r,1);assert.equal(o.carrierId,null);assert.equal(E.carriedObjective(c.state,u).number,2);
+found('Azure Fang: a committed Dash drops the carried crate at the starting hex; the AI picks up a different crate at the destination',()=>{
+ const c=azureHarness();c.load('clearAdvanceUndo','captureAdvanceUndo','commitMovementDraft');c.isAiTeam=()=>true;c.afterUnitMove=(u,t,cb)=>cb?.();const u=c.unit('wing-zero-ew',0,1);c.state.activeUnitId=u.id;const o=E.pickupObjective(c.state,u);u.r=3;c.movementDraft={unitId:u.id,origin:{q:0,r:1,zone:'board'},placed:true,cost:2,label:'Dash',movementType:'dash',primaryAction:true,activationBefore:{advanced:true,actionUsed:false,timelineSpent:0}};c.commitMovementDraft();assert.equal(o.r,1);assert.equal(o.carrierId,null);assert.equal(E.carriedObjective(c.state,u).number,2);
 });
 found('Beta15.3 Push drops at starting hex and does not pick up destination crate',()=>{
  const c=azureHarness();c.load('beginPushDirection','afterUnitMove','resolveMovementResponses');const a=c.unit('hero-gundam',0,0),d=c.unit('zaku-line',0,1);const o=E.pickupObjective(c.state,d);c.state.objectives[1].r=2;c.beginPushDirection(a,d,1);c.mode.callback(c.mode.pushOptions.find(x=>x.q===0&&x.r===2));assert.equal(d.r,2);assert.equal(o.r,1);assert.equal(o.owner,null);assert.equal(E.carriedObjective(c.state,d),null);assert.equal(c.state.objectives[1].owner,null);
@@ -612,7 +612,7 @@ found('Beta15.3 defeat drops objective at defeat hex and removes it from phase V
  const c=azureHarness(),u=c.unit('wing-zero-ew',0,1);const o=E.pickupObjective(c.state,u);u.hp=0;assert(E.defeatUnit(c.state,u,'zeon'));assert.equal(o.owner,null);assert.equal(o.r,1);assert.equal(o.carrierId,null);E.scoreObjectives(c.state);assert.equal(c.state.vp.fed,0);
 });
 found('Beta15.3 Claiming Vengeance after all misses steals carried objective regardless of damage',()=>{
- const c=azureHarness({fed:'rival',zeon:'white-devil'});c.load('offerClaimingVengeanceObjective','offerAfterAttackRollTactics');const a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.isAiTeam=()=>true;const o=E.pickupObjective(c.state,d);const w=D.tactics.find(x=>x.id==='claiming-vengeance').weapon;const result=E.rollAttack(c.state,a,d,w,()=>0);assert.equal(result.damage,0);let called=0;c.offerAfterAttackRollTactics(a,d,w,result,{},()=>called++);assert.equal(called,1);assert.equal(o.carrierId,a.id);assert.equal(o.owner,'fed');assert.equal(o.r,0);assert.equal(E.carriedObjective(c.state,d),null);assert.equal(d.hp,d.maxHp);
+ const c=azureHarness({fed:'rival',zeon:'white-devil'});c.load('offerClaimingVengeanceObjective','offerAfterAttackRollTactics','runDeferredDisarm');const a=c.unit('gundam-vidar',0,0),d=c.unit('hero-gundam',0,1);c.isAiTeam=()=>true;const o=E.pickupObjective(c.state,d);const w=D.tactics.find(x=>x.id==='claiming-vengeance').weapon;const result=E.rollAttack(c.state,a,d,w,()=>0);assert.equal(result.damage,0);let called=0;c.offerAfterAttackRollTactics(a,d,w,result,{},()=>called++);assert.equal(called,1);assert.equal(o.carrierId,a.id);assert.equal(o.owner,'fed');assert.equal(o.r,0);assert.equal(E.carriedObjective(c.state,d),null);assert.equal(d.hp,d.maxHp);
 });
 found('Beta15.3 Claiming Vengeance cannot acquire a second crate and AI values eligible steal',()=>{
  const c=azureHarness({fed:'rival',zeon:'white-devil'});const a=c.unit('gundam-vidar',0,1),d=c.unit('hero-gundam',0,3);const first=E.pickupObjective(c.state,a),second=E.pickupObjective(c.state,d);assert(first&&second);assert.equal(E.objectiveCandidates(c.state,a,d).length,0);E.dropObjective(c.state,a);assert(E.objectiveCandidates(c.state,a,d).includes(second));c.state.hands.fed=['claiming-vengeance'];assert(AI.tacticAttacksFrom(c.state,a,D,E).some(x=>x.target.id===d.id));
@@ -1176,4 +1176,28 @@ found('Shields p.37: Material Transfer reactivates the Shields that change unit 
  giver.upgrades={shield:0,speed:0,strength:0};giver.inactiveShields=0;taker.upgrades={shield:2,speed:0,strength:0};taker.inactiveShields=2;
  c.uniTransfer(giver,taker,()=>{});
  assert.equal(giver.upgrades.shield,2);assert.equal(giver.inactiveShields,0,'received Shields are face up');assert.equal(taker.inactiveShields,0);
+});
+found('AoE p.26: an ability Accuracy bonus that applies to one target (Corax) applies to every target of the attack',()=>{
+ const c=harness();const a=c.unit('wing-zero-ew',0,0),t1=c.unit('zaku-enforcer',0,3),t2=c.unit('chars-zaku',3,3);
+ c.state.rws=[{id:'corax-x',team:'fed',rwsType:'corax',zone:'board',q:0,r:4,hp:1}];
+ const base=E.attackAccuracy(c.state,a,t2);
+ a.aoeSharedTargets=[{q:t1.q,r:t1.r},{q:t2.q,r:t2.r}];
+ assert.equal(E.attackAccuracy(c.state,a,t2),base+1);
+ a.aoeSharedTargets=null;assert.equal(E.attackAccuracy(c.state,a,t2),base);
+});
+found('Attack p.25 step 6a: attacker after-roll cards, then Disarm, then the defender\'s Quick Block',()=>{
+ const c=harness();c.load('deferDisarmReroll','runDeferredDisarm','offerAfterAttackRollTactics');const order=[];
+ c.offerStrikethrough=(a,t,w,r,cb)=>{order.push('strikethrough');cb();};c.offerClaimingVengeanceObjective=(a,t,w,cb)=>{order.push('claiming');cb();};
+ c.resolveDisarmReroll=(a,d,w,r,cb)=>{order.push('disarm');cb();};c.offerQuickBlock=(a,e,red,cb)=>{order.push('quick-block');cb();};
+ const a=c.unit('hero-gundam',0,0),d=c.unit('zaku-enforcer',0,1),result={disarmedPending:true};
+ c.deferDisarmReroll(a,d,a.weapons[0],result,()=>{order.push('deferred');c.offerAfterAttackRollTactics(a,d,a.weapons[0],result,{},()=>order.push('done'));});
+ assert.deepEqual(order,['deferred','strikethrough','claiming','disarm','quick-block','done']);
+});
+found('Deploy p.12: a deployed unit is on the board on its Base, may attack from there, and must leave the Base before ending',()=>{
+ const c=harness();const u=c.state.units.find(x=>x.id==='hero-gundam');E.beginDeploy(c.state,u);
+ assert.equal(u.zone,'board');assert(c.leavingBase(u));
+ const base=D.map.featureCoordinates.bases.find(b=>b.team===u.team);assert.equal(u.q,base.q);assert.equal(u.r,base.r);
+ const enemy=c.state.units.find(x=>x.team==='zeon');const [q,r]=E.neighbors(u.q,u.r)[0];Object.assign(enemy,{zone:'board',q,r});
+ assert(E.legalWeaponTargets(c.state,u,u.weapons[0]).some(t=>t.id===enemy.id),'can attack an adjacent enemy from the Base');
+ const [q2,r2]=E.neighbors(u.q,u.r).find(([a,b])=>!(a===q&&b===r));Object.assign(u,{q:q2,r:r2});assert(!c.leavingBase(u),'off the Base');
 });

@@ -220,13 +220,16 @@ Reference: the official Core Rulebook v1.0 (August 28, 2026), the scenario sheet
 - **Line of Sight (p. 19-20):** `sightGroups` in engine.js computes exactly which hexes the centre-to-centre line crosses. A hex clipped at a corner counts; a single vertex contact does not. When the line runs along the edge shared by two hexes, the attacker chooses which one counts, separately at each such edge. The "LIGNE DE VUE" preview draws this straight line.
 - **AoE and SP attacks (p. 24):** normal Line of Sight, except that Units and Garrisons never block. Terrain and enemy Bases still do. No card gives the Twin Buster Rifle a Line of Sight rule of its own.
 - **Impassable terrain (p. 38):** it only prevents movement and does not block Line of Sight. Being Pushed or Pulled into it is a collision (p. 34-35, 2 damage).
-- **Deployment (p. 12 and 15):** a unit placed on its Base is on the board, so an adjacent enemy at the same elevation Engages it.
+- **Deployment (p. 12 and 15):** the unit is placed on its Base hex, on the board. It may act (attack, Dash, Energize, abilities, cards) and only has to leave the Base before its activation ends. An adjacent enemy at the same elevation Engages it. If it has nowhere to Advance, it Energizes and stays in Reserve.
+- **After-roll window (p. 25):** the attacker plays their abilities first (Strikethrough, Claiming Vengeance), then Disarm triggers, then the defender responds (Quick Block).
+- **AoE attacks (p. 26):** an ability Accuracy bonus that applies to a single target (an adjacent Corax) applies to every target.
+- **Azure Fang (scenario sheet):** a unit that ends its move on a crate *may* pick it up ("Ramasser l'Objectif", a free action). The AI always picks it up.
 - **Shields (p. 37):** a Shield that changes unit (Material Transfer, Swift Appropriation) is reactivated.
 - **Known remaining deviations:**
-  - A deploying unit must move before any other action, whereas the rulebook allows acting from the Base as long as the unit moves before its activation ends.
-  - In an AoE attack, an Accuracy bonus from an ability applies only to its own target instead of to all targets (p. 26).
-  - Disarm resolves before the attacker's "after the roll" cards (p. 25).
-  - Azure Fang supply crates are picked up automatically.
+  - The Secret and GQX teams (unofficial) have a 3-card deck.
+  - The same unit can be in both squads only for some boxes.
+  - Debris Fields (p. 38) are not implemented; no map has any.
+  - Carriers (ships) are not implemented.
 
 ## Run locally with Docker
 
