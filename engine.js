@@ -551,7 +551,10 @@
     return board;
   }
 
-  function setupGame(rng = Math.random, factions = { fed:"fed", zeon:"zeon" }, carrierChoice = null) {
+  // options.carriers : vaisseau choisi par camp ({fed:"white-base", zeon:"musai"}) ; options.scenarioDecks : les 6 cartes
+  // choisies par camp pour compléter les 3 cartes propres au scénario (Operation Star One).
+  function setupGame(rng = Math.random, factions = { fed:"fed", zeon:"zeon" }, options = null) {
+    const carrierChoice = options?.carriers || null;
     const selected = shuffle(DATA.mysteryPool, rng).slice(0, 9);
     const matchFactions={fed:factions.fed||"fed",zeon:factions.zeon||"zeon"};
     // Une équipe libre ("custom-…") prend ses Unités dans DATA.customSquads ; sinon, le trio de la faction.
@@ -629,7 +632,9 @@
     };
     // Cartes propres au scénario : les 3 du camp + 6 cartes du paquet choisi (les premières, dans l'ordre du paquet).
     if (DATA.map.scenarioTactics) for (const team of ["fed","zeon"]) {
-      const own=DATA.map.scenarioTactics[team]||[],rest=tacticCardIds(matchFactions[team]).filter(id=>!own.includes(id)&&!DATA.tactics.find(c=>c.id===id)?.scenario).slice(0,9-own.length);
+      const own=DATA.map.scenarioTactics[team]||[],squad=units.filter(u=>u.team===team&&!u.carrier).map(u=>u.originalId||u.id);
+      const chosen=(options?.scenarioDecks?.[team]||[]).filter(id=>{const c=DATA.tactics.find(t=>t.id===id);return c&&!own.includes(id)&&tacticAllowedForSquad(c,squad);});
+      const rest=chosen.length===9-own.length&&new Set(chosen).size===chosen.length?chosen:tacticCardIds(matchFactions[team]).filter(id=>!own.includes(id)&&!DATA.tactics.find(c=>c.id===id)?.scenario).slice(0,9-own.length);
       state.tacticDecks[team]=shuffle([...own,...rest],rng);
     }
     if (DATA.map.starOne) state.evacLaunches=[];

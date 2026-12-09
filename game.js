@@ -1222,7 +1222,8 @@
       scenarioSelect?.setAttribute("aria-hidden","false");
       scenarioButtons[0]?.focus();
     };
-    const launch=(nextMode,factions)=>{
+    const launch=(nextMode,factions,extras={})=>{
+      matchCarriers=extras.carriers||null;matchScenarioDecks=extras.decks||null;
       if(screen.classList.contains("leaving"))return;
       matchMode=nextMode;
       matchAiMode=nextMode==="ai"?selectedAiMode:"normal";
@@ -1273,7 +1274,9 @@
           openUnitDraft(mode,first,faction,factions=>launch(mode,factions),()=>showFactionStep(mode,2));
           return;
         }
-        launch(selectingMode,{fed:firstFaction,zeon:faction});
+        const factions={fed:firstFaction,zeon:faction},mode=selectingMode;
+        if(D.map?.carriers){factionSelect?.classList.remove("show");factionSelect?.setAttribute("aria-hidden","true");openFivePrep(mode,factions,extras=>launch(mode,factions,extras),()=>showFactionStep(mode,2));return;}
+        launch(mode,factions);
       };
       if(button.dataset.faction==="custom"){
         const side=firstFaction?"zeon":"fed";
@@ -1295,13 +1298,13 @@
     // Revanche : mêmes équipes et même terrain (contre l'IA ou sur un même écran), camps éventuellement inversés.
     // Un défi du jour rejoué sans inverser les camps compte comme un nouvel essai.
     rematchLauncher=swap=>{
-      const mode=matchMode,aiLevel=matchAiMode,scenario=selectedScenarioId,daily=state?.dailyChallenge||null;
+      const mode=matchMode,aiLevel=matchAiMode,scenario=selectedScenarioId,daily=state?.dailyChallenge||null,extras={carriers:matchCarriers,decks:matchScenarioDecks};
       const factions=swap?{fed:matchFactions.zeon,zeon:matchFactions.fed}:{...matchFactions};
       returnToTitle();
       selectedScenarioId=scenario;if(ensureMap(scenario))D.map=D.maps[scenario];
       setAiMode(aiLevel);setDraft(false);
       if(daily&&!swap&&daily===dailyChallenge().key)pendingDaily=daily;
-      launch(mode,factions);
+      launch(mode,factions,swap?{carriers:extras.carriers&&{fed:extras.carriers.zeon,zeon:extras.carriers.fed},decks:extras.decks&&{fed:extras.decks.zeon,zeon:extras.decks.fed}}:extras);
     };
     tutorialLauncher=(save,factions)=>{selectedScenarioId=save.scenario;D.map=D.maps[selectedScenarioId];setAiMode("normal");pendingResume=save;launch("ai",factions);};
     $("#title-resume")?.addEventListener("click",()=>{
@@ -1628,7 +1631,7 @@
   function clearActivationTemporaryEffects(unit) {
     if(!unit)return;
     if(unit.longRangeAssault){unit.weapons=unit.weapons.map(w=>w.lraBase||w);unit.longRangeAssault=false;}
-    unit.veteranSwing=false;unit.hyperspeed=false;
+    unit.veteranSwing=false;unit.hyperspeed=false;unit.saturatedFire=false;
     if(unit.nextAttackIgnoreLos)unit.weapons=unit.weapons.map(w=>w.debris?w.lraBase:w);
     unit.nextAttackStrength=0;unit.nextAttackIgnoreLos=false;unit.nextAttackSpent=false;
     unit.tempStrength=0;
@@ -1876,7 +1879,7 @@
     {const diceOverlay=$("#dice-roll-overlay");if(diceOverlay){releaseResolutionModalLock(diceOverlay);diceOverlay.classList.remove("show");}}
     closeModal();
     const resumed=pendingResume;pendingResume=null;
-    state = resumed?resumed.state:E.setupGame(Math.random,matchFactions);
+    state = resumed?resumed.state:E.setupGame(Math.random,matchFactions,{carriers:matchCarriers,scenarioDecks:matchScenarioDecks});
     if(!resumed&&pendingDaily)state.dailyChallenge=pendingDaily;
     pendingDaily=null;
     state.aiMode = matchMode==="ai"?matchAiMode:"normal";
@@ -3788,8 +3791,13 @@
       const target=E.unitAt(state,q,r);
       const garrison=state.garrisons.find(g=>g.q===q&&g.r===r&&g.team!==unit.team)||E.rwsAt(state,q,r);
       const weapon=mode.weapon; const free=mode.free; const onDeclare=mode.onDeclare; const onComplete=mode.onComplete; mode=null;
-      if (target) {if(onDeclare)onDeclare();resolveAttack(unit,target,weapon,{free,onComplete});}
-      else if (garrison) {if(onDeclare)onDeclare();resolveGarrisonAttack(unit,garrison,weapon,{free,onComplete});}
+      const fire=w=>{
+        if (target) {if(onDeclare)onDeclare();resolveAttack(unit,target,w,{free,onComplete});}
+        else if (garrison) {if(onDeclare)onDeclare();resolveGarrisonAttack(unit,garrison,w,{free,onComplete});}
+      };
+      if(unit.saturatedFire&&weapon.id==="oggo-120mm-machine-gun"&&!weapon.saturatedExtraId&&(target||garrison)){
+        chooseSaturatedExtra(unit,target||garrison,extra=>fire(extra?{...weapon,effect:"splash",splashFull:true,saturatedExtraId:extra.id}:weapon));
+      }else fire(weapon);
     } else if (mode.type==="select-unit") {
       const target=E.unitAt(state,q,r)||(mode.includeGarrisons&&mode.targets?.has(E.key(q,r))?state.garrisons.find(g=>g.q===q&&g.r===r):null); const callback=mode.callback; mode=null;
       if (target) callback(target);
@@ -4908,7 +4916,21 @@
     addLog(`Critique Beam Saber : ${attacker.name} reçoit 1 Amélioration Force`);
   }
 
+  // Saturated Fire : la seconde cible désignée (au lieu des ennemis adjacents).
+  function saturatedExtraTargets(unit,primary){
+    return [...E.livingEnemies(state,unit),...state.garrisons.filter(g=>g.team!==unit.team),...E.deployedRws(state).filter(r=>r.team!==unit.team)]
+      .filter(t=>t.id!==primary.id&&E.distance(E.attackOrigin(unit),t)<=3&&(E.distance(unit,t)<=1||E.hasLineOfSight(state,unit,t)));
+  }
+  function chooseSaturatedExtra(unit,primary,done){
+    const options=saturatedExtraTargets(unit,primary);
+    if(!options.length){addLog("Saturated Fire : aucun ennemi supplémentaire à Portée 3 en ligne de vue");done(null);return;}
+    const value=t=>t.weapons?(t.hp<=3?40+(t.vp||0):20-t.hp*.5+(t.vp||0)*.5):t.kyciliaPost?15:12;
+    const name=t=>t.name||`Garnison ${teamMeta(t.team).short}`;
+    if(isAiTeam(unit.team)){const best=options.slice().sort((a,b)=>value(b)-value(a))[0];addLog(`IA · Saturated Fire vise aussi ${name(best)}`);done(best);return;}
+    exChoose(unit.team,options,"SATURATED FIRE · CIBLE SUPPLÉMENTAIRE (MÊME JET)",t=>done(t),()=>done(null),name,value);
+  }
   function splashUnitTargets(attacker,target,weapon) {
+    if(weapon.saturatedExtraId)return E.livingEnemies(state,attacker).filter(unit=>unit.id===weapon.saturatedExtraId);
     if(weapon.effect!=="splash")return [];
     return E.livingEnemies(state,attacker).filter(unit=>unit.id!==target.id&&E.distance(unit,target)===1);
   }
@@ -4929,8 +4951,9 @@
   function planSplashDamage(attacker,target,weapon,result,reductions={}) {
     const amount=weapon.splashFull?Math.max(0,result?.damage||0):weapon.critical==="splashDamage1"&&criticalEffectsActive(result)?1:0;
     const adjacentUnits=splashUnitTargets(attacker,target,weapon);
-    const adjacentGarrisons=state.garrisons.filter(garrison=>garrison.team!==attacker.team&&garrison.id!==target.id&&E.distance(garrison,target)===1);
-    const adjacentRemote=E.deployedRws(state).filter(r=>r.team!==attacker.team&&r.id!==target.id&&E.distance(r,target)===1);
+    const extraId=weapon.saturatedExtraId;
+    const adjacentGarrisons=state.garrisons.filter(garrison=>garrison.team!==attacker.team&&garrison.id!==target.id&&(extraId?garrison.id===extraId:E.distance(garrison,target)===1));
+    const adjacentRemote=E.deployedRws(state).filter(r=>r.team!==attacker.team&&r.id!==target.id&&(extraId?r.id===extraId:E.distance(r,target)===1));
     const entries=[...adjacentRemote,...adjacentGarrisons,...adjacentUnits].map(t=>({target:t,bitReduction:E.blockingBitReduction(state,attacker,t),amount:Math.max(0,amount-(reductions[t.id]||0))}));
     return {entries,adjacentUnits,adjacentGarrisons,adjacentRemote,amount};
   }
@@ -4940,7 +4963,8 @@
     const {entries,adjacentUnits,adjacentGarrisons,adjacentRemote,amount}=plan||planSplashDamage(attacker,target,weapon,result,reductions);
     const queue=[...entries];
     const finish=()=>{
-      if(entries.length)addLog(`${weapon.name} : ${amount} Dégâts répartis sur ${entries.length} ennemi(s) autour de la cible`);
+      if(entries.length&&weapon.saturatedExtraId)addLog(`Saturated Fire : le même jet inflige ${amount} Dégâts à la cible supplémentaire`);
+      else if(entries.length)addLog(`${weapon.name} : ${amount} Dégâts répartis sur ${entries.length} ennemi(s) autour de la cible`);
       onComplete({units:adjacentUnits,garrisons:adjacentGarrisons,rws:adjacentRemote});
     };
     const next=()=>{
@@ -4948,12 +4972,14 @@
       const unit=entry.target;
       const reducedAmount=reducedAttackDamage(attacker,unit,entry.amount,entry.bitReduction);
       if(!unit.weapons){
-        const info=damageGarrison(attacker,unit,reducedAmount,"Cracker Grenade (zone)");
+        const info=damageGarrison(attacker,unit,reducedAmount,weapon.saturatedExtraId?"Saturated Fire":"Cracker Grenade (zone)");
         if(reducedAmount>0)playDamageFeedback({to:{q:info.q,r:info.r},garrison:true,destroyed:info.destroyed});
         next();return;
       }
       if(unit.zone!=="board"){next();return;}
-      damageUnitResolved(attacker,unit,reducedAmount,"Cracker Grenade (zone)","attack",()=>next());
+      // Saturated Fire : le Critique (Désarmement) touche aussi la cible supplémentaire.
+      if(weapon.saturatedExtraId&&weapon.critical==="disarm"&&criticalEffectsActive(result)&&unit.statuses){unit.statuses.disarm=true;addLog(`Saturated Fire : ${unit.name} est Désarmé`);}
+      damageUnitResolved(attacker,unit,reducedAmount,weapon.saturatedExtraId?"Saturated Fire":"Cracker Grenade (zone)","attack",()=>next());
     };
     next();return {units:adjacentUnits,garrisons:adjacentGarrisons,rws:adjacentRemote};
   }
@@ -5372,20 +5398,14 @@
       unit.weapons=unit.weapons.map(w=>w.id==="dx-guntank-120mm"&&!w.lraBase?{...w,range:w.range+3,ignoreLos:true,lraBase:w}:w);
       addLog("Long Range Assault : 120mm Low-Recoil Cannons gagne Portée +3 et ignore la ligne de vue pour cette Activation");menuOpen=true;renderAll();return;
     }
+    // DX01 Oggo, Saturated Fire : pour cette Activation, 120mm Machine Gun cible un ennemi supplémentaire à Portée 3.
+    // Une seule attaque, un seul jet appliqué aux deux cibles (Critique compris), comme une attaque à plusieurs cibles.
     if(ability.id==="saturated-fire-dx"){
-      const gun=unit.weapons.find(w=>w.id==="oggo-120mm-machine-gun");
-      if(!unit.attackedWithMachineGun){addLog("Saturated Fire : attaquez d’abord avec 120mm Machine Gun, puis utilisez cette capacité pour viser une cible supplémentaire");menuOpen=true;renderAll();return;}
-      if(!gun||!E.legalWeaponTargets(state,unit,gun).some(target=>target.id!==unit.machineGunTargetId)){addLog("Saturated Fire : aucune autre cible à Portée 3");menuOpen=true;renderAll();return;}
-      spend();addLog("Saturated Fire : 120mm Machine Gun vise une cible supplémentaire · Chronologie 0 (choisissez une autre cible que la première)");
-      const firstTarget=unit.machineGunTargetId;
-      if(!beginAttack(gun,{free:true,required:true})){renderAll();return;}
-      // « Un ennemi supplémentaire » : la première cible n'est plus sélectionnable.
-      if(mode?.type==="attack"){
-        const first=[...E.allEnemies(state,unit)].find(target=>target.id===firstTarget);
-        if(first&&first.q!==null&&first.q!==undefined)mode.targets.delete(E.key(first.q,first.r));
-        renderAll();
-      }
-      return;
+      if(unit.saturatedFire){addLog("Saturated Fire est déjà actif pour cette Activation");menuOpen=true;renderAll();return;}
+      if(state.activation.actionUsed){addLog("Saturated Fire : à utiliser avant l’attaque de 120mm Machine Gun");menuOpen=true;renderAll();return;}
+      spend();unit.saturatedFire=true;
+      addLog("Saturated Fire : pendant cette Activation, 120mm Machine Gun vise aussi un ennemi supplémentaire à Portée 3 (même jet de dés)");
+      menuOpen=true;renderAll();return;
     }
     if(ability.id==="federation-icon"){
       const allies=state.units.filter(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&E.hasTrait(x,"trait-ef")&&E.distance(unit,x)<=4&&E.reachable(state,x,2).size>0);
@@ -6451,7 +6471,9 @@
       const reachNow=cannon&&E.legalWeaponTargets(state,unit,cannon).length>0;
       return can1&&!state.activation.actionUsed&&cannon&&!cannon.lraBase&&!reachNow&&E.livingEnemies(state,unit).some(target=>E.distance(unit,target)<=cannon.range+3)?{slot:1,score:55}:null;
     }
-    if(["oggo","zaku-minelayer","gm","rick-dom","zeong","dx-guncannon","pa-gundam","pa-guncannon","pa-guntank"].includes(baseId))return null;
+    if(baseId==="oggo"){const gun=unit.weapons.find(w=>w.id==="oggo-120mm-machine-gun");const targets=gun&&!state.activation.actionUsed?E.legalWeaponTargets(state,unit,gun):[];
+      return can1&&!unit.saturatedFire&&targets.some(t=>saturatedExtraTargets(unit,t).length)?{slot:1,score:60}:null;}
+    if(["zaku-minelayer","gm","rick-dom","zeong","dx-guncannon","pa-gundam","pa-guncannon","pa-guntank"].includes(baseId))return null;
     const can2=canUseCommandAbility(unit,command2);
     if(unit.id==="gundam-vidar"){
       if(can2&&state.objectives.filter(objective=>objective.owner===unit.team).length>=2)return {slot:2,score:55};
@@ -6598,16 +6620,6 @@
 
   function aiFinishTurn(unit) {
     if(!unit||unit.id!==state.activeUnitId){aiBusy=false;return;}
-    // Oggo : après une attaque de Machine Gun, l'IA joue Saturated Fire sur une autre cible si elle le peut.
-    if((unit.originalId||unit.id)==="oggo"&&unit.zone==="board"&&unit.attackedWithMachineGun&&!unit.aiSaturatedTried&&canUseCommandAbility(unit,unit.command)){
-      const gun=unit.weapons.find(w=>w.id==="oggo-120mm-machine-gun");
-      const other=gun?E.legalWeaponTargets(state,unit,gun).filter(target=>target.id!==unit.machineGunTargetId):[];
-      if(other.length){
-        unit.aiSaturatedTried=true;aiPreferredTargetKey=E.key(other[0].q,other[0].r);
-        addLog("IA · utilise la capacité de Commandement Saturated Fire");useUnitAbility(unit,1);
-        aiWaitForSettled(unit,()=>aiFinishTurn(unit));return;
-      }
-    }
     if(!state.activation.actionUsed){handleAction("energize");}
     aiBusy=false;
     addLog(`IA · ${unit.name} termine son Activation`);renderAll();
@@ -7140,6 +7152,37 @@
   // légales pour ces 3 Unités, en voyant le réservoir adverse ; les deux choix sont révélés ensemble.
   // ---------------------------------------------------------------------------
   let netCc=null;
+  // --- 5 contre 5 : choix du vaisseau (livret p.42 : « le vaisseau de son choix ») et, pour Operation Star One,
+  // des 6 cartes qui complètent les 3 cartes imposées par le scénario (règles normales de construction).
+  let matchCarriers=null,matchScenarioDecks=null;
+  function openFivePrep(mode,factions,onDone,onBack){
+    const carriers={},decks={};
+    const ships=D.units.filter(u=>u.carrier);
+    const forced=D.map.scenarioTactics||null;
+    const sides=["fed","zeon"];
+    const step=index=>{
+      const side=sides[index];if(!side){onDone({carriers,decks:forced?decks:null});return;}
+      const squad=squadUnitIds(factions[side]),defaultShip=E.matchSidePalette(factions,side)==="blue"?"white-base":"musai";
+      const rank={signature:0,trait:1,none:2},legal=forced?D.tactics.filter(c=>E.tacticAllowedForSquad(c,squad)&&!forced[side].includes(c.id)).sort((a,b)=>rank[E.tacticRequirement(a).type]-rank[E.tacticRequirement(b).type]).map(c=>c.id):[];
+      let ship=defaultShip,chosen=forced?(D.tacticDecks[factions[side]]||[]).filter(id=>legal.includes(id)).slice(0,6):[];
+      for(const id of legal)if(chosen.length<6&&!chosen.includes(id))chosen.push(id);
+      if(mode==="ai"&&side==="zeon"){carriers[side]=ship;if(forced)decks[side]=chosen;step(index+1);return;}
+      const who=side==="fed"?(mode==="online"?"JOUEUR 1 (HÔTE)":"JOUEUR 1"):(mode==="online"?"JOUEUR 2 (INVITÉ)":"JOUEUR 2");
+      const render=()=>{
+        const shipButtons=ships.map(u=>`<button type="button" class="squad-unit ${ship===u.id?"selected":""}" data-prep-ship="${u.id}" aria-pressed="${ship===u.id}"><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small>HP ${u.hp} · PV ${u.vp} · ${esc(u.command?.name||"")}</small></span></button>`).join("");
+        const cardButtons=forced?legal.map(id=>{const c=D.tactics.find(t=>t.id===id),on=chosen.includes(id);return `<button type="button" class="deck-card ${on?"selected":""}" data-prep-card="${id}" aria-pressed="${on}" title="${esc(c.text||"")}"><b>${esc(c.name)}</b><small>${({COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"})[c.timing]||""}</small></button>`;}).join(""):"";
+        const ok=!forced||chosen.length===6;
+        const overlay=openExtras(`<span class="eyebrow">5 CONTRE 5 // PRÉPARATION · ${who}</span><h2>${esc(teamName(side))}</h2><div class="squad-scroll"><h3>Vaisseau</h3><div class="squad-grid">${shipButtons}</div>${forced?`<h3>Paquet Operation Star One</h3><p class="squad-hint">Imposées par le scénario : ${forced[side].map(id=>esc(D.tactics.find(t=>t.id===id)?.name||id)).join(", ")}. Choisissez les 6 autres cartes (${chosen.length}/6).</p><div class="deck-grid">${cardButtons}</div>`:""}</div><div class="extras-actions"><button class="action-btn" data-prep-back>‹ Retour</button><button class="primary-btn" data-prep-ok ${ok?"":"disabled"}>${index===0?"Suivant":"Lancer la partie"}</button></div>`,"Préparation 5 contre 5");
+        overlay.dataset.locked="1";overlay.querySelector(".extras-card").classList.add("squad-card");
+        overlay.querySelectorAll("[data-prep-ship]").forEach(b=>b.addEventListener("click",()=>{ship=b.dataset.prepShip;render();}));
+        overlay.querySelectorAll("[data-prep-card]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.prepCard;if(chosen.includes(id))chosen=chosen.filter(x=>x!==id);else if(chosen.length<6)chosen.push(id);render();}));
+        overlay.querySelector("[data-prep-back]").addEventListener("click",()=>{closeExtras();if(index===0)onBack();else step(index-1);});
+        overlay.querySelector("[data-prep-ok]").addEventListener("click",()=>{if(!ok)return;SFX.menuConfirm?.();carriers[side]=ship;if(forced)decks[side]=[...chosen];closeExtras();step(index+1);});
+      };
+      render();
+    };
+    step(0);
+  }
   const CC_UNITS=4,CC_CARDS=12;
   const ccUnit=id=>D.units.find(u=>u.id===id);
   const ccCard=id=>D.tactics.find(c=>c.id===id);

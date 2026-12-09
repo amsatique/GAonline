@@ -1391,3 +1391,14 @@ found('Rulebook v1.2: Challenge never involves a Carrier (it cannot swap places)
   assert(E.challengePairs(s,[ball],'fed').some(p=>p.unit===gm),'ordinary allies still can');
  }finally{restore();}
 });
+found('5 vs 5 setup honours the chosen Carriers and the 6 chosen Star One cards (illegal choices fall back to the deck)',()=>{
+ const prev=D.map;D.map=D.maps['operation-star-one'];try{
+  const fed=['dx-gundam','dx-guncannon','dx-guntank','gm','ball'],zeon=['zaku-i','rick-dom','zeong','zaku-minelayer','oggo'];
+  E.registerCustomSquad('fed',fed,E.buildCustomDeck(fed,()=>.5));E.registerCustomSquad('zeon',zeon,E.buildCustomDeck(zeon,()=>.5));
+  const six=D.tactics.filter(c=>E.tacticAllowedForSquad(c,fed)).map(c=>c.id).slice(-6);
+  const s=E.setupGame(()=>.5,{fed:'custom-fed',zeon:'custom-zeon'},{carriers:{fed:'musai',zeon:'musai'},scenarioDecks:{fed:six,zeon:['epic-shot','x','y','z','w','v']}});
+  assert.deepEqual(s.units.filter(u=>u.carrier).map(u=>u.originalId).sort(),['musai','musai']);
+  const deck=[...s.hands.fed,...s.tacticDecks.fed];for(const id of [...six,'hyperspeed','amuros-guidance','n-field-assault'])assert(deck.includes(id),id);
+  const zdeck=[...s.hands.zeon,...s.tacticDecks.zeon];assert.equal(zdeck.length,9);assert(!zdeck.includes('epic-shot'));
+ }finally{D.map=prev;}
+});

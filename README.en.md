@@ -223,7 +223,7 @@ Official content added from the cards and the rulebook. The Deluxe Set is a 5-vs
   - Signatures: All In, Bulwark Siege, Dig In, Veteran Swing, Minefield Cascade, Cowardly Reflex, Protective Shot, Last Shooting, Three-Pronged Assault and Dominion of Zeong (Zeong's Signature).
   - Also: Interference, Sayla’s Encouragement, Federation Advance, Zaku Ambush Tactics, Three Man Team, Bold Stand, Colony Suppression, White Base Support, Guerrilla Tactics, Ball Reinforcements, Oggo Reinforcements, Patch System, Focus, Shoulder Bash, Contest Ground, Breaker Sweep, Clean Shot, Pin Down, Federation Fire, Underdog Strike, Systematic Elimination, Formation Defense, Federation Shield, Zeonic Devotion, Through the Debris, Formative Strength, Defensive Matrix, Zeon Fortification and Counter Attack.
   - `team: "dx01-common"` means no requirement; `trait-ef` / `trait-zeon` means at least one unit with that trait.
-- **Known rules deviation:** Oggo's "Saturated Fire" is played as a second Machine Gun attack at Timeline 0 against another enemy, with a separate roll, instead of one roll applied to two targets.
+- **Saturated Fire (Oggo):** used before the attack; for the activation, the 120mm Machine Gun also targets an additional enemy within Range 3 in Line of Sight, and a single roll applies to both targets (each one's Shields, Disarm critical on both), like other multi-target attacks.
 - **Out-of-turn attacks:** `dxOutOfTurnAttack` (game.js) makes a unit attack outside its own Activation against a set target, on the model of Iron-Blooded Tenacity. Protective Shot, Zaku Ambush Tactics, Last Shooting and Three-Pronged Assault use it.
 - **Reinforcements:** `E.addReinforcement` adds a unit to the reserve during the game, using the card's `reinforcementProfile` (DX01-U05A / U11A). Once destroyed, it is removed from the game.
 - **Carriers (p. 41-42):** White Base (HP 30, VP 15, 2-Barrel Main Guns, Battlefield Assistance) and Musai (HP 20, VP 12, Twin Mega Particle Gun with Strength +3 against Carriers, Call to Arms). A 3-hex piece (bow, middle, stern); the unit's position is its bow and `carrierCells` holds the three hexes (`E.carrierMoves`, `E.placeCarrier`, `E.carrierDeployHexes`, `E.attackOrigin`).
@@ -232,13 +232,13 @@ Official content added from the cards and the rulebook. The Deluxe Set is a 5-vs
   - **Restrictions:** no Engagement, no Push/Pull, never moved by abilities (`E.reachable` returns nothing for it).
   - **Deployment:** units deploy on a free hex next to the middle hex. The AI picks the best one; a player may switch hexes until they act.
   - **Defeat:** a defeated Carrier is disabled. It stays on the board, still blocks movement and LOS, leaves the Timeline, no longer contests Objectives, and units can still deploy from it.
-  - It does not pick up tokens (the rules are silent). By default the blue side gets White Base, the red side Musai.
+  - It does not pick up tokens (the rules are silent). Before the game each player chooses their Carrier (White Base or Musai; both sides may take the same one); by default White Base for blue, Musai for red; the AI keeps its default.
 - **Operation Star One** (sheet transcribed hex by hex; the sheet does not number the fortress levels: gold outline = level 1, the top around Objective 4 = level 2):
   - Objectives 1-3 = 5 VP, 4 (top) = 8 VP, 5 = Vantage Point, 5 VP and Dash +1 for every unit of the side that controls it (`dashBonus`).
   - Kycilia's Command Post: a 10 HP Zeon structure, modelled as a special Garrison (`kyciliaPost`): it can be attacked, blocks movement and LOS, does not engage and cannot be rescued. Zeon units within 3 hexes get Accuracy +1; Zeon scores 5 VP at each Phase end while it stands; destroyed, it gives 10 VP (Phase 1) or 5 VP (Phase 2).
   - White Base: after a move ending on or next to a fortress Objective, the Federation may crash-land it (disabled, no VP for Zeon). Disabled either way, it releases 4 Evacuation Launches on Objectives 1-4. A Federation unit on or next to one rescues it (primary action, TL2, +5 VP); a Zeon unit standing on it blocks it. During each RX-78-2 activation, "Guidage d'Amuro" moves one launch up to 3 hexes.
   - Newtype Duels: 5 VP when the RX-78-2 defeats Zeong, or Zeong defeats the RX-78-2 (last attacker to have damaged it).
-  - Scenario cards (added to the first 6 cards of each side's deck, never offered elsewhere): Hyperspeed, Amuro’s Guidance, N Field Assault for the Federation; Casval’s Vengeance, Kycilia’s Final Stand, N Field Defense for Zeon.
+  - Scenario cards (always included; each player picks the other 6 cards among those allowed for their units on the setup screen; never offered elsewhere): Hyperspeed, Amuro’s Guidance, N Field Assault for the Federation; Casval’s Vengeance, Kycilia’s Final Stand, N Field Defense for Zeon.
 
 Unit abilities must never test the side's faction (`state.factions`): in a free squad, a unit can be in any team. Test for the presence of the unit or the card instead.
 
@@ -281,7 +281,7 @@ The original repository's rules are not authoritative.
   - Sayla's Encouragement triggers on any damage;
   - the 39 DX01/PA01 Tactic cards have a faithful French translation.
 
-  One approximation remains: Saturated Fire (Oggo) makes a second free attack instead of adding a target to the same roll.
+  Saturated Fire (Oggo) now applies a single roll to both targets, as printed.
 - **Known remaining deviations:**
   - The Secret and GQX teams (unofficial) have a 3-card deck.
   - The same unit can be in both squads only for some boxes.
