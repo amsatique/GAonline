@@ -172,7 +172,7 @@
   function uniInRange(actor,target,range){return E.distance(actor,target)<=range&&E.hasLineOfSight(state,actor,target);}
   function uniTargets(unit){return state.units.filter(t=>t!==unit&&t.zone==="board"&&uniInRange(unit,t,3));}
   function uniType(unit,id){return (unit?.originalId||unit?.id)===id;}
-  function uniRouteTargets(unit,label){return label==="Critical Rescue"?state.garrisons.filter(g=>g.team===unit.team):uniType(unit,"delta-plus")?E.allEnemies(state,unit):[];}
+  function uniRouteTargets(unit,label){return label==="Critical Rescue"?state.garrisons.filter(g=>g.team===unit.team&&!g.kyciliaPost):uniType(unit,"delta-plus")?E.allEnemies(state,unit):[];}
   // Route planning for Blitzing Slash is optional; normal Move/Dash keeps the
   // shared destination selection and preview flow. Energy can be picked up at the endpoint.
   function uniCanPlanBlitz(unit,original){
@@ -205,7 +205,7 @@
   }
   function uniSupply(unit,done){if(!uniType(unit,"torohachi")||unit.zone!=="board"||uniCombatBlocked(unit.team)){done();return;}const play=()=>{grantUpgrade(unit,"shield",1);addLog("Supply : Amélioration Bouclier +1");renderAll();done();};if(isAiTeam(unit.team)){play();return;}exChoose(unit.team,[{name:"Amélioration Bouclier +1"}],"Supply · Après Secours",play,done);}
   function uniRescuePath(unit,path,done){
-    const targets=E.pathAdjacentTargets(path,state.garrisons.filter(g=>g.team===unit.team));const next=()=>{const target=targets.shift();if(!target||unit.zone!=="board"){renderAll();done();return;}if(!state.garrisons.includes(target)){next();return;}state.garrisons=state.garrisons.filter(g=>g!==target);state.vp[unit.team]+=D.rules.rescue.vp;E.recordGarrisonRescue(state,unit);addLog(`Critical Rescue : +${D.rules.rescue.vp} PV`);uniSupply(unit,next);};next();
+    const targets=E.pathAdjacentTargets(path,state.garrisons.filter(g=>g.team===unit.team&&!g.kyciliaPost));const next=()=>{const target=targets.shift();if(!target||unit.zone!=="board"){renderAll();done();return;}if(!state.garrisons.includes(target)){next();return;}state.garrisons=state.garrisons.filter(g=>g!==target);state.vp[unit.team]+=D.rules.rescue.vp;E.recordGarrisonRescue(state,unit);addLog(`Critical Rescue : +${D.rules.rescue.vp} PV`);uniSupply(unit,next);};next();
   }
   function uniUpgradeChoice(unit,types,label,done,skip=null){exChoose(unit.team,types.map(type=>({name:frUpgradeLabel(type),type})),label,x=>done(x.type),skip,x=>x.name,x=>A.chooseUpgrade(unit,false)===x.type?2:1);}
   function uniTransfer(unit,target,spend){
@@ -835,7 +835,9 @@
   function isAiTurn() { return !!state?.activeUnitId && isAiTeam(activeUnit()?.team); }
   function modeUnit() { return mode?.unitId ? state?.units?.find(unit=>unit.id===mode.unitId) : activeUnit(); }
   function weaponRange(weapon) { return Number.isFinite(weapon?.range)?weapon.range:weapon?.aoe?3:0; }
-  function dashBonus(unit) { return Math.max(0, Number(unit?.dashBonus)||(["chars-zaku","red-comet-zaku"].includes(unit?.id)?1:0)); }
+  // Coût en Chronologie d'une attaque ; Hyperspeed (Star One) : Hyper Bazooka -3, minimum 1.
+  function attackTimelineCost(attacker,weapon){const base=Math.max(0,weapon.timeline-(attacker.nextAttackDiscount||0));return attacker.hyperspeed&&weapon.id==="dx-gundam-hyper-bazooka"?Math.max(1,base-3):base;}
+  function dashBonus(unit) { return Math.max(0, Number(unit?.dashBonus)||(["chars-zaku","red-comet-zaku"].includes(unit?.id)?1:0))+(state&&unit&&E.vantageController(state)===unit.team?1:0); }
   function usesSpecialAoeLine(weapon){return ["twinBuster","warEdge","godDrill","breastFire","bopMissile","cannonFan"].includes(weapon?.aoe);}
   function inspectionWeaponsFor(unit){
     const tacticWeapons=(state?.hands?.[unit?.team]||[]).map(id=>getTactic(id,unit.team)).filter(card=>card?.timing==="ATTACK"&&(!card.unitOnly||card.unitOnly===(unit.originalId||unit.id))).map(card=>card.weapon);
@@ -1183,7 +1185,7 @@
     const setFormatTexts=()=>{for(const [selector,three,five] of formatTexts){const el=factionSelect.querySelector(selector);if(el)el.textContent=squadSize===5?five:three;}
       scenarioSelect?.classList.toggle("format-five",squadSize===5);};
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option five-option" data-edition="five"><strong>5 CONTRE 5 · DELUXE SET 01</strong><small>Équipes de 5 Unités et un vaisseau chacune (White Base, Musaï) · scénario Operation Ghost Colony</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option five-option" data-edition="five"><strong>5 CONTRE 5 · DELUXE SET 01</strong><small>Équipes de 5 Unités et un vaisseau chacune (White Base, Musaï) · scénarios Operation Star One et Operation Ghost Colony</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
         SFX.menuConfirm();
@@ -1618,7 +1620,7 @@
   function clearActivationTemporaryEffects(unit) {
     if(!unit)return;
     if(unit.longRangeAssault){unit.weapons=unit.weapons.map(w=>w.lraBase||w);unit.longRangeAssault=false;}
-    unit.veteranSwing=false;
+    unit.veteranSwing=false;unit.hyperspeed=false;
     if(unit.nextAttackIgnoreLos)unit.weapons=unit.weapons.map(w=>w.debris?w.lraBase:w);
     unit.nextAttackStrength=0;unit.nextAttackIgnoreLos=false;unit.nextAttackSpent=false;
     unit.tempStrength=0;
@@ -1711,6 +1713,12 @@
     return epoch===gameEpoch;
   }
 
+  // Operation Star One : tant que le poste de commandement de Kycilia tient, Zeon marque 5 PV en fin de Phase.
+  function scoreKyciliaPost(){
+    const post=E.kyciliaPost(state);if(!post)return;
+    state.vp[post.team]+=5;addLog(`Le poste de commandement de Kycilia tient — ${teamMeta(post.team).short} +5 PV`);
+    E.noteMatchEvent(state,{kind:"score",team:post.team,objective:"poste",vp:5});renderHeader();
+  }
   async function runPhaseTransition(finalPhase=false) {
     if(transitionBusy)return;
     const epoch=gameEpoch;
@@ -1727,6 +1735,7 @@
     if(finalPhase){
       showPhaseTransition({eyebrow:"DÉCOMPTE FINAL DES OBJECTIFS",title:"FIN DE PARTIE",subtitle:"Décompte des points d’Objectif de la Phase 2"});
       if(!await scoreClaimedObjectives(claimed,epoch))return;
+      scoreKyciliaPost();
       noteVpHistory();
       state.status="finished";
       state.winner=state.vp.fed===state.vp.zeon?(state.lastActivatedTeam||"zeon"):state.vp.fed>state.vp.zeon?"fed":"zeon";
@@ -1746,6 +1755,7 @@
 
     showPhaseTransition({eyebrow:"PHASE 1 TERMINÉE",title:"PHASE 2",subtitle:"Décompte des points d’Objectif avant la Phase 2"});
     if(!await scoreClaimedObjectives(claimed,epoch))return;
+    scoreKyciliaPost();
     noteVpHistory();
     addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
     state.phase=2;
@@ -1913,7 +1923,7 @@
       const modal=ensureModal();modal.innerHTML=`<div class="modal-card"><span class="eyebrow">JET D’INITIATIVE · D10</span><h2>${result.winner==="fed"?"LE JOUEUR 1":"LE JOUEUR 2"} COMMENCE</h2><p>JOUEUR 1 (${teamName("fed")}) ${roll.fed} · JOUEUR 2 (${teamName("zeon")}) ${roll.zeon}</p><p>${result.rolls.length>1?`Égalités relancées : ${text}`:""}</p><div class="modal-actions"><button class="primary-btn" id="initiative-continue">CONTINUER</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelector("#initiative-continue").onclick=()=>{closeModal();startActivation(true);};return;
     }
     let deployed = false;
-    let fromCarrier=false;
+    let fromCarrier=false,redeploying=false;
     if (unit.zone === "reserve") {
       const shieldsBefore=unit.upgrades?.shield||0;
       fromCarrier=state.units.some(u=>u.carrier&&u.team===unit.team);
@@ -1923,6 +1933,7 @@
         const hexes=E.carrierDeployHexes(state,unit.team);
         if(!hexes.length){state.activeUnitId=unit.id;state.activation={advanced:false,actionUsed:false,commandUsed:{},tacticUsed:{fed:false,zeon:false},timelineSpent:0};resolveBlockedDeployment(unit,true);return;}
         const best=hexes.slice().sort((a,b)=>A.positionScore(state,unit,b.q,b.r,D,E)-A.positionScore(state,unit,a.q,a.r,D,E))[0];
+        redeploying=!!unit.hasDeployed;
         E.beginDeploy(state,unit,best);
         state.carrierDeployChoice={unitId:unit.id};
       }else E.beginDeploy(state, unit);
@@ -1949,6 +1960,7 @@
     menuView = "main";
     state.justDeployedUnitId = deployed ? unit.id : null;
     if(!fromCarrier)state.carrierDeployChoice=null;
+    if(redeploying)offerNFieldDefense(unit);
     addLog(`${teamName(unit.team)} — ${unit.name} ${deployed ? (fromCarrier?"se déploie depuis son vaisseau":"se déploie sur la Base") : "commence son Activation"}`);
     // Livret p.12 : sans aucune case où Avancer une fois déployée, l'Unité Recharge (+1 Énergie, Chronologie +2)
     // et reste en Réserve.
@@ -2152,7 +2164,7 @@
     if (garrison) {
       const faction=factionForSide(garrison.team);
       const palette=sidePalette(garrison.team);
-      return { type:"garrison", id:garrison.id, team:garrison.team, faction, q:garrison.q, r:garrison.r, hp:garrison.hp, icon:assetPath(`assets/tokens/garrison-${palette}.webp`) };
+      return { type:"garrison", id:garrison.id, team:garrison.team, faction, q:garrison.q, r:garrison.r, hp:garrison.hp, kyciliaPost:!!garrison.kyciliaPost, icon:assetPath(garrison.kyciliaPost?"assets/tokens/kycilia-post.webp":`assets/tokens/garrison-${palette}.webp`) };
     }
     const objective = state.objectives.find(x => !x.carrierId&&x.q===q && x.r===r);
     if (objective&&!E.supplyScenario(state)) return { type:"objective", team:objective.owner || "neutral", objective };
@@ -2168,10 +2180,25 @@
     if(mode.type==="carrier-move")return false;
     const hull=E.unitAt(state,q,r);return !!hull?.carrierCells&&mode.targets.has(E.key(hull.q,hull.r));
   }
+  // N Field Defense (Star One, Réaction de Zeon) : une Unité alliée qui se redéploie le fait sur le point
+  // d'observation ou à côté.
+  function offerNFieldDefense(unit){
+    const card=getTactic("n-field-defense",unit.team),vantage=E.vantageObjective(state);
+    if(!card||!vantage||!inHand(unit.team,card.id)||isUsed(card.id,unit.team)||state.activation.tacticUsed?.[unit.team])return;
+    const hexes=[{q:vantage.q,r:vantage.r},...E.neighbors(vantage.q,vantage.r).map(([q,r])=>({q,r}))].filter(h=>(h.q===unit.q&&h.r===unit.r)||(!E.unitAt(state,h.q,h.r)&&!E.garrisonAt(state,h.q,h.r)&&!E.rwsAt(state,h.q,h.r)));
+    if(!hexes.length)return;
+    openResponse([card],played=>{
+      useResponse(played);closeModal();
+      const best=hexes.slice().sort((a,b)=>A.positionScore(state,unit,b.q,b.r,D,E)-A.positionScore(state,unit,a.q,a.r,D,E))[0];
+      unit.q=best.q;unit.r=best.r;state.carrierDeployChoice={unitId:unit.id,hexes};
+      addLog(`N Field Defense : ${unit.name} se redéploie sur le point d’observation ou à côté`);renderAll();
+    },()=>{closeModal();},{unit});
+  }
   // Cases de sortie encore proposées à l'Unité qui vient de se déployer depuis son vaisseau (rien fait d'autre).
   function carrierDeployChoices(){
     const choice=state?.carrierDeployChoice,unit=choice&&activeUnit();
     if(!unit||unit.id!==choice.unitId||mode||movementDraft||state.activation.advanced||state.activation.actionUsed||state.activation.timelineSpent||Object.keys(state.activation.commandUsed||{}).length)return null;
+    if(choice.hexes)return choice.hexes.filter(h=>(h.q===unit.q&&h.r===unit.r)||(!E.unitAt(state,h.q,h.r)&&!E.garrisonAt(state,h.q,h.r)));
     return E.carrierDeployHexes(state,unit.team).concat([{q:unit.q,r:unit.r}]);
   }
   function carrierDeployRepick(q,r){
@@ -2695,6 +2722,12 @@
       const tx=x0+tower.q*dx, ty=y0+(tower.r+(tower.q&1)*.5)*dy,holder=E.unitAt(state,tower.q,tower.r);
       cells+=`<g class="command-tower ${holder&&!holder.disabled?holder.team:""}" data-iso-q="${tower.q}" data-iso-r="${tower.r}" aria-label="Tour de commandement"><title>Tour de commandement — tant qu’une de vos Unités est sur cette case, toutes vos Unités ont Force +1 en attaque (+2 avec les deux tours)</title><polygon points="${hexPoints(tx,ty,13)}"></polygon><text x="${tx}" y="${ty+3.5}" text-anchor="middle">TC</text></g>`;
     }
+    for(const launch of state.evacLaunches||[]){
+      const lx=x0+launch.q*dx, ly=y0+(launch.r+(launch.q&1)*.5)*dy;
+      cells+=`<g class="evac-launch ${E.evacPinned(state,launch)?"pinned":""}" data-iso-q="${launch.q}" data-iso-r="${launch.r}" aria-label="Capsule d’évacuation"><title>Capsule d’évacuation de la White Base — une Unité de la Fédération dessus ou à côté la secourt (TL2, +5 PV)${E.evacPinned(state,launch)?" · bloquée : une Unité de Zeon est dessus":""}</title><image href="${assetPath("assets/tokens/evacuation-launch.webp")}" x="${lx+2}" y="${ly-22}" width="20" height="20"></image></g>`;
+    }
+    const vantage=E.vantageObjective(state);
+    if(vantage){const vx=x0+vantage.q*dx,vy=y0+(vantage.r+(vantage.q&1)*.5)*dy;cells+=`<g class="vantage-tag" data-iso-q="${vantage.q}" data-iso-r="${vantage.r}"><title>Point d’observation : son contrôleur gagne Sprint +1 pour toutes ses Unités</title><text x="${vx}" y="${vy-17}" text-anchor="middle">VUE · SPRINT +1</text></g>`;}
     // Coques des vaisseaux : les trois cases, la proue marquée d'un chevron tourné dans le sens de la marche.
     const bowAngle=ship=>{const [f,m]=ship.carrierCells;const fx=f.q*dx,fy=(f.r+(f.q&1)*.5)*dy,mx=m.q*dx,my=(m.r+(m.q&1)*.5)*dy;return Math.atan2(fy-my,fx-mx)*180/Math.PI+90;};
     for(const ship of state.units.filter(u=>u.carrierCells&&u.zone==="board")){
@@ -2836,7 +2869,7 @@
     $("#active-hud").innerHTML=unitHudHtml(unit,{showAi:true});
   }
 
-  function hasOwnGarrisonInRange(unit, range=1, requireLos=false) { return state.garrisons.some(g=>g.team===unit.team && E.distance(unit,g)<=range && (!requireLos||E.hasLineOfSight(state,unit,g))); }
+  function hasOwnGarrisonInRange(unit, range=1, requireLos=false) { return state.garrisons.some(g=>g.team===unit.team&&!g.kyciliaPost && E.distance(unit,g)<=range && (!requireLos||E.hasLineOfSight(state,unit,g))); }
   function adjacentObjectives(unit) { return E.objectiveCandidates(state,unit); }
 
   function captureObjective(unit,objective,label) {
@@ -2949,6 +2982,8 @@
       unit.fusionCharges>0?item("Fusion Charges",a.fusionUsed?"DÉJÀ POSÉES CE TOUR":`POSER · ${unit.fusionCharges} EN RÉSERVE · PORTÉE 3`,"fusion-charge",!!a.fusionUsed||!E.fusionChargeDestinations(state,unit).length):"",
       item("Recharger","+1 ÉNERGIE · TL2","energize",a.actionUsed),
       item("Secourir","GARNISON · TL2","rescue",a.actionUsed||!hasOwnGarrisonInRange(unit)),
+      E.evacRescueTargets(state,unit).length?item("Secourir une capsule","WHITE BASE · +5 PV · TL2","evac-rescue",a.actionUsed):"",
+      amuroAvailable(unit)?item("Guidage d’Amuro","CAPSULE · 3 CASES","amuro"):"",
       unit.command?item(unit.command.name,attackPrepCommandExpired(unit,unit.command)?"PLUS D’ATTAQUE":commandEnergyLabel(unit,unit.command),"ability",!canUseCommandAbilityFromMenu(unit,unit.command)||annihilateUnavailable):"",
       unit.command2?item(unit.command2.name,attackPrepCommandExpired(unit,unit.command2)?"PLUS D’ATTAQUE":commandEnergyLabel(unit,unit.command2),"ability2",!canUseCommandAbilityFromMenu(unit,unit.command2)):"",
       item("Tactique",`${state.hands[unit.team].filter(id=>!isUsed(id,unit.team)).length} CARTES`,"tactics"),
@@ -3356,6 +3391,8 @@
       state.activation.actionUsed=true; payTimeline(unit,2); unit.energy+=1;
       addLog(`${unit.name} se recharge : Énergie +1`); renderAll();
     } else if (action==="rescue") rescueGarrison(unit,1,true);
+    else if (action==="evac-rescue") rescueEvac(unit);
+    else if (action==="amuro") amuroGuide(unit);
     else if (action==="ability") useUnitAbility(unit,1);
     else if (action==="ability2") useUnitAbility(unit,2);
   }
@@ -3391,8 +3428,20 @@
     else{state.activation.advanced=true;payTimeline(unit,D.rules.advance.timeline);}
     addLog(`${unit.name} ${kind==="dash"?"sprinte":"avance"} de ${move.cost} case${move.cost>1?"s":""} (${move.lead==="back"?"poupe":"proue"} en tête)`);
     SFX.dash?.();menuOpen=true;menuView="main";
-    afterUnitMove(unit,kind,onDone,true);
-    renderAll();
+    const proceed=()=>{afterUnitMove(unit,kind,onDone,true);renderAll();};
+    if(E.whiteBaseCanCrash(state,unit)){offerCarrierCrash(unit,proceed);return;}
+    proceed();
+  }
+  // Operation Star One : en fin de déplacement près d'un Objectif de la forteresse, la Fédération peut échouer la
+  // White Base volontairement (désactivée, aucun PV pour Zeon, capsules d'évacuation sur les 4 Objectifs).
+  function offerCarrierCrash(unit,proceed){
+    const crash=()=>{E.crashWhiteBase(state,unit);state.activation.actionUsed=true;state.activation.advanced=true;renderAll();proceed();};
+    if(isAiTeam(unit.team)){addLog(`IA · ${unit.name} s’échoue sur la forteresse`);crash();return;}
+    const modal=ensureModal();
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">OPERATION STAR ONE // WHITE BASE</span><h2>Échouer la White Base ?</h2><p>La White Base est sur un Objectif de la forteresse ou à côté. Échouée, elle est désactivée (son jeton quitte la Chronologie, Zeon ne marque pas ses 15 PV) et ses 4 capsules d’évacuation apparaissent sur les Objectifs 1 à 4 : chacune rapporte 5 PV une fois secourue.</p><div class="modal-actions"><button class="action-btn" id="crash-no">Non, rester opérationnelle</button><button class="primary-btn" id="crash-yes">Échouer la White Base</button></div></div>`;
+    modal.classList.add("show");lockResolutionModal(modal,"#crash-no");
+    modal.querySelector("#crash-yes").addEventListener("click",()=>{closeModal();crash();});
+    modal.querySelector("#crash-no").addEventListener("click",()=>{closeModal();proceed();});
   }
   // IA : une position d'où le vaisseau a une cible, sinon la plus proche des ennemis et des Objectifs, sans s'exposer
   // inutilement au contact (les Unités ennemies au corps à corps l'entourent vite).
@@ -4192,7 +4241,7 @@
     options=uniScopedOptions(attacker,targets,options);
     clearAdvanceUndo(attacker);
     if(options.onDeclare)options.onDeclare();
-    if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));}
+    if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,attackTimelineCost(attacker,weapon));}
     attacker.nextAttackDiscount=0;
     let first=targets[0];
     let surrogate=first.weapons?first:{...first,upgrades:{shield:0,speed:0,strength:0},statuses:{slow:false,fracture:false,disarm:false}};
@@ -4294,7 +4343,7 @@
     const committedOptions=options.attackCommitted?options:{...options,attackCommitted:true};
     if(!options.attackCommitted){
       clearAdvanceUndo(attacker);
-      if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));}
+      if(!options.free){state.activation.actionUsed=true;payTimeline(attacker,attackTimelineCost(attacker,weapon));}
       attacker.nextAttackDiscount=0;attacker.lastShotBonus=false;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
       attacker.lastWeaponTimeline=weapon.timeline;attacker.attackDamagedIds=[];attacker.lastWeaponEffect=weapon.effect||null;
@@ -4380,6 +4429,18 @@
     }
     const damage=Math.max(0,amount);
     garrison.hp=Math.max(0,garrison.hp-damage);
+    if(garrison.kyciliaPost){
+      // Operation Star One : poste de commandement de Kycilia (10 HP). Détruit : 10 PV en Phase 1, 5 PV en Phase 2.
+      addLog(`${label} : le poste de commandement de Kycilia subit ${damage} Dégâts (${garrison.hp}/${garrison.maxHp})`);
+      const destroyed=garrison.hp===0;
+      if(destroyed){
+        const vp=state.phase===1?10:5,scoringTeam=garrison.team==="fed"?"zeon":"fed";
+        state.garrisons=state.garrisons.filter(g=>g.id!==garrison.id);state.vp[scoringTeam]+=vp;
+        addLog(`Poste de commandement de Kycilia détruit — ${teamMeta(scoringTeam).short} +${vp} PV`);
+        E.noteMatchEvent(state,{kind:"post",team:scoringTeam,unit:source?.name||"",vp});
+      }
+      return {damage,destroyed,q,r};
+    }
     addLog(`${label} : ${garrison.team===source.team?"la Garnison alliée":"la Garnison ennemie"} subit ${damage} Dégâts`);
     const destroyed=garrison.hp===0;
     if(destroyed){
@@ -4401,7 +4462,7 @@
 
 
   // Unités ayant subi des Dégâts de l'attaque en cours (Sayla's Encouragement, Crowd Control…).
-  function noteAttackDamage(attacker,target,applied){recordCombatStat(attacker,target,applied);if(applied?.taken>0&&Array.isArray(attacker?.attackDamagedIds)&&target&&!attacker.attackDamagedIds.includes(target.id))attacker.attackDamagedIds.push(target.id);}
+  function noteAttackDamage(attacker,target,applied){recordCombatStat(attacker,target,applied);if(applied?.taken>0&&target?.weapons&&attacker?.weapons)target.lastHitBy=attacker.id;if(applied?.taken>0&&Array.isArray(attacker?.attackDamagedIds)&&target&&!attacker.attackDamagedIds.includes(target.id))attacker.attackDamagedIds.push(target.id);}
   // Bilan par Unité pour l'image de fin de partie : Dégâts infligés en attaque et Unités ennemies détruites.
   function recordCombatStat(attacker,target,applied){
     if(!state||!attacker?.weapons||!target||!(applied?.taken>0))return;
@@ -4612,7 +4673,7 @@
       clearAdvanceUndo(attacker);
       if(!options.free){
         state.activation.actionUsed=true;
-        payTimeline(attacker,Math.max(0,weapon.timeline-attacker.nextAttackDiscount));
+        payTimeline(attacker,attackTimelineCost(attacker,weapon));
       }
       attacker.nextAttackDiscount=0;
       if(weapon.id==="tail-blade")attacker.attackedWithTailBlade=true;
@@ -5548,7 +5609,7 @@
   }
 
   function rescueGarrison(unit,range,useAction,onSuccess=null,onComplete=()=>{},options={}) {
-    const targets=state.garrisons.filter(g=>g.team===unit.team&&(!options.onlyId||g.id===options.onlyId)&&E.distance(unit,g)<=range&&(!options.requireLos||E.hasLineOfSight(state,unit,g))).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b));
+    const targets=state.garrisons.filter(g=>g.team===unit.team&&!g.kyciliaPost&&(!options.onlyId||g.id===options.onlyId)&&E.distance(unit,g)<=range&&(!options.requireLos||E.hasLineOfSight(state,unit,g))).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b));
     if (!targets.length) { addLog("Aucune Garnison alliée à portée de Secours");renderAll();return false; }
     const commit=target=>{
       clearAdvanceUndo(unit);
@@ -5697,7 +5758,7 @@
     return [...E.reachable(state,mover,2).keys()].map(k=>{const [q,r]=E.fromKey(k);return {q,r};}).filter(h=>!(h.q===garrison.q&&h.r===garrison.r)&&E.emptyHex(state,h.q,h.r));
   }
   function dxMoveGarrison(unit,label,score,after){
-    const movable=state.garrisons.filter(g=>g.team===unit.team&&dxGarrisonMoves(g).length);
+    const movable=state.garrisons.filter(g=>g.team===unit.team&&!g.kyciliaPost&&dxGarrisonMoves(g).length);
     exChoose(unit.team,movable,`${label.toUpperCase()} // CHOISIR UNE GARNISON`,garrison=>{
       exSelectHex(unit,dxGarrisonMoves(garrison),`${label} : choisissez la nouvelle case de la Garnison (2 cases max)`,h=>{garrison.q=h.q;garrison.r=h.r;addLog(`${label} : une Garnison se déplace en ${h.q},${h.r}`);renderAll();after(garrison);},()=>after(garrison),h=>score(garrison,h));
     },()=>{menuOpen=true;renderAll();},g=>`Garnison en ${g.q},${g.r}`,g=>Math.max(...dxGarrisonMoves(g).map(h=>score(g,h))));
@@ -5717,7 +5778,11 @@
     if(card.id==="clean-shot"&&!foes.some(t=>dxInRange(unit,t,3)))return "Aucune Unité ennemie à Portée 3";
     if(card.id==="pin-down"&&!foes.some(t=>dxInRange(unit,t,2)))return "Aucune Unité ennemie à Portée 2";
     if(card.id==="dominion-of-zeong"&&(unit.originalId||unit.id)!=="zeong")return "Utilisable uniquement quand Zeong est actif";
-    if(["white-base-support","guerrilla-tactics"].includes(card.id)&&!state.garrisons.some(g=>g.team===unit.team&&dxGarrisonMoves(g).length))return "Aucune Garnison alliée ne peut se déplacer";
+    if(card.id==="hyperspeed"&&(unit.originalId||unit.id)!=="dx-gundam")return "Utilisable uniquement quand Gundam [Committed to the End] est actif";
+    if(card.id==="amuros-guidance"&&!(state.evacLaunches||[]).some(l=>l.team===unit.team&&!E.evacPinned(state,l)))return "Aucune capsule d’évacuation alliée ne peut se déplacer";
+    if(card.id==="casvals-vengeance"&&!state.units.some(z=>z.team===unit.team&&z.zone==="board"&&(z.originalId||z.id)==="zeong"))return "Zeong n’est pas sur le champ de bataille";
+    if(card.id==="kycilias-final-stand"&&!kyciliaStandTargets(unit.team).length)return "Aucune Unité ennemie à Portée 3 d’un Objectif que vous contrôlez";
+    if(["white-base-support","guerrilla-tactics"].includes(card.id)&&!state.garrisons.some(g=>g.team===unit.team&&!g.kyciliaPost&&dxGarrisonMoves(g).length))return "Aucune Garnison alliée ne peut se déplacer";
     if(card.id==="three-pronged-assault"&&(unit.originalId||unit.id)!=="rick-dom")return "Utilisable uniquement quand Rick Dom est actif";
     if(card.id==="three-man-team"&&!dxThreeManOptions(unit.team).length)return "Aucun Gundam, Guncannon ou Guntank allié ne peut attaquer avec une arme de Chronologie 2";
     if(card.id==="minefield-cascade"){
@@ -5741,8 +5806,72 @@
     if(card.id==="zeonic-devotion"&&!state.units.some(z=>z.team===unit.team&&z.zone==="board"&&E.hasTrait(z,"trait-zeon")&&E.allEnemies(state,z).some(t=>dxInRange(z,t,2))))return "Aucune Unité Zeon alliée n’a d’ennemi à Portée 2";
     return "";
   }
+  // --- Operation Star One : cartes, capsules d'évacuation, guidage d'Amuro --------------------------------
+  const drawOne=(team,label)=>{if(state.tacticDecks[team]?.length){state.hands[team].push(state.tacticDecks[team].shift());addLog(`${label} : Pioche 1`);}};
+  function kyciliaStandTargets(team){return E.livingEnemies(state,{team}).filter(e=>!e.carrier&&state.objectives.some(o=>o.owner===team&&E.distance(o,e)<=3));}
+  // Une capsule est mieux près des Unités alliées et loin des ennemis.
+  function evacScore(team,h){const allies=state.units.filter(u=>u.team===team&&u.zone==="board"&&!u.carrier),foes=E.livingEnemies(state,{team}).filter(u=>!u.carrier);
+    return -(allies.length?Math.min(...allies.map(u=>E.distance(u,h))):9)*2+(foes.length?Math.min(...foes.map(u=>E.distance(u,h))):9);}
+  // Déplace des capsules l'une après l'autre (count capsules, steps cases chacune), puis next().
+  function moveEvacLaunches(actor,count,steps,label,next){
+    const used=new Set();
+    const step=left=>{
+      const movable=(state.evacLaunches||[]).filter(l=>l.team===actor.team&&!E.evacPinned(state,l)&&!used.has(l.id));
+      if(!left||!movable.length){renderAll();next();return;}
+      exChoose(actor.team,movable,`${label.toUpperCase()} · CAPSULE`,launch=>{
+        used.add(launch.id);
+        exSelectHex(actor,E.evacDestinations(state,launch,steps),`${label} : nouvelle case de la capsule (${steps} cases au plus)`,h=>{launch.q=h.q;launch.r=h.r;addLog(`${label} : une capsule d’évacuation se déplace`);step(left-1);},()=>step(left-1),h=>evacScore(actor.team,h));
+      },()=>{renderAll();next();},l=>`Capsule en ${l.q},${l.r}`,l=>-evacScore(actor.team,l));
+    };
+    step(count);
+  }
+  function starOneTactic(card,unit,done){
+    if(card.id==="hyperspeed"){markCommand(card);unit.hyperspeed=true;addLog("Hyperspeed : Hyper Bazooka coûte Chronologie -3 (minimum 1) pendant cette Activation");done();return;}
+    if(card.id==="amuros-guidance"){markCommand(card);moveEvacLaunches(unit,2,2,"Amuro’s Guidance",()=>{drawOne(unit.team,"Amuro’s Guidance");done();});return;}
+    if(card.id==="n-field-assault"){
+      markCommand(card);
+      const label={shield:"Bouclier",speed:"Vitesse",strength:"Force"};
+      if(E.vantageController(state)===unit.team){for(const type of ["shield","speed","strength"])grantUpgrade(unit,type,1);addLog(`N Field Assault : ${unit.name} gagne 1 Amélioration de chaque type (point d’observation contrôlé)`);done();return;}
+      exChoose(unit.team,["shield","speed","strength"],"N FIELD ASSAULT · AMÉLIORATION",type=>{grantUpgrade(unit,type,1);addLog(`N Field Assault : ${unit.name} gagne 1 Amélioration ${label[type]}`);done();},null,type=>label[type],type=>type===A.chooseUpgrade(unit,true)?2:1);
+      return;
+    }
+    if(card.id==="casvals-vengeance"){
+      const zeong=state.units.find(z=>z.team===unit.team&&z.zone==="board"&&(z.originalId||z.id)==="zeong");markCommand(card);
+      const finish=()=>{
+        const post=E.kyciliaPost(state);
+        if(post&&state.phase===2&&E.distance(zeong,post)===1){state.garrisons=state.garrisons.filter(g=>g!==post);state.vp[unit.team]+=10;addLog("Casval’s Vengeance : Zeong détruit le poste de commandement de Kycilia — +10 PV");E.noteMatchEvent(state,{kind:"post",team:unit.team,unit:zeong.name,vp:10});}
+        done();
+      };
+      const started=E.reachable(state,zeong,2).size&&startMoveFor(zeong,2,0,"Casval’s Vengeance",moved=>afterUnitMove(zeong,"ability",finish,moved),{allowStay:true});
+      if(!started){finish();return;}
+      if(isAiTeam(unit.team)){const post=E.kyciliaPost(state);const keys=[...E.reachable(state,zeong,2).keys()].map(k=>{const [q,r]=E.fromKey(k);return {q,r};});
+        const best=post?keys.sort((a,b)=>E.distance(a,post)-E.distance(b,post))[0]:keys.sort((a,b)=>A.positionScore(state,zeong,b.q,b.r,D,E)-A.positionScore(state,zeong,a.q,a.r,D,E))[0];
+        if(best)aiPreferredTargetKey=E.key(best.q,best.r);scheduleAiResolveMode();}
+      return;
+    }
+    if(card.id==="kycilias-final-stand"){
+      markCommand(card);
+      const struck=[];
+      const hit=(left,next)=>{const options=kyciliaStandTargets(unit.team).filter(e=>!struck.includes(e.id));if(!left||!options.length){next();return;}
+        exChoose(unit.team,options,`KYCILIA’S FINAL STAND · CIBLE ${3-left}/2`,foe=>{struck.push(foe.id);damageUnitResolved(unit,foe,1,"Kycilia’s Final Stand","direct",()=>hit(left-1,next));},()=>next(),foe=>`${foe.name} · HP ${foe.hp}`,foe=>foe.hp<=1?50+(foe.vp||0):10-foe.hp*.2);};
+      hit(2,()=>{if(E.kyciliaPost(state))drawOne(unit.team,"Kycilia’s Final Stand");done();});
+      return;
+    }
+  }
+  function rescueEvac(unit){
+    const targets=E.evacRescueTargets(state,unit);if(!targets.length)return;
+    const commit=launch=>{clearAdvanceUndo(unit);state.activation.actionUsed=true;payTimeline(unit,2);state.evacLaunches=state.evacLaunches.filter(l=>l!==launch);state.vp[unit.team]+=5;
+      addLog(`${unit.name} secourt une capsule d’évacuation de la White Base — +5 PV`);E.noteMatchEvent(state,{kind:"evac",team:unit.team,unit:unit.name,vp:5});menuOpen=true;renderAll();};
+    if(targets.length===1){commit(targets[0]);return;}
+    exChoose(unit.team,targets,"SECOURIR UNE CAPSULE",commit,()=>{menuOpen=true;renderAll();},l=>`Capsule en ${l.q},${l.r}`,()=>1);
+  }
+  // Guidage d'Amuro : pendant chaque Activation du RX-78-2, COMMAND : une capsule alliée se déplace de 3 cases.
+  function amuroAvailable(unit){return !!D.map.starOne&&(unit?.originalId||unit?.id)==="dx-gundam"&&unit.zone==="board"&&!state.activation.amuroUsed&&(state.evacLaunches||[]).some(l=>l.team===unit.team&&!E.evacPinned(state,l));}
+  function amuroGuide(unit){if(!amuroAvailable(unit))return;state.activation.amuroUsed=true;clearAdvanceUndo(unit);moveEvacLaunches(unit,1,3,"Guidage d’Amuro",()=>{menuOpen=true;renderAll();});}
+
   function dxUseTactic(card,unit){
     const done=()=>{menuOpen=true;renderAll();};
+    if(["hyperspeed","amuros-guidance","n-field-assault","casvals-vengeance","kycilias-final-stand"].includes(card.id)){starOneTactic(card,unit,done);return;}
     if(card.id==="patch-system"){
       markCommand(card);const repair=Math.min(2,unit.maxHp-unit.hp);unit.hp+=repair;unit.statuses={slow:false,fracture:false,disarm:false};
       addLog(`Patch System : ${unit.name} répare ${repair} Dégât(s) et retire ses effets de statut`);done();return;
@@ -6275,7 +6404,7 @@
     const command2=unit.command2;
     const can1=canUseCommandAbility(unit,command1);
     if((unit.originalId||unit.id)==="torohachi"){
-      if(can1&&state.garrisons.some(g=>g.team===unit.team&&uniInRange(unit,g,3)))return {slot:1,score:82};
+      if(can1&&state.garrisons.some(g=>g.team===unit.team&&!g.kyciliaPost&&uniInRange(unit,g,3)))return {slot:1,score:82};
       if(canUseCommandAbility(unit,command2)&&unit.upgrades.strength>0&&uniTargets(unit).some(t=>t.team===unit.team&&t.londoBell))return {slot:2,score:44};return null;
     }
     if(unit.rwsType){
@@ -6355,6 +6484,7 @@
 
   function aiTakePrimary(unit) {
     if(!unit||unit.id!==state.activeUnitId||unit.zone!=="board"){aiBusy=false;return;}
+    if(unit.disabled){aiFinishTurn(unit);return;}
     if(state.activation.actionUsed){aiFinishTurn(unit);return;}
     const normalAttack=A.chooseAttack(state,unit,D,E);
     const tacticAttack=A.tacticAttacksFrom?.(state,unit,D,E)?.[0]||null;
@@ -6380,7 +6510,11 @@
         aiWaitForSettled(unit,()=>aiFinishTurn(unit));return;
       }
     }
-    const rescue=state.garrisons.filter(garrison=>garrison.team===unit.team&&E.distance(unit,garrison)<=1).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b))[0];
+    if(E.evacRescueTargets(state,unit).length&&(!attack||attack.score<140)){
+      addLog(`IA · ${unit.name} secourt une capsule d’évacuation`);renderAll();rescueEvac(unit);
+      aiWaitForSettled(unit,()=>aiFinishTurn(unit));return;
+    }
+    const rescue=state.garrisons.filter(garrison=>garrison.team===unit.team&&!garrison.kyciliaPost&&E.distance(unit,garrison)<=1).sort((a,b)=>E.distance(unit,a)-E.distance(unit,b))[0];
     if(rescue&&(!attack||attack.score<(A.hardOn(state,"rescue")?95:68))){
       addLog(`IA · ${unit.name} choisit le Secours pour marquer des points`);renderAll();
       rescueGarrison(unit,1,true);
@@ -6487,6 +6621,7 @@
           }
         }
       }
+      if(amuroAvailable(unit)){addLog("IA · Guidage d’Amuro");amuroGuide(unit);aiWaitForSettled(unit,takePrimary);return;}
       if(unit.zone==="board"&&unit.fusionCharges>0&&!state.activation.fusionUsed&&E.fusionChargeDestinations(state,unit).length){
         addLog("IA · pose des Fusion Charges");useFusionCharges(unit,takePrimary);return;
       }

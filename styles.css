@@ -2948,3 +2948,10 @@ body.dice-kept #game-modal.show { z-index: 70; }
 .command-tower text { fill:#e8f3fb; font-size:8.5px; font-weight:900; }
 .hex.deploy-choice polygon { fill:#1c4a3a; stroke:#7ce5bc; }
 body.cb .carrier-hull.side-red polygon { stroke:#ff9a1f; }
+
+/* fr80 — Operation Star One : capsules d'évacuation, point d'observation */
+.evac-launch { pointer-events:none; }
+.evac-launch image { filter:drop-shadow(0 0 3px #36b7ff); }
+.evac-launch.pinned image { opacity:.55; filter:grayscale(1); }
+.vantage-tag { pointer-events:none; }
+.vantage-tag text { fill:#ffe08a; font-size:7px; font-weight:900; letter-spacing:.04em; paint-order:stroke; stroke:#07111d; stroke-width:2.4px; }

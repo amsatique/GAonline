@@ -280,12 +280,14 @@
 
   function attackScore(state, unit, target, weapon, engine, isGarrison = false) {
     const stats = attackOutcomeStats(state, unit, target, weapon, engine);
-    const vp = isGarrison ? 2 : (target.vp || 0);
+    // Operation Star One : le poste de Kycilia vaut 10 PV (Phase 1) ou 5 PV (Phase 2) et en rapporte 5 à Zeon par Phase.
+    const vp = isGarrison ? (target.kyciliaPost ? (state.phase===1?15:10) : 2) : (target.vp || 0);
     // Only reward damage that can actually matter.  Six damage into a 1 HP Garrison
     // is not six times as valuable as one damage, which prevents expensive weapons
     // from winning the heuristic purely through overkill.
     let score = stats.usefulDamage * 10 + stats.killChance * vp * 24 - weapon.timeline * (hardOn(state,"tempo")?10:6);
     if (isGarrison) score += 24;
+    if (target.kyciliaPost) score += 12;
     if(engine.carriedObjective(state,target))score+=stats.killChance*100+(["push2","push1Slow"].includes(weapon.critical)?stats.criticalChance*65:0)+(weapon.preAttack==="pull1"?40:0);
     if (stats.killChance >= 0.5) score += 8;
     if (target.statuses?.fracture && stats.expectedTaken >= 3) score += 18;
@@ -584,6 +586,8 @@
       // toward the end of a Phase when each Objective is about to score.
       score += objectiveOpportunityAt(state, unit, q, r, data, engine).score * 0.62;
     }
+    // Operation Star One : les Unités de la Fédération vont secourir les capsules d'évacuation.
+    if(!unit.carrier)for(const launch of state.evacLaunches||[]){if(launch.team!==unit.team||engine.evacPinned(state,launch))continue;const d=engine.distance(probe,launch);score+=d<=1?34:Math.max(0,14-d*2);}
     for (const garrison of state.garrisons) {
       const distance = engine.distance(probe, garrison);
       if (garrison.team === unit.team && distance <= 1) score += hardOn(state,"rescue")?64:44;
@@ -596,7 +600,7 @@
     // energizing forever. Carriers keep their separate retreat preference.
     if(!attack&&!engine.carriedObjective(state,unit)&&strategy?.posture!=="defend"){
       const enemies=engine.allEnemies(simulatedState,probe);
-      const friendlyGarrisons=state.garrisons.filter(g=>g.team===unit.team);
+      const friendlyGarrisons=state.garrisons.filter(g=>g.team===unit.team&&!g.kyciliaPost);
       const distanceToGoal=Math.min(Infinity,...enemies.map(e=>Math.max(0,engine.distance(probe,e)-1)),...friendlyGarrisons.map(g=>Math.max(0,engine.distance(probe,g)-1)));
       if(Number.isFinite(distanceToGoal))score-=5*distanceToGoal;
     }
@@ -680,7 +684,7 @@
     const remote=engine.ownRws(state,unit),rwsAllies=engine.deployedRws(state,unit.team),enemyUnits=engine.livingEnemies(state,unit);
     const scores = {
       "psycho-frame-overload": sumUpgrades(unit)>0&&engine.allEnemies(state,unit).some(t=>engine.distance(unit,t)<=2&&engine.hasLineOfSight(state,unit,t))?32+sumUpgrades(unit)*14:-Infinity,
-      "critical-rescue": card.id==="critical-rescue"?(()=>{const gs=state.garrisons.filter(g=>g.team===unit.team);const path=engine.bestMovementPath(state,unit,5,{},null,gs);return path&&engine.pathAdjacentTargets(path,gs).length?65+25*engine.pathAdjacentTargets(path,gs).length:-Infinity;})():-Infinity,
+      "critical-rescue": card.id==="critical-rescue"?(()=>{const gs=state.garrisons.filter(g=>g.team===unit.team&&!g.kyciliaPost);const path=engine.bestMovementPath(state,unit,5,{},null,gs);return path&&engine.pathAdjacentTargets(path,gs).length?65+25*engine.pathAdjacentTargets(path,gs).length:-Infinity;})():-Infinity,
       "swift-appropriation": state.units.some(t=>t!==unit&&t.zone==="board"&&t.team!==unit.team&&engine.distance(unit,t)<=3&&engine.hasLineOfSight(state,unit,t)&&(t.energy||sumUpgrades(t)))?75:-Infinity,
       "full-system-burn": unit.londoBell&&!state.activation.advanced?48:-Infinity,
       // Une Amélioration gratuite : vaut plus sur une Unité qui en a peu (les mêmes seuils que les autres cartes de Commandement, 50+).
@@ -726,6 +730,12 @@
       "breaker-sweep": 58,
       "clean-shot": state.units.some(enemy=>enemy.team!==unit.team&&enemy.zone==="board"&&enemy.hp<=1&&engine.distance(unit,enemy)<=3) ? 80 : 52,
       "pin-down": 60,
+      // Operation Star One
+      "hyperspeed": (unit.originalId||unit.id)==="dx-gundam"&&!state.activation?.actionUsed&&(unit.weapons||[]).some(w=>w.id==="dx-gundam-hyper-bazooka"&&engine.legalWeaponTargets(state,unit,w).length) ? 72 : -Infinity,
+      "amuros-guidance": (state.evacLaunches||[]).filter(l=>l.team===unit.team&&!engine.evacPinned(state,l)).length ? 64 : -Infinity,
+      "n-field-assault": engine.vantageController(state)===unit.team ? 84 : 50,
+      "casvals-vengeance": state.phase===2&&engine.kyciliaPost(state)&&state.units.some(z=>z.team===unit.team&&z.zone==="board"&&(z.originalId||z.id)==="zeong"&&engine.distance(z,engine.kyciliaPost(state))<=3) ? 95 : -Infinity,
+      "kycilias-final-stand": state.objectives.some(o=>o.owner===unit.team&&state.units.some(e=>e.team!==unit.team&&e.zone==="board"&&!e.disabled&&engine.distance(o,e)<=3)) ? 62 : -Infinity,
       "dominion-of-zeong": 66,
       "all-in": 70,
       "three-man-team": 76,
@@ -917,7 +927,7 @@
     }
     if(card.id==="neutralize")return context.attackerAlive!==false&&(context.neutralizeValue===undefined||context.neutralizeValue>=18);
     if(card.id==="iron-blooded-tenacity")return true;
-    if (["iron-grip", "shield-recovery", "logistics-relay", "exploited-chaos"].includes(card.id)) return true;
+    if (["iron-grip", "shield-recovery", "logistics-relay", "exploited-chaos", "n-field-defense"].includes(card.id)) return true;
     return false;
   }
 

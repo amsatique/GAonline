@@ -299,7 +299,7 @@
     if (!unit || unit.carrier || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
     const elevation = elevationAt(state, unit.q, unit.r);
     return (state.garrisons || []).filter(garrison =>
-      garrison.team !== unit.team &&
+      garrison.team !== unit.team && !garrison.kyciliaPost &&
       distance(unit, garrison) === 1 &&
       elevationAt(state, garrison.q, garrison.r) === elevation
     );
@@ -614,6 +614,8 @@
     const energy = DATA.map.featureCoordinates.energy.map(([q,r], index) => ({ id: `energy-${index+1}`, q, r }));
     const objectives = DATA.map.featureCoordinates.objectives.map(([q,r], index) => ({ id: `obj-${index+1}`, number:index+1, q, r, owner: null, carrierId:null, vp:DATA.map.objectiveValues?.[index]??5 }));
     const rws=units.filter(u=>u.rwsType).map(u=>({...DATA.rwsTypes[u.rwsType],rwsType:u.rwsType,entityType:"rws",id:`rws-${u.id}-${u.team}`,ownerId:u.id,team:u.team,maxHp:1,zone:"supply",q:null,r:null}));
+    // Operation Star One : poste de commandement de Kycilia (structure de Zeon, 10 HP).
+    if (DATA.map.featureCoordinates.kyciliaPost) { const [q,r]=DATA.map.featureCoordinates.kyciliaPost; garrisons.push({ id:"kycilia-post", team:"zeon", q, r, hp:10, maxHp:10, kyciliaPost:true }); }
     const state = {
       scenarioId: DATA.map.id, phase: 1, round: 1, status: "playing", board: boardData(), units, garrisons, upgrades, energy, objectives,rws,
       interactionPoints:(DATA.map.featureCoordinates.interactionPoints||[]).map(([q,r],index)=>({id:`ip-${index+1}`,q,r})), fusionCharges:[],
@@ -624,6 +626,12 @@
       timelineSeqCounter: units.length, lastActivatedTeam: null,
       activation: { advanced: false, actionUsed: false, commandUsed: {}, tacticUsed: { fed: false, zeon: false }, timelineSpent: 0 }, winner: null
     };
+    // Cartes propres au scénario : les 3 du camp + 6 cartes du paquet choisi (les premières, dans l'ordre du paquet).
+    if (DATA.map.scenarioTactics) for (const team of ["fed","zeon"]) {
+      const own=DATA.map.scenarioTactics[team]||[],rest=tacticCardIds(matchFactions[team]).filter(id=>!own.includes(id)&&!DATA.tactics.find(c=>c.id===id)?.scenario).slice(0,9-own.length);
+      state.tacticDecks[team]=shuffle([...own,...rest],rng);
+    }
+    if (DATA.map.starOne) state.evacLaunches=[];
     dealTacticHands(state, rng);
     return state;
   }
@@ -657,6 +665,8 @@
     return {type:"trait",team:card.team};
   }
   function tacticAllowedForSquad(card,unitIds){
+    // Cartes propres à un scénario (Operation Star One) : ajoutées d'office par le scénario, jamais au choix.
+    if(card?.scenario)return false;
     const req=tacticRequirement(card);
     if(req.type==="none")return true;
     if(req.type==="signature")return [].concat(req.unit).some(id=>unitIds.includes(id));
@@ -872,12 +882,42 @@
     if(Array.isArray(shared)&&shared.length)return Math.max(0,...shared.map(t=>adjacentRws(state,attacker.team,t,"corax").length));
     return adjacentRws(state,attacker.team,defender,"corax").length;
   }
+  // --- Operation Star One ---------------------------------------------------------------------------------
+  function kyciliaPost(state){return (state?.garrisons||[]).find(g=>g.kyciliaPost)||null;}
+  // Précision +1 aux Unités de Zeon à 3 cases ou moins du poste de commandement de Kycilia.
+  function kyciliaAccuracy(state,attacker){const post=kyciliaPost(state);return post&&attacker?.team===post.team&&!attacker.carrier?(distance(attacker,post)<=3?1:0):0;}
+  // Point d'observation (Objectif 5) : son contrôleur gagne Sprint +1 pour toutes ses Unités.
+  function vantageObjective(state){const n=DATA.map.vantagePoint;return n?(state?.objectives||[]).find(o=>o.number===n)||null:null;}
+  function vantageController(state){return vantageObjective(state)?.owner||null;}
+  function fortressObjectives(state){const list=DATA.map.fortressObjectives||[];return (state?.objectives||[]).filter(o=>list.includes(o.number));}
+  // Capsules d'évacuation de la White Base : une par Objectif de la forteresse quand la White Base est désactivée.
+  function placeEvacLaunches(state){
+    if(!DATA.map.starOne||(state.evacLaunches||[]).length||state.evacPlaced)return [];
+    state.evacPlaced=true;
+    state.evacLaunches=fortressObjectives(state).map((o,i)=>({id:`evac-${i+1}`,team:"fed",q:o.q,r:o.r}));
+    state.log.unshift("La White Base est désactivée : 4 capsules d’évacuation apparaissent sur les Objectifs de la forteresse");
+    return state.evacLaunches;
+  }
+  // Une capsule sous une Unité de Zeon ne peut ni bouger ni être secourue.
+  function evacPinned(state,launch){const u=unitAt(state,launch.q,launch.r);return !!u&&u.team!==launch.team;}
+  function evacRescueTargets(state,unit){return (state.evacLaunches||[]).filter(l=>l.team===unit?.team&&!unit.carrier&&unit.zone==="board"&&distance(unit,l)<=1&&!evacPinned(state,l));}
+  function evacDestinations(state,launch,steps){
+    const out=[];for(const h of Object.values(state.board)){if(!inBounds(h.q,h.r))continue;const d=hexDistance(launch,h);if(d<1||d>steps)continue;if((state.evacLaunches||[]).some(l=>l!==launch&&l.q===h.q&&l.r===h.r))continue;out.push({q:h.q,r:h.r});}
+    return out;
+  }
+  // Échouage volontaire (fin d'un déplacement sur ou à côté d'un Objectif de la forteresse) : désactivée sans PV pour Zeon.
+  function whiteBaseCanCrash(state,carrier){return !!DATA.map.starOne&&!!carrier?.carrier&&carrier.team==="fed"&&!carrier.disabled&&fortressObjectives(state).some(o=>distance(carrier,o)<=1);}
+  function crashWhiteBase(state,carrier){
+    if(!whiteBaseCanCrash(state,carrier))return false;
+    carrier.disabled=true;carrier.nextAt=Infinity;state.log.unshift(`${carrier.name} s’échoue volontairement sur la forteresse : désactivée, aucun PV pour Zeon`);
+    placeEvacLaunches(state);return true;
+  }
   function attackAccuracy(state,attacker,defender){
     const elevationMod=Math.sign(elevationAt(state,attacker.q,attacker.r)-elevationAt(state,defender.q,defender.r));
     const targeted=attacker.id==="guntank"&&Object.values(attacker.upgrades).reduce((a,b)=>a+b,0)>=2?1:0;
     // Apply the Water Accuracy modifier independently at both endpoints.
     const waterMod=-Number(terrainAt(state,attacker.q,attacker.r)==="water")-Number(terrainAt(state,defender.q,defender.r)==="water");
-    return elevationMod+waterMod+(firingLine(attacker)?1:0)+minovskyAccuracy(state,attacker,defender)+targeted+(attacker.tempAccuracy||0)+coraxAccuracy(state,attacker,defender);
+    return elevationMod+waterMod+(firingLine(attacker)?1:0)+minovskyAccuracy(state,attacker,defender)+targeted+(attacker.tempAccuracy||0)+coraxAccuracy(state,attacker,defender)+kyciliaAccuracy(state,attacker);
   }
 
   function attackCritFloor(attacker){
@@ -1126,11 +1166,18 @@
       unit.disabled=true;unit.hp=0;unit.nextAt=Infinity;unit.timesDefeated=(unit.timesDefeated||0)+1;
       if(byTeam){state.vp[byTeam]+=unit.vp;const faction=state.factions?.[byTeam]||byTeam;state.log.unshift(`${unit.name} est désactivé — ${DATA.teams[faction]?.short||byTeam} +${unit.vp} PV`);noteMatchEvent(state,{kind:"kill",team:byTeam,unit:unit.name,victimTeam:unit.team,vp:unit.vp});}
       else state.log.unshift(`${unit.name} est désactivé`);
+      if(DATA.map.starOne&&unit.team==="fed")placeEvacLaunches(state);
       return true;
     }
     const remote=ownRws(state,unit);if(remote&&remote.zone==="board"&&remote.hp>0)returnRws(remote);
     unit.timesDefeated=(unit.timesDefeated||0)+1;
     state.vp[byTeam] += unit.vp;
+    // Duel de Newtypes (Operation Star One) : 5 PV si le RX-78-2 détruit Zeong, ou Zeong le RX-78-2.
+    if(DATA.map.starOne&&unit.lastHitBy){
+      const hitter=state.units.find(u=>u.id===unit.lastHitBy),pair=[hitter?.originalId||hitter?.id,unit.originalId||unit.id].join(">");
+      if(hitter&&hitter.team===byTeam&&(pair==="dx-gundam>zeong"||pair==="zeong>dx-gundam")){state.vp[byTeam]+=5;state.log.unshift(`Duel de Newtypes : ${hitter.name} abat ${unit.name} — +5 PV`);noteMatchEvent(state,{kind:"duel",team:byTeam,unit:hitter.name,vp:5});}
+    }
+    unit.lastHitBy=null;
     noteMatchEvent(state,{kind:"kill",team:byTeam,unit:unit.name,victimTeam:unit.team,vp:unit.vp});
     const faction=state.factions?.[byTeam]||byTeam;
     state.log.unshift(`${unit.name} est détruit — ${DATA.teams[faction].short} +${unit.vp} PV`);
@@ -1180,7 +1227,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { commandTowerStrength, isCarrier, carrierOf, attackOrigin, carrierMoves, placeCarrier, carrierDeployHexes, hexDistance, noteMatchEvent, massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, scoreObjectives };
+  const api = { kyciliaPost, kyciliaAccuracy, vantageObjective, vantageController, fortressObjectives, placeEvacLaunches, evacPinned, evacRescueTargets, evacDestinations, whiteBaseCanCrash, crashWhiteBase, commandTowerStrength, isCarrier, carrierOf, attackOrigin, carrierMoves, placeCarrier, carrierDeployHexes, hexDistance, noteMatchEvent, massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

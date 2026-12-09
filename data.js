@@ -451,6 +451,13 @@
     // --- troisième lot ---
     { id: "interference", team: "dx01-common", name: "Interference", timing: "RESPONSE", trigger: "Avant le jet d’attaque", card: "assets/cards/tactics/pa01/pa01-t09-en.webp", text: "L’attaquant subit Précision -2 pour cette attaque" },
     { id: "saylas-encouragement", team: "trait-ef", name: "Sayla’s Encouragement", timing: "RESPONSE", trigger: "Après des Dégâts subis", card: "assets/cards/tactics/pa01/pa01-t05-en.webp", text: "Après qu’une Unité alliée a subi des Dégâts, elle gagne 2 Énergies" },
+    // Operation Star One : cartes propres au scénario (scenario), jouables seulement dans ce scénario.
+    { id: "hyperspeed", team: "trait-ef", scenario: "operation-star-one", name: "Hyperspeed", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t31-en.webp", text: "Pendant cette Activation, Hyper Bazooka de Gundam [Committed to the End] coûte Chronologie -3 (minimum 1)" },
+    { id: "amuros-guidance", team: "trait-ef", scenario: "operation-star-one", name: "Amuro’s Guidance", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t32-en.webp", text: "Deux capsules d’évacuation alliées se déplacent de 2 cases. Puis piochez 1 carte" },
+    { id: "n-field-assault", team: "trait-ef", scenario: "operation-star-one", name: "N Field Assault", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t33-en.webp", text: "Votre Unité active gagne 1 Amélioration au choix. Si vous contrôlez le point d’observation, elle gagne 1 Amélioration de chaque type à la place" },
+    { id: "casvals-vengeance", team: "trait-zeon", scenario: "operation-star-one", name: "Casval’s Vengeance", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t34-en.webp", text: "Zeong se déplace de 2 cases. Si Zeong est alors adjacent au poste de commandement de Kycilia et que c’est la Phase 2, retirez le poste du champ de bataille et gagnez 10 PV" },
+    { id: "kycilias-final-stand", team: "trait-zeon", scenario: "operation-star-one", name: "Kycilia’s Final Stand", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t35-en.webp", text: "Infligez 1 Dégât à jusqu’à deux Unités ennemies à Portée 3 d’un Objectif que vous contrôlez. Si le poste de commandement de Kycilia est encore sur le champ de bataille, piochez 1 carte" },
+    { id: "n-field-defense", team: "trait-zeon", scenario: "operation-star-one", name: "N Field Defense", timing: "RESPONSE", trigger: "Quand une Unité alliée se redéploie", card: "assets/cards/tactics/dx01/dx01-t36-en.webp", text: "Elle se redéploie sur le point d’observation ou sur une case adjacente" },
     { id: "veteran-swing", team: "dx01-common", name: "Veteran Swing", timing: "RESPONSE", trigger: "Après le jet d’attaque", card: "assets/cards/tactics/dx01/dx01-t16-en.webp", text: "Si Zaku I attaque, placez 1 dé sur Critique. Les Dégâts de collision qu’il inflige pendant cette Activation augmentent de 1" },
     { id: "federation-advance", team: "trait-ef", name: "Federation Advance", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t06-en.webp", text: "Chaque Unité Earth Federation alliée se déplace de 1 case en ignorant l’Engagement et les pénalités de terrain. La prochaine attaque de l’Unité active pendant cette Activation gagne Force +2" },
     { id: "minefield-cascade", team: "dx01-common", name: "Minefield Cascade", timing: "COMMAND", card: "assets/cards/tactics/dx01/dx01-t19-en.webp", text: "Jusqu’à 2 Space Mines alliées se déplacent de 1 case en ignorant les pénalités de terrain. Puis faites exploser autant de Space Mines alliées que vous voulez" },
@@ -1306,12 +1313,52 @@
     elevation1: ghostColonyElevation1, elevation2: ghostColonyElevation2, water: []
   };
 
+  // Operation Star One (Deluxe Set 01, scénario d'épisode, 5 contre 5) — retranscrit case par case depuis la fiche
+  // officielle (même grand plateau 19 × 18 que Ghost Colony). Plateau historique, non symétrique.
+  // Forteresse d'A Baoa Qu : cases au contour doré = niveau 1 ; le sommet autour de l'Objectif 4 (cases au contour
+  // blanc enclavées dans la forteresse) = niveau 2 (lecture de la fiche : elle ne chiffre pas les niveaux).
+  // Contours turquoise = Minovsky Particles. Objectifs 1-3 (bas de la forteresse) = 5 PV, 4 (sommet) = 8 PV,
+  // 5 = point d'observation, 5 PV (Sprint +1 pour le camp qui le contrôle). Poste de commandement de Kycilia en 9,7.
+  // Vaisseaux : Musaï (rouge) en bas à gauche, White Base (bleu) en bas à droite (3 cases alignées sur les 5 marquées).
+  const starOneFeatures = {
+    bases: [],
+    carriers: [
+      { team: "zeon", cells: [[2,16],[1,16],[0,17]] },
+      { team: "fed", cells: [[16,15],[17,15],[18,16]] }
+    ],
+    garrisons: {
+      fed: [[8,6],[11,4],[10,6],[2,8],[2,11],[8,11],[14,9],[18,7],[16,11],[7,15]],
+      zeon: [[3,5],[7,4],[3,7],[8,8],[10,8],[10,11],[13,11],[4,13],[11,15],[17,7]]
+    },
+    objectives: [[9,13],[6,9],[12,9],[9,4],[17,5]],
+    energy: [[9,3],[9,9],[7,16],[11,16]],
+    upgrades: [[5,5],[7,7],[11,7],[13,5],[7,10],[11,10],[0,11],[18,10],[9,15]],
+    kyciliaPost: [9,7]
+  };
+  const starOneElevation1 = [
+    [9,2],[8,3],[7,3],[10,3],[11,3],[6,4],[5,4],[12,4],[13,4],[6,5],[7,5],[11,5],[12,5],[6,6],[7,6],[11,6],[12,6],
+    [8,7],[10,7],[7,8],[11,8],[7,9],[11,9],[8,10],[10,10],[9,10],[9,11],[9,12],
+    [5,5],[7,4],[11,4],[8,6],[10,6],[9,7],[8,8],[10,8],[6,9],[12,9],[8,11],[10,11],[9,13]
+  ];
+  const starOneElevation2 = [[8,4],[8,5],[9,3],[9,4],[9,5],[10,4],[10,5],[9,6]];
+  const operationStarOne = {
+    id: "operation-star-one", name: "Operation Star One", cols: 19, rows: 18, invalidCells: ghostColonyInvalid,
+    squadSize: 5, carriers: true, starOne: true,
+    featureCoordinates: starOneFeatures, objectiveValues: [5,5,5,8,5], fortressObjectives: [1,2,3,4], vantagePoint: 5,
+    elevation1: starOneElevation1, elevation2: starOneElevation2, water: [],
+    impassable: [[2,7],[3,11],[4,12],[12,12],[17,8],[8,15],[9,16],[10,16]],
+    minovsky: [[9,0],[7,1],[8,1],[9,1],[10,1],[11,1],[5,2],[6,2],[7,2],[8,2],[10,2],[11,2],[12,2],[13,2],[3,3],[4,3],[5,3],[6,3],[12,3],[13,3],[14,3],[15,3],[2,4],[3,4],[4,4],[14,4],[15,4],[16,4],[2,5],[3,5],[4,5],[13,5],[14,5],[15,5],[16,5],[2,6],[3,6],[4,6],[5,6],[13,6],[14,6],[15,6],[16,6],[3,7],[4,7],[5,7],[6,7],[7,7],[11,7],[12,7],[13,7],[14,7],[15,7],[16,7],[2,8],[3,8],[4,8],[5,8],[6,8],[9,8],[12,8],[13,8],[14,8],[15,8],[16,8],[3,9],[4,9],[5,9],[8,9],[9,9],[10,9],[13,9],[14,9],[15,9],[3,10],[4,10],[5,10],[6,10],[7,10],[11,10],[12,10],[13,10],[14,10],[15,10],[4,11],[5,11],[6,11],[7,11],[11,11],[12,11],[13,11],[14,11],[5,12],[6,12],[7,12],[8,12],[10,12],[11,12],[13,12],[14,12],[5,13],[6,13],[7,13],[8,13],[10,13],[11,13],[12,13],[13,13],[5,14],[6,14],[7,14],[8,14],[9,14],[10,14],[11,14],[12,14],[13,14],[6,15],[7,15],[9,15],[10,15],[11,15],[12,15],[8,16]],
+    // Cartes Tactique propres au scénario : obligatoires dans le paquet (3 par camp) ; les 6 autres au choix.
+    scenarioTactics: { fed: ["hyperspeed","amuros-guidance","n-field-assault"], zeon: ["casvals-vengeance","kycilias-final-stand","n-field-defense"] }
+  };
+
   const maps = {
     "sleeping-leviathan": sleepingLeviathan,
     "azure-fang": azureFang,
     "operation-lockdown": operationLockdown,
     "operation-gravedigger": operationGravedigger,
-    "operation-ghost-colony": operationGhostColony
+    "operation-ghost-colony": operationGhostColony,
+    "operation-star-one": operationStarOne
   };
 
   const data = {
@@ -1352,7 +1399,7 @@
       "epic-shot": "hero-gundam", "sacrificial-overload": "wing-zero-ew", "iron-blooded-tenacity": "barbatos-lupus-rex",
       "war-edge": "gundam-epyon", "claiming-vengeance": "gundam-vidar",
       "crimson-execution": ["chars-zaku", "red-comet-zaku"],
-      "dominion-of-zeong": "zeong",
+      "dominion-of-zeong": "zeong", "hyperspeed": "dx-gundam", "casvals-vengeance": "zeong",
       "all-in": "pa-guncannon", "bulwark-siege": "pa-guntank", "dig-in": "dx-guntank", "veteran-swing": "zaku-i", "minefield-cascade": "zaku-minelayer", "cowardly-reflex": "dx-guncannon", "protective-shot": "pa-gundam", "last-shooting": "dx-gundam", "three-pronged-assault": "rick-dom", "bold-stand": "gm", "ball-reinforcements": "ball", "oggo-reinforcements": "oggo",
       "psycho-frame-overload": "unicorn-gundam", "critical-rescue": "torohachi", "swift-appropriation": "delta-plus",
       "bit-assault": "aerial", "cold-silence": "pharact", "isvara-assault": "darilbalde"

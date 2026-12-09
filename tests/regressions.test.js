@@ -33,7 +33,7 @@ function harness(factions={fed:'white-devil',zeon:'zeon'}){
  };
  vm.createContext(c);
  c.load=(...names)=>{for(const name of names){const start=src.indexOf('  function '+name+'(');assert(start>=0,name);let end=src.indexOf('\n  function ',start+1);const asyncEnd=src.indexOf('\n  async function ',start+1);if(asyncEnd>=0&&asyncEnd<end)end=asyncEnd;vm.runInContext(src.slice(start,end),c);}};
- c.load("leavingBase","autoPickupCrate","inspiringThenPermet","noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
+ c.load("leavingBase","autoPickupCrate","inspiringThenPermet","attackTimelineCost","noteAttackDamage","recordCombatStat","uniCombatBlocked","uniScopedOptions","uniType","uniInRange","uniTargets","uniReacquisition","uniOfferSynchrony","exPermet","dxVeteranSwing","dxNewtypeReflexes","dxInspiringPresence","exOfferChallenge","exLockdown","offerBeforeAttackRollTacticsCore","offerWeaponAfterRollEffectCore");
  c.unit=(id,q,r,hp)=>{const u=state.units.find(u=>u.id===id);assert(u,id);Object.assign(u,{q,r,zone:'board',hp:hp??u.maxHp});return u;};return c;
 }
 function found(name,run){try{run();console.log('✓ '+name);}catch(e){console.error('✗ '+name+'\n'+e.stack);process.exitCode=1;}}
@@ -469,7 +469,7 @@ found('Blocked ordinary Advance and Dash keep command menu open and consume noth
 });
 found('Command menu disables blocked Move/Dash but allows Advance to clear Slow',()=>{
  const {c,d}=deltaMovementHarness();for(const [q,r] of E.neighbors(d.q,d.r))c.state.board[E.key(q,r)].elevation=8;
- c.load('renderActions');const menu={innerHTML:'',classList:{toggle(){}},querySelectorAll:()=>[]};c.$=()=>menu;c.positionCommandMenu=()=>{};c.canUndoAdvance=()=>false;c.dashBonus=()=>0;c.hasOwnGarrisonInRange=()=>false;c.attackPrepCommandExpired=()=>false;c.commandEnergyLabel=()=>'';c.canUseCommandAbilityFromMenu=()=>true;c.isUsed=()=>false;c.menuOpen=true;
+ c.load('renderActions');c.amuroAvailable=()=>false;const menu={innerHTML:'',classList:{toggle(){}},querySelectorAll:()=>[]};c.$=()=>menu;c.positionCommandMenu=()=>{};c.canUndoAdvance=()=>false;c.dashBonus=()=>0;c.hasOwnGarrisonInRange=()=>false;c.attackPrepCommandExpired=()=>false;c.commandEnergyLabel=()=>'';c.canUseCommandAbilityFromMenu=()=>true;c.isUsed=()=>false;c.menuOpen=true;
  c.renderActions();assert.match(menu.innerHTML,/data-menu-action="advance" disabled/);assert.match(menu.innerHTML,/data-menu-action="dash" disabled/);assert.match(menu.innerHTML,/AUCUNE CASE LÉGALE/);
  d.statuses.slow=true;c.renderActions();assert.doesNotMatch(menu.innerHTML,/data-menu-action="advance" disabled/);assert.match(menu.innerHTML,/RETIRER RALENTI/);
 });
@@ -564,8 +564,8 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 140 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,140);assert.equal(new Set(cards.map(c=>c.card)).size,140);
+found('All 146 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,146);assert.equal(new Set(cards.map(c=>c.card)).size,146);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.webp`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.webp`));
@@ -1344,5 +1344,42 @@ found('Ghost Colony Command Towers: Strength +1 per tower held by one of the sid
   const g=s.units.find(u=>u.id==='gm');const [t1,t2]=s.commandTowers;
   assert.equal(E.commandTowerStrength(s,'fed'),0);Object.assign(g,{zone:'board',q:t1.q,r:t1.r});assert.equal(E.commandTowerStrength(s,'fed'),1);
   const b=s.units.find(u=>u.id==='ball');Object.assign(b,{zone:'board',q:t2.q,r:t2.r});assert.equal(E.commandTowerStrength(s,'fed'),2);assert.equal(E.commandTowerStrength(s,'zeon'),0);
+ }finally{restore();}
+});
+function starOne(){
+ const prev=D.map;D.map=D.maps['operation-star-one'];
+ const fed=['dx-gundam','dx-guncannon','dx-guntank','gm','ball'],zeon=['zaku-i','rick-dom','zeong','zaku-minelayer','oggo'];
+ E.registerCustomSquad('fed',fed,E.buildCustomDeck(fed,()=>.5));E.registerCustomSquad('zeon',zeon,E.buildCustomDeck(zeon,()=>.5));
+ const s=E.setupGame(()=>.5,{fed:'custom-fed',zeon:'custom-zeon'});return {s,restore:()=>{D.map=prev;}};
+}
+found('Operation Star One setup: Kycilia\'s Command Post, 5 Objectives, scenario cards forced into 9-card decks and never offered elsewhere',()=>{
+ const {s,restore}=starOne();try{
+  const post=E.kyciliaPost(s);assert.deepEqual([post.q,post.r,post.hp,post.team],[9,7,10,'zeon']);
+  assert.deepEqual(s.objectives.map(o=>o.vp),[5,5,5,8,5]);assert.equal(s.garrisons.filter(g=>!g.kyciliaPost).length,20);
+  for(const [team,ids] of [['fed',['hyperspeed','amuros-guidance','n-field-assault']],['zeon',['casvals-vengeance','kycilias-final-stand','n-field-defense']]]){
+   const deck=[...s.hands[team],...s.tacticDecks[team]];assert.equal(deck.length,9);for(const id of ids)assert(deck.includes(id),id);assert.equal(new Set(deck).size,9);}
+  assert(D.tactics.filter(c=>c.scenario).every(c=>!E.tacticAllowedForSquad(c,['dx-gundam','zeong','gm'])));
+  assert.equal(E.engagedGarrisons(s,Object.assign(s.units.find(u=>u.id==='gm'),{zone:'board',q:9,r:8})).filter(g=>g.kyciliaPost).length,0,'the post does not engage');
+ }finally{restore();}
+});
+found('Star One: Kycilia Accuracy +1 within 3 hexes, Vantage Point owner, White Base crash-landing places 4 Evacuation Launches worth 5 VP',()=>{
+ const {s,restore}=starOne();try{
+  const z=Object.assign(s.units.find(u=>u.id==='zaku-i'),{zone:'board',q:9,r:10}),g=Object.assign(s.units.find(u=>u.id==='gm'),{zone:'board',q:14,r:13});
+  assert.equal(E.kyciliaAccuracy(s,z),1);assert.equal(E.kyciliaAccuracy(s,g),0);z.q=14;z.r=2;assert.equal(E.kyciliaAccuracy(s,z),0);
+  assert.equal(E.vantageController(s),null);E.vantageObjective(s).owner='fed';assert.equal(E.vantageController(s),'fed');
+  const wb=s.units.find(u=>u.carrier&&u.team==='fed');assert(!E.whiteBaseCanCrash(s,wb));
+  const o1=s.objectives[0];E.placeCarrier(wb,[{q:o1.q+1,r:o1.r},{q:o1.q+2,r:o1.r},{q:o1.q+3,r:o1.r}]);
+  assert(E.whiteBaseCanCrash(s,wb));assert(E.crashWhiteBase(s,wb));assert(wb.disabled);assert.equal(s.vp.zeon,0,'no VP for Zeon');
+  assert.equal(s.evacLaunches.length,4);assert.deepEqual(s.evacLaunches.map(l=>[l.q,l.r]),s.objectives.slice(0,4).map(o=>[o.q,o.r]));
+  Object.assign(g,{q:o1.q,r:o1.r-1});assert.equal(E.evacRescueTargets(s,g).length,1);
+  Object.assign(z,{q:o1.q,r:o1.r});assert(E.evacPinned(s,s.evacLaunches[0]));assert.equal(E.evacRescueTargets(s,g).length,0,'a Zeon unit on the launch blocks it');
+ }finally{restore();}
+});
+found('Star One Newtype Duel: Gundam defeating Zeong scores 5 extra VP, a GM does not',()=>{
+ const {s,restore}=starOne();try{
+  const zeong=Object.assign(s.units.find(u=>u.id==='zeong'),{zone:'board',q:5,r:9,hp:0,lastHitBy:'dx-gundam'});
+  Object.assign(s.units.find(u=>u.id==='dx-gundam'),{zone:'board',q:5,r:10});
+  E.defeatUnit(s,zeong,'fed');assert.equal(s.vp.fed,zeong.vp+5);
+  const zaku=Object.assign(s.units.find(u=>u.id==='zaku-i'),{zone:'board',q:6,r:9,hp:0,lastHitBy:'gm'});const before=s.vp.fed;E.defeatUnit(s,zaku,'fed');assert.equal(s.vp.fed,before+zaku.vp);
  }finally{restore();}
 });

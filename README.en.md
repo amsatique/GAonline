@@ -40,6 +40,7 @@ The game is plain HTML and vanilla JavaScript, with no dependencies and no build
 | Azure Fang | Starter Set 01 | Flags to pick up, water |
 | Operation Lockdown | Deluxe Set 01 | Objective control (8/5/5/5 VP), impassable terrain |
 | Operation Gravedigger | Deluxe Set 01 | Objectives (5/8/8 VP), Minovsky Particles, Fusion Charges |
+| Operation Star One | Deluxe Set 01 (episode) | 5 vs 5, assault on A Baoa Qu: Objectives 5/5/5/8 VP + Vantage Point (5 VP, Dash +1), Kycilia's Command Post, White Base crash-landing, Evacuation Launches, Newtype Duels, 3 scenario cards per side |
 | Operation Ghost Colony | Deluxe Set 01 | 5 vs 5, 19 × 18 board, Carriers instead of Bases, silos (5/5/8/8 VP), Command Towers (Strength +1 per tower held) |
 
 A scenario is an entry in `maps` in `data.js` (token coordinates, levels, water, `impassable`), plus a button in `index.html` and a preview in `assets/scenarios/`. The official scenario sheets used as reference go in `docs/`, which is ignored by git.
@@ -231,8 +232,12 @@ Official content added from the cards and the rulebook. The Deluxe Set is a 5-vs
   - **Deployment:** units deploy on a free hex next to the middle hex. The AI picks the best one; a player may switch hexes until they act.
   - **Defeat:** a defeated Carrier is disabled. It stays on the board, still blocks movement and LOS, leaves the Timeline, no longer contests Objectives, and units can still deploy from it.
   - It does not pick up tokens (the rules are silent). By default the blue side gets White Base, the red side Musai.
-- **Still to do:**
-  - the Operation Star One scenario and its 6 cards specific to the Operation Star One scenario: Hyperspeed, Amuro’s Guidance, N Field Assault, Casval’s Vengeance, Kycilia’s Final Stand and N Field Defense.
+- **Operation Star One** (sheet transcribed hex by hex; the sheet does not number the fortress levels: gold outline = level 1, the top around Objective 4 = level 2):
+  - Objectives 1-3 = 5 VP, 4 (top) = 8 VP, 5 = Vantage Point, 5 VP and Dash +1 for every unit of the side that controls it (`dashBonus`).
+  - Kycilia's Command Post: a 10 HP Zeon structure, modelled as a special Garrison (`kyciliaPost`): it can be attacked, blocks movement and LOS, does not engage and cannot be rescued. Zeon units within 3 hexes get Accuracy +1; Zeon scores 5 VP at each Phase end while it stands; destroyed, it gives 10 VP (Phase 1) or 5 VP (Phase 2).
+  - White Base: after a move ending on or next to a fortress Objective, the Federation may crash-land it (disabled, no VP for Zeon). Disabled either way, it releases 4 Evacuation Launches on Objectives 1-4. A Federation unit on or next to one rescues it (primary action, TL2, +5 VP); a Zeon unit standing on it blocks it. During each RX-78-2 activation, "Guidage d'Amuro" moves one launch up to 3 hexes.
+  - Newtype Duels: 5 VP when the RX-78-2 defeats Zeong, or Zeong defeats the RX-78-2 (last attacker to have damaged it).
+  - Scenario cards (added to the first 6 cards of each side's deck, never offered elsewhere): Hyperspeed, Amuro’s Guidance, N Field Assault for the Federation; Casval’s Vengeance, Kycilia’s Final Stand, N Field Defense for Zeon.
 
 Unit abilities must never test the side's faction (`state.factions`): in a free squad, a unit can be in any team. Test for the presence of the unit or the card instead.
 
