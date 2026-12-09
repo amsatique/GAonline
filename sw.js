@@ -11,7 +11,7 @@ const CACHE = `gaonline-${VERSION}`;
 const ASSETS = 'gaonline-assets';
 const MANIFEST_KEY = '/__asset-manifest__';
 const CORE = ['./', 'manifest.webmanifest',
-  ...['styles.css', 'data.js', 'engine.js', 'ai.js', 'card-download.js', 'mapgen.js', 'game.js'].map(file => `${file}?v=${VERSION}`)];
+  ...['styles.css', 'data.js', 'engine.js', 'ai.js', 'card-download.js', 'mapgen.js', 'qr.js', 'game.js'].map(file => `${file}?v=${VERSION}`)];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));

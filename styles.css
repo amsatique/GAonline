@@ -2884,3 +2884,42 @@ body.dice-kept #game-modal.show { z-index: 70; }
 #board .threat-hex { fill: url(#threat-hatch); stroke: rgba(255,80,90,.75); stroke-width: 1.4; pointer-events: none; }
 .threat-btn { margin-left: 6px; }
 .threat-btn[aria-pressed="true"],.threat-btn[aria-pressed="true"]:hover { border-color: #ffb27a; background: linear-gradient(180deg,#b8561c,#7a3208); box-shadow: 0 0 13px rgba(255,140,60,.5); }
+
+/* fr78 — Bilan de fin de partie */
+.report-card { width:min(640px,96vw); text-align:left; }
+.report-card h3 { margin:16px 0 6px; font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; color:#9fdcff; }
+.report-verdict { margin:4px 0 0; color:#d8e8f3; }
+.report-chart { display:block; width:100%; height:auto; background:#06101a; border:1px solid var(--line); border-radius:4px; }
+.report-chart text { fill:#8fa6b8; font-size:11px; font-family:inherit; }
+.report-chart .report-end { font-size:13px; font-weight:800; }
+.report-grid { stroke:rgba(154,184,213,.14); stroke-width:1; }
+.report-phase { stroke:rgba(154,184,213,.45); stroke-width:1; stroke-dasharray:4 4; }
+.report-line { fill:none; stroke-width:2.5; stroke-linejoin:round; }
+.report-hit { fill:transparent; }
+.report-hit:hover { fill:rgba(255,255,255,.06); }
+.report-moments { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.report-moments li { display:grid; grid-template-columns:52px 1fr; gap:8px; align-items:baseline; padding:5px 8px; border-left:3px solid var(--side); background:rgba(255,255,255,.03); }
+.report-moments span { color:#8fa6b8; font-size:.78rem; font-variant-numeric:tabular-nums; }
+.report-moments p { margin:0; font-size:.86rem; }
+.report-table-wrap { overflow-x:auto; }
+.report-units { width:100%; border-collapse:collapse; font-size:.84rem; font-variant-numeric:tabular-nums; }
+.report-units th, .report-units td { padding:5px 6px; border-bottom:1px solid rgba(154,184,213,.14); }
+.report-units thead th { color:#8fa6b8; font-weight:600; font-size:.74rem; text-align:right; }
+.report-units thead th:first-child { text-align:left; }
+.report-units tbody th { text-align:left; font-weight:600; border-left:3px solid var(--side); }
+.report-units td { text-align:right; }
+.report-units em { color:#f0c95a; font-style:normal; font-size:.74rem; white-space:nowrap; }
+
+/* fr78 — Invitation en ligne (QR code) */
+.net-badge .net-invite { margin-left:4px; padding:4px 8px; border:1px solid #f0c95a; border-radius:3px; background:rgba(240,201,90,.12); color:#ffe08a; font:700 .7rem/1.1 monospace; letter-spacing:.04em; cursor:pointer; }
+.net-badge .net-invite:hover, .net-badge .net-invite:focus-visible { background:rgba(240,201,90,.25); }
+.net-error .net-invite { min-height:30px; margin-left:6px; padding:3px 10px; font-size:.76rem; }
+.invite-overlay { position:fixed; inset:0; z-index:1100; display:grid; place-items:center; padding:16px; background:rgba(0,5,10,.82); backdrop-filter:blur(3px); overflow-y:auto; }
+.invite-card { position:relative; width:min(420px,96vw); padding:22px 22px 18px; border:1px solid var(--line); border-radius:6px; background:#07131f; color:#e6f2fb; text-align:center; box-shadow:0 18px 48px rgba(0,0,0,.6); }
+.invite-card h2 { margin:6px 0 12px; }
+.invite-card h2 b { letter-spacing:.2em; color:#fff; }
+.invite-qr { width:min(260px,70vw); margin:0 auto 10px; padding:0; border-radius:4px; overflow:hidden; background:#fff; }
+.invite-qr svg { display:block; width:100%; height:auto; }
+.invite-link { margin:8px 0 4px; font-size:.74rem; word-break:break-all; color:#9fb4c5; }
+.invite-link code { user-select:all; -webkit-user-select:all; }
+.invite-status { min-height:1.2em; margin:2px 0 8px; color:#7ce5bc; font-size:.82rem; }

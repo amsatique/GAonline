@@ -968,8 +968,18 @@
   }
 
 
+  // Journal des moments de la partie pour le bilan de fin : destructions, Objectifs, Garnisons. Les PV marqués
+  // sont relevés à chaque case de la Chronologie par game.js (state.vpHistory).
+  function noteMatchEvent(state, event) {
+    if (!state || !event) return;
+    const list = Array.isArray(state.matchEvents) ? state.matchEvents : (state.matchEvents = []);
+    list.push({ t: state.currentTick || 1, ...event });
+    if (list.length > 120) list.shift();
+  }
+
   function recordGarrisonRescue(state, unit) {
     if (!state || !unit?.team) return 0;
+    noteMatchEvent(state, { kind: "rescue", team: unit.team, unit: unit.name, vp: DATA.rules?.rescue?.vp || 0 });
     if (!state.rescuedGarrisons) state.rescuedGarrisons = { fed: 0, zeon: 0 };
     state.rescuedGarrisons[unit.team] = (state.rescuedGarrisons[unit.team] || 0) + 1;
     unit.rescuedGarrisons = (unit.rescuedGarrisons || 0) + 1;
@@ -982,7 +992,7 @@
   function syncObjective(state,unit){const o=carriedObjective(state,unit);if(o){o.q=unit.q;o.r=unit.r;}return o;}
   function dropObjective(state,unit,position=unit){const o=carriedObjective(state,unit);if(!o)return null;o.carrierId=null;o.owner=null;o.q=position.q;o.r=position.r;state.log.unshift(`${unit.name} LÂCHE L’OBJECTIF ${o.number??o.id}`);return o;}
   function canCaptureObjective(state,unit,o){return !!(unit&&o&&(!supplyScenario(state)||(unit.zone==="board"&&!unit.entityType&&!carriedObjective(state,unit)&&o.owner!==unit.team)));}
-  function captureObjective(state,unit,o){if(!canCaptureObjective(state,unit,o))return false;o.owner=unit.team;if(supplyScenario(state)){o.carrierId=unit.id;o.q=unit.q;o.r=unit.r;}return true;}
+  function captureObjective(state,unit,o){if(!canCaptureObjective(state,unit,o))return false;if(o.owner!==unit.team)noteMatchEvent(state,{kind:"capture",team:unit.team,unit:unit.name,objective:o.number??o.id});o.owner=unit.team;if(supplyScenario(state)){o.carrierId=unit.id;o.q=unit.q;o.r=unit.r;}return true;}
   function objectiveCandidates(state,unit,center=unit){return (state.objectives||[]).filter(o=>distance(center,o)<=1&&(!supplyScenario(state)||canCaptureObjective(state,unit,o)&&(!o.carrierId||o.carrierId===center.id)));}
   function pickupObjective(state,unit){if(!supplyScenario(state)||unit.zone!=="board"||carriedObjective(state,unit))return null;const o=state.objectives.find(o=>!o.carrierId&&o.q===unit.q&&o.r===unit.r);if(!o||!captureObjective(state,unit,o))return null;state.log.unshift(`${unit.name} RAMASSE L’OBJECTIF ${o.number??o.id}`);return o;}
   function contestObjectives(state, unit) {
@@ -996,9 +1006,11 @@
       if (objective.owner===unit.team) return {objective,success:true,action:"held",friendly,enemy};
       if (objective.owner && objective.owner!==unit.team) {
         objective.owner=null;
+        noteMatchEvent(state,{kind:"neutralize",team:unit.team,unit:unit.name,objective:objective.number??objective.id});
         return {objective,success:true,action:"neutralized",friendly,enemy};
       }
       objective.owner=unit.team;
+      noteMatchEvent(state,{kind:"capture",team:unit.team,unit:unit.name,objective:objective.number??objective.id});
       return {objective,success:true,action:"captured",friendly,enemy};
     });
   }
@@ -1025,6 +1037,7 @@
     const remote=ownRws(state,unit);if(remote&&remote.zone==="board"&&remote.hp>0)returnRws(remote);
     unit.timesDefeated=(unit.timesDefeated||0)+1;
     state.vp[byTeam] += unit.vp;
+    noteMatchEvent(state,{kind:"kill",team:byTeam,unit:unit.name,victimTeam:unit.team,vp:unit.vp});
     const faction=state.factions?.[byTeam]||byTeam;
     state.log.unshift(`${unit.name} est détruit — ${DATA.teams[faction].short} +${unit.vp} PV`);
     dropObjective(state,unit);
@@ -1063,7 +1076,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, scoreObjectives };
+  const api = { noteMatchEvent, massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

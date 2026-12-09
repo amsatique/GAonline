@@ -18,6 +18,7 @@ Le jeu est en HTML + JavaScript vanilla, sans dépendance ni build. `server.js` 
 | `ai.js` | IA adverse |
 | `data.js` | Données : unités, cartes Tactique, scénarios |
 | `mapgen.js` | Générateur de cartes aléatoires |
+| `qr.js` | QR code du lien d'invitation en ligne (sans dépendance) |
 | `server.js` | Serveur Node sans dépendance : sert le jeu et relaie les parties en ligne (WebSocket `/ws`) |
 | `sw.js`, `manifest.webmanifest` | Application installable (PWA) et cache hors ligne |
 | `card-download.js` | ZIP de toutes les cartes, généré dans le navigateur (bouton du bas de la galerie « CARTES ») |
@@ -77,6 +78,8 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 
 Pincer à deux doigts (ou Ctrl + molette / pincement du trackpad) pour zoomer ; les boutons + / − / ⤢ en haut à droite du plateau font de même. Une fois zoomé, on se déplace en glissant (un doigt ou la souris en 2D ; deux doigts, ou Maj + glisser, en relief, où un doigt fait toujours tourner le plateau). Un double-clic sur le fond revient au plateau entier. En vue en relief, la caméra se rapproche de l'attaquant et de sa cible pendant chaque attaque, puis revient à la vue d'avant (sauf si le joueur a lui-même zoomé). En fin de partie, « Image à partager » crée un récapitulatif (vainqueur, score, Unités, MVP) à enregistrer ou partager. Sur téléphone, le plateau 2D tient dans la largeur de l'écran.
 
+**Bilan de la partie** (écran de fin, « Bilan de la partie ») : courbe du score case par case de la Chronologie, moment où le vainqueur prend la tête pour de bon, moments clés (destructions, Objectifs pris et décomptés, Garnisons détruites ou secourues, regroupées par Phase) et, pour chaque Unité, Dégâts infligés et subis, destructions et fois où elle a été détruite. Disponible aussi pour les deux joueurs en ligne.
+
 ## Vue en relief (isométrique)
 
 Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case selon son niveau ; les terrains infranchissables deviennent des piliers. On le fait tourner à tout moment en le **faisant glisser** horizontalement (souris ou doigt) ; un double-clic sur le fond remet l'orientation d'origine. L'angle est mémorisé (`ga.isoAngle`). C'est un post-traitement du plateau 2D (`applyIsoView` dans `game.js`) : les clics, surbrillances et effets restent ceux du rendu normal. Le choix est mémorisé dans le navigateur (`ga.isoView`). Les Unités officielles y sont représentées par leur **figurine** (`assets/figures/<carte>.webp`, champ `figure` des Unités, détourée depuis la liste officielle) ; les Unités sans figurine (Secret, GQX, deux Zaku II de la démo) gardent le pion rond.
@@ -84,6 +87,8 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 ## Multijoueur en ligne
 
 « 2 JOUEURS » propose de jouer sur le même écran, de **créer une partie en ligne** ou d'en **rejoindre** une avec un code de 4 lettres. Le joueur 1 (hôte) choisit les équipes et le terrain ; son navigateur fait tourner la partie et envoie l'état au joueur 2, dont les clics sont renvoyés à l'hôte. Chaque écran se bloque quand c'est à l'autre de décider (son tour ou une Réaction de son camp) ; en fin de partie, chacun utilise librement l'écran de résultat. `server.js` ne fait que relayer les messages d'un salon ; il ne connaît pas les règles. Les parties en ligne ne sont pas sauvegardées : si l'hôte recharge sa page, la partie est perdue (l'invité, lui, peut revenir avec le même code depuis le même onglet).
+
+**Inviter par QR code** : à la création de la partie, l'hôte voit un QR code et un lien (« Copier le lien », « Partager… » sur mobile) ; le bouton « Inviter (QR code) » du badge « EN LIGNE » le rouvre tant que l'adversaire n'est pas là. Scanner le code ou ouvrir le lien (`?join=CODE`) affiche directement « Rejoindre » avec le code déjà rempli. Le QR code est fabriqué dans le navigateur (`qr.js`, sans dépendance ni service externe).
 
 **À vous de jouer** : quand la main passe à un joueur (son tour ou une Réaction de son camp), le badge « EN LIGNE » pulse et un carillon retentit, sauf son coupé. Le téléphone vibre (Android). Si la page est en arrière-plan, le titre de l'onglet l'annonce, et une notification système apparaît si le joueur l'a autorisée en entrant en ligne ; la toucher ramène au jeu. Sur iPhone, les notifications ne fonctionnent que pour le jeu ajouté à l'écran d'accueil.
 

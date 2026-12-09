@@ -1326,6 +1326,16 @@
       setTimeout(()=>{screen.classList.remove("show","leaving");gameShell?.removeAttribute("inert");gameShell?.setAttribute("aria-hidden","false");
         if(!state){const board=$("#board");if(board)board.innerHTML=`<text x="390" y="320" text-anchor="middle" fill="#9fb4c5" font-size="18">En attente de l’hôte… (code ${esc(net.code)})</text>`;}},460);
     };
+    // Fenêtre « Rejoindre » ; prefill vient d'un lien d'invitation (?join=CODE, QR code de l'hôte).
+    const openJoinBox=(prefill="")=>{
+      const box=openExtras(`<span class="eyebrow">2 JOUEURS // REJOINDRE</span><h2>Code de la partie</h2><p class="squad-hint">${prefill?"Vous avez été invité à cette partie : appuyez sur « Rejoindre ».":"Le joueur 1 voit ce code en haut de son écran après avoir créé la partie."}</p><input class="net-code-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Code de la partie"><p class="net-error" role="alert"></p><div class="extras-actions"><button class="action-btn" data-join-back>‹ Retour</button><button class="primary-btn" data-join-go>Rejoindre</button></div>`,"Rejoindre une partie");
+      box.dataset.locked="1";
+      const input=box.querySelector(".net-code-input"),error=box.querySelector(".net-error");if(prefill){input.value=prefill;box.querySelector("[data-join-go]").focus();}else input.focus();
+      const go=()=>{const code=input.value.toUpperCase().replace(/[^A-Z]/g,"");if(code.length!==4){error.textContent="Le code fait 4 lettres";return;}
+        error.textContent="Connexion…";netJoin(code,()=>enterAsGuest(),message=>{error.textContent=message||"Connexion impossible";});};
+      box.querySelector("[data-join-go]").addEventListener("click",go);input.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+      box.querySelector("[data-join-back]").addEventListener("click",()=>{closeExtras();chooseOnline();});
+    };
     const chooseOnline=()=>{
       const overlay=openExtras(`<span class="eyebrow">2 JOUEURS // COMMENT JOUER ?</span><h2>Deux joueurs</h2><div class="edition-options">
         <button type="button" class="edition-option" data-two="local"><strong>SUR CET ÉCRAN</strong><small>Chacun son tour sur le même appareil</small></button>
@@ -1335,22 +1345,15 @@
       overlay.dataset.locked="1";
       overlay.querySelector("[data-two-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelector('[data-two="local"]').addEventListener("click",()=>{SFX.menuConfirm();closeExtras();chooseEdition("hotseat");});
-      overlay.querySelector('[data-two="host"]').addEventListener("click",()=>{SFX.menuConfirm();closeExtras();netHost(()=>{});chooseEdition("online");});
-      overlay.querySelector('[data-two="join"]').addEventListener("click",()=>{
-        SFX.menuConfirm();
-        const box=openExtras(`<span class="eyebrow">2 JOUEURS // REJOINDRE</span><h2>Code de la partie</h2><p class="squad-hint">Le joueur 1 voit ce code en haut de son écran après avoir créé la partie.</p><input class="net-code-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Code de la partie"><p class="net-error" role="alert"></p><div class="extras-actions"><button class="action-btn" data-join-back>‹ Retour</button><button class="primary-btn" data-join-go>Rejoindre</button></div>`,"Rejoindre une partie");
-        box.dataset.locked="1";
-        const input=box.querySelector(".net-code-input"),error=box.querySelector(".net-error");input.focus();
-        const go=()=>{const code=input.value.toUpperCase().replace(/[^A-Z]/g,"");if(code.length!==4){error.textContent="Le code fait 4 lettres";return;}
-          error.textContent="Connexion…";netJoin(code,()=>enterAsGuest(),message=>{error.textContent=message||"Connexion impossible";});};
-        box.querySelector("[data-join-go]").addEventListener("click",go);input.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
-        box.querySelector("[data-join-back]").addEventListener("click",()=>{closeExtras();chooseOnline();});
-      });
+      overlay.querySelector('[data-two="host"]').addEventListener("click",()=>{SFX.menuConfirm();closeExtras();netHost(()=>showInvite());chooseEdition("online");});
+      overlay.querySelector('[data-two="join"]').addEventListener("click",()=>{SFX.menuConfirm();openJoinBox();});
       overlay.querySelector("[data-two]")?.focus();
     };
     two?.addEventListener("click",()=>{
       SFX.unlock();SFX.menuConfirm();clearNotice();one.inert=true;if(download)download.inert=true;two.inert=true;firstFaction=null;chooseOnline();
     });
+    const invited=inviteCodeFromUrl();
+    if(invited&&two){one.inert=true;if(download)download.inert=true;two.inert=true;firstFaction=null;openJoinBox(invited);}
   }
 
   // Position à l'écran d'une case, dans le repère du plateau. En vue en relief, c'est la position projetée
@@ -1687,6 +1690,7 @@
       if(!objective)continue;
       const points=E.objectiveVp(objective);
       state.vp[entry.team]+=points;
+      E.noteMatchEvent(state,{kind:"score",team:entry.team,objective:objective.number??objective.id,vp:points});
       renderHeader();
       addLog(`${teamName(entry.team)} contrôle un Objectif — +${points} PV`);
       spawnObjectiveScoreFx(objective,entry.team);
@@ -1712,6 +1716,7 @@
     if(finalPhase){
       showPhaseTransition({eyebrow:"DÉCOMPTE FINAL DES OBJECTIFS",title:"FIN DE PARTIE",subtitle:"Décompte des points d’Objectif de la Phase 2"});
       if(!await scoreClaimedObjectives(claimed,epoch))return;
+      noteVpHistory();
       state.status="finished";
       state.winner=state.vp.fed===state.vp.zeon?(state.lastActivatedTeam||"zeon"):state.vp.fed>state.vp.zeon?"fed":"zeon";
       recordMatchResult();
@@ -1730,6 +1735,7 @@
 
     showPhaseTransition({eyebrow:"PHASE 1 TERMINÉE",title:"PHASE 2",subtitle:"Décompte des points d’Objectif avant la Phase 2"});
     if(!await scoreClaimedObjectives(claimed,epoch))return;
+    noteVpHistory();
     addLog(`Fin de la Phase ${scoredPhase} : points d’Objectif décomptés`);
     state.phase=2;
     state.currentTick=11;
@@ -1965,8 +1971,16 @@
     ready.focus();
   }
 
+  // Score à la fin de chaque case de la Chronologie (1 à 20), pour la courbe du bilan de fin de partie.
+  function noteVpHistory(){
+    if(!state)return;
+    const list=Array.isArray(state.vpHistory)?state.vpHistory:(state.vpHistory=[]);
+    const t=state.currentTick||1,entry={t,fed:state.vp.fed,zeon:state.vp.zeon},last=list[list.length-1];
+    if(last&&last.t===t)list[list.length-1]=entry;else list.push(entry);
+  }
   function advanceTimeline() {
     if(transitionBusy)return;
+    noteVpHistory();
     state.resolvedThisTick.clear();
     if(state.currentTick===10){
       runPhaseTransition(false);
@@ -4259,6 +4273,7 @@
       if(!state.destroyedGarrisons)state.destroyedGarrisons={fed:0,zeon:0};
       state.destroyedGarrisons[scoringTeam]=(state.destroyedGarrisons[scoringTeam]||0)+1;
       addLog(`Garnison détruite — ${teamMeta(scoringTeam).short} +${vp} PV`);
+      E.noteMatchEvent(state,{kind:"garrison",team:scoringTeam,unit:source?.name||"",vp});
       if(source?.id==="mechazawa"&&garrison.team!==source.team)queueHackingSystem(source.team);
     }
     return {damage,destroyed,q,r};
@@ -4273,6 +4288,7 @@
     if(!state||!attacker?.weapons||!target||!(applied?.taken>0))return;
     const stats=(state.unitStats||={});const entry=(stats[attacker.id]||={damage:0,kills:0});
     entry.damage+=applied.taken;if(target.weapons&&!target.entityType&&target.hp<=0)entry.kills+=1;
+    if(target.weapons&&!target.entityType){const hit=(stats[target.id]||={damage:0,kills:0});hit.taken=(hit.taken||0)+applied.taken;}
   }
   function applyUnitDamagePending(source,target,amount,label,sourceType="direct") {
     if(sourceType==="collision"&&amount>0&&source?.veteranSwing){amount+=1;addLog("Veteran Swing : Dégâts de collision +1");}
@@ -6471,6 +6487,41 @@
   // après un rechargement de la page (gardé pour l'onglet, sessionStorage).
   function netStoredToken(code){try{return code?sessionStorage.getItem(`ga.net.${code}`):null;}catch{return null;}}
   function netStoreToken(code,token){net.token=token||null;try{if(code&&token)sessionStorage.setItem(`ga.net.${code}`,token);}catch{}}
+  // Lien d'invitation : la page ouverte avec ?join=ABCD propose directement de rejoindre cette partie.
+  function inviteCodeFromUrl(){
+    if(typeof location==="undefined")return null;
+    const code=(new URLSearchParams(location.search).get("join")||"").toUpperCase().replace(/[^A-Z]/g,"");
+    if(location.search.includes("join=")){try{const url=new URL(location.href);url.searchParams.delete("join");history.replaceState(null,"",url.pathname+url.search+url.hash);}catch{}}
+    return code.length===4?code:null;
+  }
+  function inviteLink(code){const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("join",code);return url.toString();}
+  // Fenêtre d'invitation de l'hôte : QR code à scanner, lien à copier ou à partager. Indépendante des autres
+  // fenêtres, pour pouvoir l'ouvrir pendant le choix des équipes sans perdre ce choix.
+  function showInvite(){
+    if(net.role!=="host"||!net.code)return;
+    $("#invite-overlay")?.remove();
+    const link=inviteLink(net.code);let qr="";
+    try{qr=window.GA_QR?.svg(link,{label:`QR code de la partie ${net.code}`})||"";}catch{}
+    const overlay=document.createElement("div");overlay.id="invite-overlay";overlay.className="invite-overlay";
+    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Inviter un adversaire");
+    overlay.innerHTML=`<div class="invite-card"><button class="modal-close" data-invite-close aria-label="Fermer">×</button><span class="eyebrow">EN LIGNE // INVITER</span><h2>Code <b>${esc(net.code)}</b></h2>
+      ${qr?`<div class="invite-qr">${qr}</div><p class="squad-hint">Votre adversaire scanne ce code avec l’appareil photo de son téléphone ou de sa tablette : la partie s’ouvre, prête à rejoindre.</p>`:""}
+      <p class="invite-link"><code>${esc(link)}</code></p><p class="invite-status" role="status"></p>
+      <div class="extras-actions">${navigator.share?`<button class="action-btn" data-invite-share>Partager…</button>`:""}<button class="action-btn" data-invite-copy>Copier le lien</button><button class="primary-btn" data-invite-close>OK</button></div></div>`;
+    document.body.appendChild(overlay);
+    const status=overlay.querySelector(".invite-status");
+    const close=()=>{overlay.remove();document.removeEventListener("keydown",onKey,true);};
+    const onKey=e=>{if(e.key==="Escape"){e.stopPropagation();close();}};document.addEventListener("keydown",onKey,true);
+    overlay.querySelectorAll("[data-invite-close]").forEach(b=>b.addEventListener("click",close));
+    overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+    overlay.querySelector("[data-invite-copy]")?.addEventListener("click",async()=>{
+      try{await navigator.clipboard.writeText(link);status.textContent="Lien copié";}
+      catch{const range=document.createRange();range.selectNodeContents(overlay.querySelector(".invite-link code"));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);status.textContent="Lien sélectionné : copiez-le";}
+    });
+    overlay.querySelector("[data-invite-share]")?.addEventListener("click",()=>{navigator.share({title:"Gundam Assemble",text:`Rejoins ma partie (code ${net.code})`,url:link}).catch(()=>{});});
+    overlay.querySelector(".primary-btn")?.focus();
+  }
+  if(typeof document!=="undefined")document.addEventListener("click",event=>{if(event.target instanceof Element&&event.target.closest("[data-draft-invite]"))showInvite();});
   function netHost(onCreated){netAskNotifications();net.role="host";netConnect(()=>netSend({t:"create",code:net.code,token:net.token}));net.onJoined=onCreated;}
   function netJoin(code,onJoined,onError){netAskNotifications();net.role="guest";net.code=String(code||"").toUpperCase().trim();net.token=null;net.onJoined=onJoined;net.onError=onError;netConnect(()=>netSend({t:"join",code:net.code,token:netStoredToken(net.code)}));}
   function netLeave(){const ws=net.ws;Object.assign(net,{role:null,ws:null,code:null,token:null,peer:false,owner:null,last:"",snapshot:null});clearInterval(net.timer);net.timer=null;try{ws?.close();}catch{}document.body.classList.remove("net-host","net-guest","net-wait");$("#net-badge")?.remove();}
@@ -6478,7 +6529,7 @@
     if(msg.t==="created"){net.code=msg.code;netStoreToken(msg.code,msg.token);net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="joined"){netStoreToken(msg.code,msg.token);net.peer=!!msg.host;renderNetBadge();netRelay({kind:"hello"});net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="error"){const onError=net.onError;netLeave();onError?.(msg.message);return;}
-    if(msg.t==="peer-joined"){net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();return;}
+    if(msg.t==="peer-joined"){$("#invite-overlay")?.remove();net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();return;}
     if(msg.t==="peer-left"&&net.role==="host"&&netDraft){net.peer=false;renderNetBadge();netDraft.refresh();return;}
     if(msg.t==="peer-left"&&net.role==="guest"&&$("#extras-overlay.show .draft-card")){net.peer=false;renderNetBadge();netGuestDraftHostLost();return;}
     if(msg.t==="peer-left"){net.peer=false;renderNetBadge();return;}
@@ -6489,7 +6540,9 @@
     let badge=$("#net-badge");if(!badge){badge=document.createElement("div");badge.id="net-badge";badge.className="net-badge";badge.setAttribute("aria-live","polite");document.body.appendChild(badge);}
     const status=text||(net.peer?"adversaire connecté":net.role==="host"?"en attente de l’adversaire":"hôte déconnecté");
     const turn=net.peer&&state&&net.owner?(net.owner===humanTeam?"à vous de jouer":"tour de l’adversaire"):"";
-    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b>${turn?`<em>${turn}</em>`:""}<small>${esc(status)}</small>`;
+    const invite=net.role==="host"&&!net.peer&&net.code;
+    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b>${turn?`<em>${turn}</em>`:""}<small>${esc(status)}</small>${invite?`<button type="button" class="net-invite" data-net-invite>Inviter (QR code)</button>`:""}`;
+    badge.querySelector("[data-net-invite]")?.addEventListener("click",showInvite);
     badge.classList.toggle("waiting",!net.peer);
     badge.classList.toggle("your-turn",!!(net.peer&&state&&state.status==="playing"&&net.owner===humanTeam));
   }
@@ -6519,7 +6572,7 @@
   function netStartHost(){clearInterval(net.timer);document.body.classList.add("net-host");net.timer=setInterval(netHostTick,180);}
   // Clics de l'invité, exécutés chez l'hôte s'il a bien la main.
   function netHostInput(data){
-    if(data?.kind==="hello"){net.peer=true;net.last="";renderNetBadge();netDraft?.refresh();return;}
+    if(data?.kind==="hello"){$("#invite-overlay")?.remove();net.peer=true;net.last="";renderNetBadge();netDraft?.refresh();return;}
     if(data?.kind==="draft-pick"){netDraft?.guestPick(data.uid);return;}
     if(!state||state.status!=="playing")return;
     const guestTeam=humanTeam==="fed"?"zeon":"fed";
@@ -6562,9 +6615,9 @@
     if(target.closest("#board-zoom,#extras-overlay,#hex-info,#net-badge,#tutorial-coach,#title-screen,.top-actions,#iso-btn,#sound-btn,#guide-btn,#cheat-btn,#cb-btn,#los-btn,#log-toggle,[data-timeline-unit-id]"))return;
     if($("#board")?.dataset.suppressClick)return;
     // Fin de partie : l'image à partager se fabrique chez chacun, à partir de son propre état.
-    if(target.closest(".share-card"))return;
-    if(target.closest("#result-share,#result-stats,#play-again")){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      if(target.closest("#result-share"))showShareImage();else if(target.closest("#result-stats"))showStats();else{netLeave();location.reload();}return;}
+    if(target.closest(".share-card,.report-card"))return;
+    if(target.closest("#result-share,#result-report,#result-stats,#play-again")){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      if(target.closest("#result-share"))showShareImage();else if(target.closest("#result-report"))showMatchReport();else if(target.closest("#result-stats"))showStats();else{netLeave();location.reload();}return;}
     const mine=net.owner===humanTeam;
     const stop=()=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();};
     const card=target.closest("#tactic-hand [data-card]");
@@ -6757,7 +6810,7 @@
       const u=unitOf(item.id),by=d.takenBy[item.uid],can=myTurn&&!d.waiting&&d.legal.includes(item.uid);
       return `<button type="button" class="squad-unit draft-unit ${by?"taken":""}" data-draft-unit="${Number(item.uid)}" ${can?"":"disabled"}><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small title="HP : points de structure · PV : gagnés par l’adversaire s’il la détruit · TL : case de Chronologie où elle entre en jeu">HP ${u.hp} · PV ${u.vp} · TL ${u.tl} · ${esc(factionLabel(d.origin[item.from]))}</small>${by?`<em>Prise par ${online?(by===d.viewer?"vous":"votre adversaire"):who(by)}</em>`:""}</span></button>`;
     }).join("");
-    const waitNote=d.waiting?`<p class="net-error">Code de la partie : <b>${esc(net.code||"…")}</b> — le draft commence dès que votre adversaire a rejoint.</p>`:"";
+    const waitNote=d.waiting?`<p class="net-error">Code de la partie : <b>${esc(net.code||"…")}</b> — le draft commence dès que votre adversaire a rejoint.${net.role==="host"?` <button type="button" class="action-btn net-invite" data-draft-invite>Inviter (QR code)</button>`:""}</p>`:"";
     return `<span class="eyebrow">DRAFT D’UNITÉS // CHOIX ${Math.min(d.step+1,6)} / 6</span><h2>${title}</h2>${waitNote}
       <p class="squad-hint">Les Unités des deux équipes sont mises en commun. Ordre de pioche : <span class="draft-order">${order}</span> — 3 Unités chacun. Touchez une Unité pour voir sa carte, puis prenez-la.</p>
       <div class="draft-sides">${row("fed")}${row("zeon")}</div>
@@ -7191,7 +7244,83 @@
 
   function showResult() {
     const modal=ensureModal();const title=`VICTOIRE : ${teamName(state.winner)}`;
-    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div>${state.dailyChallenge?`<p class="result-daily">Défi du jour du ${esc(state.dailyChallenge.split("-").reverse().join("/"))} · ${esc(dailySummaryText(state.dailyChallenge))}</p>`:""}${lastUnlockedAchievements.length?`<div class="result-achievements"><b>Succès débloqué${lastUnlockedAchievements.length>1?"s":""} :</b> ${lastUnlockedAchievements.map(a=>`<span title="${esc(a.text)}">★ ${esc(a.name)}</span>`).join(" ")}</div>`:""}<div class="modal-actions">${matchMode!=="online"&&!tutorial?`<button class="action-btn" id="result-rematch">Revanche</button><button class="action-btn" id="result-rematch-swap" title="Mêmes équipes et même terrain, en échangeant les camps">Revanche, camps inversés</button>`:""}<button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);modal.querySelector("#result-rematch")?.addEventListener("click",()=>rematchLauncher?.(false));modal.querySelector("#result-rematch-swap")?.addEventListener("click",()=>rematchLauncher?.(true));
+    modal.innerHTML=`<div class="modal-card"><span class="eyebrow">MISSION ACCOMPLIE</span><h2>${title}</h2><div class="result-grid"><div>${teamMeta("fed").short}<b>${state.vp.fed}</b>PV</div><div>${teamMeta("zeon").short}<b>${state.vp.zeon}</b>PV</div></div>${state.dailyChallenge?`<p class="result-daily">Défi du jour du ${esc(state.dailyChallenge.split("-").reverse().join("/"))} · ${esc(dailySummaryText(state.dailyChallenge))}</p>`:""}${lastUnlockedAchievements.length?`<div class="result-achievements"><b>Succès débloqué${lastUnlockedAchievements.length>1?"s":""} :</b> ${lastUnlockedAchievements.map(a=>`<span title="${esc(a.text)}">★ ${esc(a.name)}</span>`).join(" ")}</div>`:""}<div class="modal-actions">${matchMode!=="online"&&!tutorial?`<button class="action-btn" id="result-rematch">Revanche</button><button class="action-btn" id="result-rematch-swap" title="Mêmes équipes et même terrain, en échangeant les camps">Revanche, camps inversés</button>`:""}<button class="action-btn" id="result-report">Bilan de la partie</button><button class="action-btn" id="result-share">Image à partager</button><button class="action-btn" id="result-stats">Statistiques</button><button class="primary-btn" id="play-again">Retour à l’écran titre</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal,"#play-again");modal.querySelector("#play-again").addEventListener("click",returnToTitle);modal.querySelector("#result-stats")?.addEventListener("click",showStats);modal.querySelector("#result-share")?.addEventListener("click",showShareImage);modal.querySelector("#result-report")?.addEventListener("click",showMatchReport);modal.querySelector("#result-rematch")?.addEventListener("click",()=>rematchLauncher?.(false));modal.querySelector("#result-rematch-swap")?.addEventListener("click",()=>rematchLauncher?.(true));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bilan de fin de partie : courbe du score case par case, moments clés et chiffres de chaque Unité.
+  // ---------------------------------------------------------------------------
+  const tickLabel=t=>`P${t<=10?1:2}·${((t-1)%10)+1}`;
+  function reportScoreChart(){
+    const history=[{t:0,fed:0,zeon:0},...(Array.isArray(state.vpHistory)?state.vpHistory:[])];
+    const last=history[history.length-1];if(last.fed!==state.vp.fed||last.zeon!==state.vp.zeon)history.push({t:Math.min(20,Math.max(last.t,state.currentTick||last.t)),fed:state.vp.fed,zeon:state.vp.zeon});
+    const W=520,H=230,L=34,R=96,T=14,B=34,top=Math.max(10,Math.ceil(Math.max(...history.map(h=>Math.max(h.fed,h.zeon)))/5)*5);
+    const x=t=>L+(W-L-R)*t/20,y=v=>T+(H-T-B)*(1-v/top),step=top>40?20:top>20?10:5;
+    let grid="";for(let v=0;v<=top;v+=step)grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="report-grid"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+    const phase=`<line x1="${x(10)}" x2="${x(10)}" y1="${T}" y2="${H-B}" class="report-phase"/><text x="${x(5)}" y="${H-12}" text-anchor="middle">Phase 1</text><text x="${x(15)}" y="${H-12}" text-anchor="middle">Phase 2</text>`;
+    // Lignes en escalier : le score ne change qu'au moment d'un événement, pas entre deux cases.
+    const path=team=>history.map((h,i)=>i?`H${x(h.t).toFixed(1)}V${y(h[team]).toFixed(1)}`:`M${x(h.t).toFixed(1)},${y(h[team]).toFixed(1)}`).join("");
+    const end=history[history.length-1];
+    // Étiquettes de fin de ligne écartées si les deux scores sont proches.
+    let yf=y(end.fed)+4,yz=y(end.zeon)+4;if(Math.abs(yf-yz)<14){const mid=(yf+yz)/2,up=end.fed>=end.zeon?-1:1;yf=mid+up*7;yz=mid-up*7;}
+    const dots=history.slice(1).map(h=>`<rect x="${x(h.t)-5}" y="${T}" width="10" height="${H-T-B}" class="report-hit"><title>Case ${tickLabel(h.t)} — ${esc(teamMeta("fed").short)} ${h.fed} · ${esc(teamMeta("zeon").short)} ${h.zeon}</title></rect>`).join("");
+    return `<svg class="report-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score : ${esc(teamMeta("fed").short)} ${end.fed}, ${esc(teamMeta("zeon").short)} ${end.zeon}">${grid}${phase}
+      <path d="${path("fed")}" stroke="${sideColor("fed")}" class="report-line"/><path d="${path("zeon")}" stroke="${sideColor("zeon")}" class="report-line"/>
+      <text x="${x(end.t)+8}" y="${yf}" style="fill:${sideColor("fed")}" class="report-end">${esc(teamMeta("fed").short)} ${end.fed}</text>
+      <text x="${x(end.t)+8}" y="${yz}" style="fill:${sideColor("zeon")}" class="report-end">${esc(teamMeta("zeon").short)} ${end.zeon}</text>${dots}</svg>`;
+  }
+  // Case à partir de laquelle le vainqueur ne perd plus la tête (null s'il ne l'a eue qu'au décompte final).
+  function reportDecisiveTick(){
+    const history=Array.isArray(state.vpHistory)?state.vpHistory:[];const w=state.winner,o=w==="fed"?"zeon":"fed";
+    let since=null;for(const h of history){if(h[w]>h[o]){if(since===null)since=h.t;}else since=null;}
+    return since;
+  }
+  function reportMoments(){
+    const events=Array.isArray(state.matchEvents)?state.matchEvents:[];
+    const short=team=>esc(teamMeta(team).short);
+    const rows=[];
+    // Décompte des Objectifs, Garnisons détruites et secourues : regroupés par camp et par Phase, sinon les
+    // Garnisons du début de partie noient les vrais tournants.
+    const groups={};
+    for(const e of events.filter(e=>["score","garrison","rescue"].includes(e.kind))){
+      const k=`${e.kind}-${e.t<=10?1:2}-${e.team}`;const g=(groups[k]||={kind:e.kind,t:e.t,team:e.team,vp:0,n:0});g.vp+=e.vp||0;g.n++;g.t=Math.max(g.t,e.t);
+    }
+    for(const g of Object.values(groups)){
+      const pv=`<b>+${g.vp} PV</b> pour ${short(g.team)}`;
+      if(g.kind==="score")rows.push({t:g.t,team:g.team,order:2,text:`Décompte des Objectifs (${g.n}) : ${pv}`});
+      else if(g.kind==="garrison")rows.push({t:g.t,team:g.team,order:1,weight:2,text:`${g.n>1?`${g.n} Garnisons ennemies détruites`:"Garnison ennemie détruite"} en Phase ${g.t<=10?1:2} : ${pv}`});
+      else rows.push({t:g.t,team:g.team,order:1,weight:2,text:`${g.n>1?`${g.n} Garnisons secourues`:"Garnison secourue"} en Phase ${g.t<=10?1:2} : ${pv}`});
+    }
+    for(const e of events){
+      const who=esc(e.unit||"");
+      if(e.kind==="kill")rows.push({t:e.t,team:e.team,order:1,weight:3,text:`${who} est détruit : <b>+${e.vp||0} PV</b> pour ${short(e.team)}`});
+      else if(e.kind==="capture")rows.push({t:e.t,team:e.team,order:1,weight:1,text:`${who} prend l’Objectif ${esc(String(e.objective??""))}`});
+      else if(e.kind==="neutralize")rows.push({t:e.t,team:e.team,order:1,weight:0,text:`${who} neutralise l’Objectif ${esc(String(e.objective??""))}`});
+    }
+    // Trop de lignes : on retire d'abord les neutralisations, puis les prises d'Objectif.
+    for(const w of [0,1]){if(rows.length<=14)break;for(let i=rows.length-1;i>=0;i--)if(rows[i].weight===w)rows.splice(i,1);}
+    rows.sort((a,b)=>a.t-b.t||a.order-b.order);
+    return rows;
+  }
+  function showMatchReport(){
+    if(!state)return;
+    const modal=ensureModal();const stats=state.unitStats||{},mvp=resultMvp();
+    const decisive=state.winner?reportDecisiveTick():null;
+    const verdict=!state.winner?"":decisive===null?`À égalité de PV, ${esc(teamName(state.winner))} l’emporte au départage.`:decisive>=20?`${esc(teamName(state.winner))} passe devant au décompte final des Objectifs.`:decisive<=2?`${esc(teamName(state.winner))} a mené de bout en bout.`:`${esc(teamName(state.winner))} prend définitivement la tête à la case ${tickLabel(decisive)}.`;
+    const moments=reportMoments();
+    const momentsHtml=moments.length?`<ol class="report-moments">${moments.map(m=>`<li style="--side:${sideColor(m.team)}"><span>${tickLabel(m.t)}</span><p>${m.text}</p></li>`).join("")}</ol>`:`<p class="squad-hint">Aucun événement enregistré pour cette partie.</p>`;
+    const unitRows=["fed","zeon"].map(team=>state.units.filter(u=>u.team===team).map(u=>{
+      const st=stats[u.id]||{};const isMvp=mvp?.unit===u&&mvp.score>0;
+      return `<tr style="--side:${sideColor(team)}"><th scope="row">${esc(u.name)}${isMvp?` <em>★ MVP</em>`:""}</th><td>${st.damage||0}</td><td>${st.taken||0}</td><td>${st.kills||0}</td><td>${u.timesDefeated||0}</td></tr>`;}).join("")).join("");
+    modal.innerHTML=`<div class="modal-card report-card"><button class="modal-close" aria-label="Fermer">×</button><span class="eyebrow">FIN DE PARTIE // BILAN</span><h2>Bilan de la partie</h2>
+      ${verdict?`<p class="report-verdict">${verdict}</p>`:""}
+      <h3>Score au fil de la Chronologie</h3>${reportScoreChart()}
+      <h3>Moments clés</h3>${momentsHtml}
+      <h3>Unités</h3><div class="report-table-wrap"><table class="report-units"><thead><tr><th scope="col">Unité</th><th scope="col" title="Dégâts infligés en attaque">Infligés</th><th scope="col" title="Dégâts subis en attaque">Subis</th><th scope="col">Destructions</th><th scope="col" title="Nombre de fois où l’Unité a été détruite">Détruite</th></tr></thead><tbody>${unitRows}</tbody></table></div>
+      <div class="modal-actions"><button class="primary-btn" data-report-back>‹ Résultat</button></div></div>`;
+    modal.classList.add("show");lockResolutionModal(modal,".modal-close");
+    modal.querySelector(".modal-close").addEventListener("click",showResult);modal.querySelector("[data-report-back]").addEventListener("click",showResult);
+    modal.querySelector(".modal-card")?.scrollTo?.(0,0);
   }
 
   // ---------------------------------------------------------------------------

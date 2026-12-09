@@ -23,6 +23,7 @@ The game is plain HTML and vanilla JavaScript, with no dependencies and no build
 | `ai.js` | Computer opponent |
 | `data.js` | Data: units, tactic cards, scenarios |
 | `mapgen.js` | Random map generator |
+| `qr.js` | QR code for the online invitation link (no dependency) |
 | `server.js` | Dependency-free Node server: serves the game and relays online games (WebSocket `/ws`) |
 | `sw.js`, `manifest.webmanifest` | Installable app (PWA) and offline cache |
 | `card-download.js` | ZIP of every card, built in the browser (button at the bottom of the "CARTES" gallery) |
@@ -100,6 +101,7 @@ Team selection offers "Composer son équipe" (build your squad), following the o
 - **Reset:** double-click the background to return to the whole board.
 - **Combat camera:** in the 3D view, the camera moves closer to the attacker and its target during each attack, then returns to the previous view, unless the player zoomed in themselves.
 - **Share image:** at the end of a game, "Image à partager" creates a summary image (winner, score, units, MVP) to save or share.
+- **Game report:** "Bilan de la partie" on the end screen shows the score curve step by step along the Timeline, when the winner took the lead for good, key moments (destructions, Objectives captured and scored, Garrisons destroyed or rescued, grouped by Phase) and, per unit, damage dealt and taken, kills and times destroyed. Online, both players can open it.
 - **Phones:** the 2D board fits the screen width.
 
 ## 3D (isometric) view
@@ -115,6 +117,7 @@ The "3D" button in the top bar tilts the board and extrudes each hex according t
 
 "2 JOUEURS" (2 players) offers three choices: play on the same screen, **create an online game**, or **join** one with a 4-letter code.
 
+- **Invite by QR code:** when the game is created, the host sees a QR code and a link ("Copier le lien", plus "Partager…" on mobile); the "Inviter (QR code)" button on the EN LIGNE badge reopens it until the opponent arrives. Scanning the code or opening the link (`?join=CODE`) goes straight to "Rejoindre" with the code filled in. The QR code is generated in the browser (`qr.js`, no dependency or external service).
 - **Who does what:** player 1 (the host) chooses the teams and the map. The host's browser runs the game and sends the state to player 2, whose clicks are sent back to the host.
 - **Turns:** each screen locks when the other player must decide (their turn, or a Response from their side). At the end of the game, both players can use the result screen freely.
 - **Server:** `server.js` only relays messages within a room and knows nothing of the rules.

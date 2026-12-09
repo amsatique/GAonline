@@ -1260,3 +1260,33 @@ found('Achievements unlock from recorded games, including games recorded before 
  const fresh=c.unlockAchievements([old],old);assert.deepEqual(fresh.map(a=>a.id),['first-win','beat-hard']);
  assert.deepEqual(c.unlockAchievements([old],old),[],'already unlocked');
 });
+found('Match report: destructions, Objective captures and Objective scoring are recorded with their Timeline step',()=>{
+ const c=harness();const z=c.unit('zaku-enforcer',3,3,0);c.state.currentTick=7;
+ assert(E.defeatUnit(c.state,z,'fed'));
+ const k=c.state.matchEvents.find(e=>e.kind==='kill');assert.equal(k.t,7);assert.equal(k.team,'fed');assert.equal(k.vp,z.vp);
+ const o=c.state.objectives[0];o.owner=null;const g=c.unit('hero-gundam',o.q,o.r);c.state.currentTick=12;
+ E.contestObjectives(c.state,g);
+ assert(c.state.matchEvents.some(e=>e.kind==='capture'&&e.t===12&&e.team==='fed'));
+});
+found('Match report: the decisive step is where the winner takes the lead for good; key moments are sorted and capped',()=>{
+ const c=harness();c.load('reportDecisiveTick','reportMoments');c.esc=s=>String(s);c.state.winner='zeon';
+ c.state.vpHistory=[{t:1,fed:0,zeon:0},{t:2,fed:3,zeon:0},{t:3,fed:3,zeon:5},{t:4,fed:6,zeon:5},{t:5,fed:6,zeon:8},{t:6,fed:6,zeon:9}];
+ assert.equal(c.reportDecisiveTick(),5);
+ c.state.vpHistory=[{t:1,fed:0,zeon:0},{t:20,fed:5,zeon:5}];assert.equal(c.reportDecisiveTick(),null,'never ahead before the end');
+ c.state.matchEvents=[{t:9,kind:'kill',team:'fed',unit:'Zaku',vp:3},{t:10,kind:'score',team:'zeon',vp:5},{t:10,kind:'score',team:'zeon',vp:8},
+  ...Array.from({length:20},(_,i)=>({t:1+i%9,kind:i%2?'capture':'neutralize',team:'fed',unit:'GM',objective:1}))];
+ const rows=c.reportMoments();
+ assert(rows.length<=14,'capped');assert(!rows.some(r=>/neutralise/.test(r.text)),'neutralisations dropped first');
+ assert(rows.some(r=>/\+13 PV/.test(r.text)),'Objective scoring grouped per side and Phase end');
+ for(let i=1;i<rows.length;i++)assert(rows[i-1].t<=rows[i].t,'chronological');
+});
+found('QR code: invitation links fit, the layout follows the standard (finder patterns, timing, dark module)',()=>{
+ const Q=require(base+'qr.js');
+ const {size,version,modules:m}=Q.encode('https://gaonline.example/?join=ABCD');
+ assert.equal(size,version*4+17);assert(version<=3);
+ for(const [x,y] of [[0,0],[size-7,0],[0,size-7]]){assert(m[y][x]&&m[y+6][x+6]&&!m[y+1][x+1]&&m[y+3][x+3],'finder at '+x+','+y);}
+ for(let i=8;i<size-8;i++)assert.equal(m[6][i],i%2===0,'timing');
+ assert(m[size-8][8],'dark module');
+ assert.equal(Q.encode('x'.repeat(213)).version,10);assert.throws(()=>Q.encode('x'.repeat(214)));
+ assert(/^<svg[^>]+viewBox="0 0 \d+ \d+"/.test(Q.svg('a',{label:'<x>'}))&&!Q.svg('a',{label:'<x>'}).includes('<x>'));
+});
