@@ -101,6 +101,7 @@ Team selection offers "Composer son équipe" (build your squad), following the o
 ## Board zoom and panning
 
 - **Zoom:** pinch with two fingers (or Ctrl + mouse wheel, or a trackpad pinch). The + / − / ⤢ buttons at the top right of the board do the same.
+- **Phones, 5 vs 5 maps:** the 19 × 18 boards follow the active unit: each activation centres the view on it at ×1.9 zoom or more (`phoneFollowCamera`); otherwise a hex would be about 18 pixels wide.
 - **Pan:** once zoomed in, drag to move around: one finger or the mouse in 2D; two fingers or Shift + drag in the 3D view, where one finger always rotates the board.
 - **Reset:** double-click the background to return to the whole board.
 - **Combat camera:** in the 3D view, the camera moves closer to the attacker and its target during each attack, then returns to the previous view, unless the player zoomed in themselves.

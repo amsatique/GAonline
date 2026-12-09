@@ -82,6 +82,8 @@ Le choix d'équipe propose « Composer son équipe », selon les règles officie
 
 Pincer à deux doigts (ou Ctrl + molette / pincement du trackpad) pour zoomer ; les boutons + / − / ⤢ en haut à droite du plateau font de même. Une fois zoomé, on se déplace en glissant (un doigt ou la souris en 2D ; deux doigts, ou Maj + glisser, en relief, où un doigt fait toujours tourner le plateau). Un double-clic sur le fond revient au plateau entier. En vue en relief, la caméra se rapproche de l'attaquant et de sa cible pendant chaque attaque, puis revient à la vue d'avant (sauf si le joueur a lui-même zoomé). En fin de partie, « Image à partager » crée un récapitulatif (vainqueur, score, Unités, MVP) à enregistrer ou partager. Sur téléphone, le plateau 2D tient dans la largeur de l'écran.
 
+Sur téléphone, les grands plateaux 5 contre 5 (19 × 18 cases) suivent l'Unité active : à chaque Activation, la vue se centre sur elle avec un zoom d'au moins ×1,9 (`phoneFollowCamera`), sinon une case ne ferait qu'environ 18 pixels.
+
 **Bilan de la partie** (écran de fin, « Bilan de la partie ») : courbe du score case par case de la Chronologie, moment où le vainqueur prend la tête pour de bon, moments clés (destructions, Objectifs pris et décomptés, Garnisons détruites ou secourues, regroupées par Phase) et, pour chaque Unité, Dégâts infligés et subis, destructions et fois où elle a été détruite. Disponible aussi pour les deux joueurs en ligne.
 
 ## Vue en relief (isométrique)

@@ -2365,8 +2365,17 @@
     return losInspectionAssessment(source,target).status==="engaged";
   }
 
+  // Grands plateaux (19 × 18) sur téléphone : une case ne ferait qu'environ 18 pixels. À chaque Activation, la caméra
+  // se centre sur l'Unité active avec un zoom d'au moins ×1,9 ; on peut toujours dézoomer ou se déplacer à la main.
+  function phoneFollowCamera(unit){
+    const board=$("#board");if(!board||!unit||unit.q==null||(D.map?.cols||0)<=15)return;
+    const width=board.getBoundingClientRect().width;if(!width||width>560)return;
+    const at=unit.carrierCells?unit.carrierCells[1]:unit,p=boardPoint(at.q,at.r);
+    animateBoardZoom({k:Math.max(boardZoom.k,1.9),cx:p.x,cy:p.y},400);
+  }
   function focusCameraOnUnit(unit) {
     if(!unit)return;
+    phoneFollowCamera(unit);
     requestAnimationFrame(()=>{
       const node=document.querySelector(`.unit-node[data-unit-id="${unit.id}"]`);
       const wrap=$("#board-wrap");
