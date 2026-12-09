@@ -53,7 +53,8 @@ On the map screen, "Carte aléatoire" (random map) generates a 15 × 13 board (`
 - **Symmetry:** only half the board is drawn. The other half is its 180° rotation around the centre, so both sides get exactly the same map.
 - **Themes:** Heights, Lakes, Ruins (impassable pillars) and Minovsky Nebula.
 - **Checks:** a map is kept only if each Base can reach the other Base and every Objective and Garrison, and if some terrain cuts across the centre.
-- **Rules:** as in Sleeping Leviathan, with 4 Objectives (5, 5, 8 and 8 VP) and 7 Garrisons per side.
+- **Game mode, drawn from the seed:** area control (Sleeping Leviathan rules: 4 Objectives at 5, 5, 8 and 8 VP), supply (Azure Fang crates, 5 VP each when carried at Phase end), Fusion Charges (Gravedigger: central Objective 5 VP, edge Objectives 8 VP, two Fusion Charge caches) or Command Towers (Ghost Colony: usual Objectives plus two towers, Strength +1 per tower held). 7 Garrisons per side in every mode. Caches and towers come in symmetric pairs and must be reachable from each Base.
+- **Scenery, drawn from the seed:** earth, space (Gravedigger palette) or city (Lockdown palette).
 - **Saves and online games** regenerate the map from its number.
 
 ## Official, unofficial and demo content

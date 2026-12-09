@@ -1117,7 +1117,8 @@
     return state.rescuedGarrisons[unit.team];
   }
 
-  function supplyScenario(state){return state?.scenarioId==="azure-fang";}
+  // Ravitaillement (caisses à transporter) : Azure Fang, et les cartes aléatoires tirées dans ce mode.
+  function supplyScenario(state){return state?.scenarioId==="azure-fang"||!!DATA.maps?.[state?.scenarioId]?.supply;}
   function objectiveVp(objective){return objective?.vp??5;}
   function carriedObjective(state,unit){return supplyScenario(state)&&unit?state.objectives.find(o=>o.carrierId===unit.id&&o.owner===unit.team)||null:null;}
   function syncObjective(state,unit){const o=carriedObjective(state,unit);if(o){o.q=unit.q;o.r=unit.r;}return o;}

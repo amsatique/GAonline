@@ -6,6 +6,19 @@
   "use strict";
   const COLS = 15, ROWS = 13, CENTER = { q: 7, r: 6 };
   const BASES = [{ q: 7, r: 0, team: "zeon" }, { q: 7, r: 12, team: "fed" }];
+  // Mode de jeu (règle officielle reprise d'un scénario) et décor, tirés au sort à partir de la graine de la carte.
+  const MODES = {
+    zone: { name: "Contrôle de zone", from: "Sleeping Leviathan" },
+    supply: { name: "Ravitaillement", from: "Azure Fang" },
+    fusion: { name: "Fusion Charges", from: "Operation Gravedigger" },
+    towers: { name: "Tours de commandement", from: "Operation Ghost Colony" },
+  };
+  // Décors : palette d'un scénario officiel (classe CSS map-<scénario>), « terre » = palette par défaut.
+  const DECORS = {
+    terre: { name: "Terre", css: null },
+    espace: { name: "Espace", css: "operation-gravedigger" },
+    ville: { name: "Ville", css: "operation-lockdown" },
+  };
   const THEMES = {
     hauteurs: { name: "Hauteurs", hills: [5, 7], cores: [1, 3], water: [0, 0], pillars: [0, 1], minovsky: [0, 0] },
     lacs: { name: "Lacs", hills: [3, 5], cores: [0, 1], water: [2, 3], pillars: [0, 0], minovsky: [0, 0] },
@@ -33,7 +46,7 @@
   // Moitié « canonique » : une case de chaque paire symétrique (la case centrale est sa propre image).
   const canonical = h => { const m = mirror(h.q, h.r); return h.q < m.q || (h.q === m.q && h.r <= m.r); };
 
-  function attempt(seed) {
+  function attempt(seed, modeId = "zone") {
     const rand = rng(seed);
     const themeKeys = Object.keys(THEMES), themeId = themeKeys[Math.floor(rand() * themeKeys.length)], theme = THEMES[themeId];
     const terrain = new Map(); // key -> "e1" | "e2" | "water" | "pillar" | "minovsky"
@@ -73,11 +86,35 @@
       const m = mirror(h.q, h.r); used.add(key(h.q, h.r)); used.add(key(m.q, m.r)); return [h, m];
     };
     const baseDistance = h => Math.min(...BASES.map(b => distance(h, b)));
-    // Objectifs : une paire centrale (5 PV) et une paire sur les flancs (8 PV), comme Sleeping Leviathan.
-    const inner = takePair(h => distance(h, CENTER) >= 1 && distance(h, CENTER) <= 3);
-    const outer = takePair(h => distance(h, CENTER) >= 4 && baseDistance(h) >= 4 && Math.abs(h.q - CENTER.q) >= 4);
-    if (!inner || !outer) return null;
-    const objectives = [inner[0], inner[1], outer[0], outer[1]];
+    let objectives, objectiveValues, interactionPoints = [], commandTowers = [];
+    const centerFree = free(CENTER) && !["water"].includes(terrain.get(key(CENTER.q, CENTER.r)));
+    if (modeId === "fusion") {
+      // Gravedigger : un Objectif au centre (5 PV), deux sur les bords (8 PV) ; deux caches de Fusion Charges.
+      if (!centerFree) return null;
+      used.add(key(CENTER.q, CENTER.r));
+      const outer = takePair(h => distance(h, CENTER) >= 4 && baseDistance(h) >= 4 && Math.abs(h.q - CENTER.q) >= 4);
+      const caches = takePair(h => distance(h, CENTER) >= 3 && distance(h, CENTER) <= 5 && baseDistance(h) >= 3 && terrain.get(key(h.q, h.r)) !== "water");
+      if (!outer || !caches) return null;
+      objectives = [CENTER, outer[0], outer[1]]; objectiveValues = [5, 8, 8]; interactionPoints = caches;
+    } else if (modeId === "supply") {
+      // Azure Fang : 4 caisses à ramasser et à garder jusqu'à la fin de la Phase, 5 PV chacune.
+      const a = takePair(h => distance(h, CENTER) >= 1 && distance(h, CENTER) <= 3 && terrain.get(key(h.q, h.r)) !== "water");
+      const b = takePair(h => distance(h, CENTER) >= 3 && distance(h, CENTER) <= 5 && baseDistance(h) >= 4 && terrain.get(key(h.q, h.r)) !== "water");
+      if (!a || !b) return null;
+      objectives = [a[0], a[1], b[0], b[1]]; objectiveValues = [5, 5, 5, 5];
+    } else {
+      // Objectifs : une paire centrale (5 PV) et une paire sur les flancs (8 PV), comme Sleeping Leviathan.
+      const inner = takePair(h => distance(h, CENTER) >= 1 && distance(h, CENTER) <= 3);
+      const outer = takePair(h => distance(h, CENTER) >= 4 && baseDistance(h) >= 4 && Math.abs(h.q - CENTER.q) >= 4);
+      if (!inner || !outer) return null;
+      objectives = [inner[0], inner[1], outer[0], outer[1]]; objectiveValues = [5, 5, 8, 8];
+      if (modeId === "towers") {
+        // Ghost Colony : deux tours de commandement (Force +1 par tour occupée).
+        const towers = takePair(h => distance(h, CENTER) >= 2 && distance(h, CENTER) <= 4 && terrain.get(key(h.q, h.r)) !== "water");
+        if (!towers) return null;
+        commandTowers = towers;
+      }
+    }
     // Garnisons : 7 par camp ; la Garnison d'un camp et son image appartiennent à l'autre camp.
     const garrisons = { zeon: [], fed: [] };
     // Chaque paire est attribuée au hasard : les Garnisons d'un camp sont réparties des deux côtés du plateau.
@@ -89,7 +126,7 @@
     // Accessibilité : depuis chaque Base, tout doit être atteignable sans traverser de pilier.
     const blocked = h => terrain.get(key(h.q, h.r)) === "pillar";
     const reach = start => { const seen = new Set([key(start.q, start.r)]), queue = [start]; while (queue.length) { const h = queue.shift(); for (const n of neighbors(h.q, h.r)) { const k = key(n.q, n.r); if (!seen.has(k) && !blocked(n)) { seen.add(k); queue.push(n); } } } return seen; };
-    const targets = [...objectives, ...garrisons.zeon, ...garrisons.fed, ...BASES];
+    const targets = [...objectives, ...garrisons.zeon, ...garrisons.fed, ...BASES, ...interactionPoints, ...commandTowers];
     for (const b of BASES) { const seen = reach(b); if (!targets.every(t => seen.has(key(t.q, t.r)))) return null; }
     // Pas de couloir de tir entièrement dégagé au centre : au moins un relief près du centre.
     if (![...terrain].some(([k, kind]) => { const [q, r] = k.split(",").map(Number); return (kind === "e1" || kind === "e2" || kind === "pillar") && distance({ q, r }, CENTER) <= 3; })) return null;
@@ -102,8 +139,9 @@
         bases: BASES.map(b => ({ ...b })),
         garrisons: { zeon: garrisons.zeon.map(xy), fed: garrisons.fed.map(xy) },
         objectives: objectives.map(xy), energy: energy.map(xy), upgrades: upgrades.map(xy),
+        interactionPoints: interactionPoints.map(xy), commandTowers: commandTowers.map(xy),
       },
-      objectiveValues: [5, 5, 8, 8],
+      objectiveValues, supply: modeId === "supply", mode: modeId, modeName: MODES[modeId].name,
       elevation1: list("e1"), elevation2: list("e2"), water: list("water"), impassable: list("pillar"), minovsky: list("minovsky"),
     };
   }
@@ -111,11 +149,14 @@
   // Une graine donne toujours la même carte ; si un tirage est refusé, on essaie les sous-graines suivantes.
   function generate(seed) {
     const base = Math.abs(Math.floor(Number(seed) || 0)) % 1000000;
-    for (let i = 0; i < 200; i++) { const map = attempt(base * 1000 + i); if (map) { map.id = `random-${base}`; map.name = `Carte aléatoire n°${base}`; map.seed = base; return map; } }
+    // Mode et décor : propres à la graine, identiques pour tous ses essais (et donc en ligne et dans les sauvegardes).
+    const pickFrom = (list, salt) => list[Math.floor(rng(base * 7919 + salt)() * list.length)];
+    const modeId = pickFrom(Object.keys(MODES), 17), decor = pickFrom(Object.keys(DECORS), 29);
+    for (let i = 0; i < 200; i++) { const map = attempt(base * 1000 + i, modeId); if (map) { map.id = `random-${base}`; map.name = `Carte aléatoire n°${base}`; map.seed = base; map.decor = decor; map.decorName = DECORS[decor].name; map.decorCss = DECORS[decor].css; return map; } }
     throw new Error(`Aucune carte valide pour la graine ${base}`);
   }
   function randomSeed() { return Math.floor(Math.random() * 1000000); }
-  const api = { generate, randomSeed, mirror, THEMES };
+  const api = { generate, randomSeed, mirror, THEMES, MODES, DECORS };
   root.GA_MAPGEN = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1094,8 +1094,8 @@ found('Per-unit combat stats for the end-of-game image: damage dealt and kills',
  c.noteAttackDamage(a,t,{taken:3});t.hp=0;c.noteAttackDamage(a,t,{taken:2});c.noteAttackDamage(a,g,{taken:1});
  assert.deepEqual({...c.state.unitStats.a},{damage:6,kills:1});
 });
-found('Random maps are reproducible, point-symmetric and playable',()=>{
- const G=require(base+'mapgen.js');const prev=D.map;
+found('Random maps are reproducible, point-symmetric and playable, with a random game mode and scenery',()=>{
+ const G=require(base+'mapgen.js');const prev=D.map;const modes=new Set(),decors=new Set();
  try{
   for(let seed=0;seed<25;seed++){
    const m=G.generate(seed);assert.equal(JSON.stringify(m),JSON.stringify(G.generate(seed)),'same seed, same map');
@@ -1103,9 +1103,15 @@ found('Random maps are reproducible, point-symmetric and playable',()=>{
    for(const k of ['elevation1','elevation2','water','impassable','minovsky']){const st=set(m[k]);for(const [q,r] of m[k]){const x=G.mirror(q,r);assert(st.has(x.q+','+x.r),`${k} symmetric`);}}
    const zeon=set(m.featureCoordinates.garrisons.zeon);for(const [q,r] of m.featureCoordinates.garrisons.fed){const x=G.mirror(q,r);assert(zeon.has(x.q+','+x.r),'garrisons mirror each other');}
    D.maps[m.id]=m;D.map=m;const s=E.setupGame(()=>.5,{fed:'white-devil',zeon:'rival'});
-   assert.equal(s.objectives.length,4);assert.equal(s.garrisons.length,14);
+   assert.equal(s.objectives.length,m.mode==='fusion'?3:4);assert.equal(s.garrisons.length,14);
+   assert.deepEqual(s.objectives.map(o=>o.vp),({fusion:[5,8,8],supply:[5,5,5,5]})[m.mode]||[5,5,8,8]);
+   assert.equal(s.interactionPoints.length,m.mode==='fusion'?2:0);assert.equal(s.commandTowers.length,m.mode==='towers'?2:0);
+   assert.equal(E.supplyScenario(s),m.mode==='supply');
+   for(const k of ['interactionPoints','commandTowers']){const st=set(m.featureCoordinates[k]);for(const [q,r] of m.featureCoordinates[k]){const x=G.mirror(q,r);assert(st.has(x.q+','+x.r),k+' symmetric');}}
+   modes.add(m.mode);decors.add(m.decor);
    delete D.maps[m.id];
   }
+  assert.deepEqual([...modes].sort(),['fusion','supply','towers','zone']);assert.deepEqual([...decors].sort(),['espace','terre','ville']);
  }finally{D.map=prev;}
 });
 

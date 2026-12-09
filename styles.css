@@ -2962,3 +2962,6 @@ body.cb .carrier-hull.side-red polygon { stroke:#ff9a1f; }
 .cc-pool-units span { display:inline-flex; align-items:center; gap:6px; font-size:.82rem; }
 .cc-pool-units img { width:28px; height:28px; border-radius:50%; object-fit:cover; background:#e8eef3; }
 .cc-pool-cards { margin:6px 0 0; font-size:.76rem; color:#a9bfd1; line-height:1.4; }
+
+/* fr87 — Cartes aléatoires : décor « espace » (palette de Gravedigger), niveau 2 */
+.hex.map-random.map-operation-gravedigger.elevation-2 polygon { fill:#0d1430; stroke:#a9c8ff; stroke-width:2.2; }

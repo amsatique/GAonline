@@ -2715,7 +2715,7 @@
       if(!E.inBounds(q,r))continue;
       const cx=x0+q*dx, cy=y0+(r+(q&1)*.5)*dy;
       const hex=state.board[E.key(q,r)];
-      const cls=["hex",`elevation-${hex.elevation}`,`map-${D.map.id}`];if(D.map.random)cls.push("map-random");
+      const cls=["hex",`elevation-${hex.elevation}`,`map-${D.map.id}`];if(D.map.random){cls.push("map-random");if(D.map.decorCss)cls.push(`map-${D.map.decorCss}`);}
       if(hex.terrain==="water")cls.push("terrain-water");
       if(hex.terrain==="minovsky")cls.push("terrain-minovsky");
       if ((mode?.type === "move" || mode?.type === "ex-hex"||mode?.type==="uni-path"||mode?.type==="carrier-move") && mode.targets.has(E.key(q,r))) cls.push("reachable");
@@ -6978,19 +6978,29 @@
     let cells="";
     for(let q=0;q<map.cols;q++)for(let r=0;r<map.rows;r++){
       const k=`${q},${r}`,cx=x0+q*dx,cy=y0+(r+(q&1)*.5)*dy;
-      const fill=pillar.has(k)?"#07090c":water.has(k)?"#17688f":mino.has(k)?"#0f5560":e2.has(k)?"#281f27":e1.has(k)?"#7c4d2c":"#49382e";
+      // Couleurs du décor : terre (par défaut), espace (palette de Gravedigger), ville (palette de Lockdown).
+      const pal=map.decor==="espace"?{e2:"#0d1430",e1:"#243f8c",e0:"#161a33"}:map.decor==="ville"?{e2:"#14181d",e1:"#333a43",e0:"#59626c"}:{e2:"#281f27",e1:"#7c4d2c",e0:"#49382e"};
+      const fill=pillar.has(k)?"#07090c":water.has(k)?"#17688f":mino.has(k)?"#0f5560":e2.has(k)?pal.e2:e1.has(k)?pal.e1:pal.e0;
       cells+=`<polygon points="${hexPoints(cx,cy,size-.6)}" fill="${fill}" stroke="rgba(235,207,171,.25)" stroke-width=".6"/>`;
     }
     const dot=([q,r],color,radius)=>`<circle cx="${x0+q*dx}" cy="${y0+(r+(q&1)*.5)*dy}" r="${radius}" fill="${color}"/>`;
     const f=map.featureCoordinates;
-    const marks=[...f.objectives.map(p=>dot(p,"#ffd24f",4)),...f.garrisons.fed.map(p=>dot(p,"#36b7ff",2.6)),...f.garrisons.zeon.map(p=>dot(p,"#ff405a",2.6)),...f.bases.map(b=>dot([b.q,b.r],b.team==="fed"?"#36b7ff":"#ff405a",5))].join("");
+    const marks=[...(f.interactionPoints||[]).map(p=>dot(p,"#f0c95a",3.2)),...(f.commandTowers||[]).map(p=>dot(p,"#e8f3fb",3.4)),...f.objectives.map(p=>dot(p,"#ffd24f",4)),...f.garrisons.fed.map(p=>dot(p,"#36b7ff",2.6)),...f.garrisons.zeon.map(p=>dot(p,"#ff405a",2.6)),...f.bases.map(b=>dot([b.q,b.r],b.team==="fed"?"#36b7ff":"#ff405a",5))].join("");
     const w=x0*2+(map.cols-1)*dx,h=y0*2+(map.rows-.5)*dy;
     return `<svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${cells}${marks}</svg>`;
+  }
+  // Règle du mode tiré au sort (reprise du scénario officiel indiqué).
+  function randomModeText(map){
+    return ({supply:"Règles d’Azure Fang : 4 caisses à ramasser en terminant dessus, une par Unité, 5 PV chacune pour celui qui la porte en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction la fait tomber",
+      fusion:"Règles de Gravedigger : Objectif central 5 PV, Objectifs des bords 8 PV. Deux caches de Fusion Charges : terminez dessus pour récupérer 2 charges et piéger le terrain",
+      towers:"Règles de Ghost Colony : Objectifs 1 et 2 à 5 PV, 3 et 4 à 8 PV. Deux tours de commandement : Force +1 à toutes vos attaques par tour occupée par une de vos Unités"})[map?.mode]
+      ||"Règles de Sleeping Leviathan : Objectifs 1 et 2 à 5 PV, 3 et 4 à 8 PV, décomptés en fin de Phase";
   }
   function setRandomMapChoice(seed){
     try{randomMapChoice=GA_MAPGEN.generate(seed);}catch{randomMapChoice=GA_MAPGEN.generate(GA_MAPGEN.randomSeed());}
     const preview=$("#random-map-preview");if(preview)preview.innerHTML=mapPreviewSvg(randomMapChoice);
-    const theme=$("#random-map-theme");if(theme)theme.textContent=`CONTRÔLE DE ZONE · ${randomMapChoice.themeName.toUpperCase()}`;
+    const theme=$("#random-map-theme");if(theme)theme.textContent=`${(randomMapChoice.modeName||"Contrôle de zone").toUpperCase()} · ${randomMapChoice.themeName.toUpperCase()} · ${(randomMapChoice.decorName||"Terre").toUpperCase()}`;
+    const desc=$("#random-map-desc");if(desc)desc.textContent=randomModeText(randomMapChoice);
     const input=$("#random-map-seed");if(input&&document.activeElement!==input)input.value=String(randomMapChoice.seed);
   }
   $("#random-map-reroll")?.addEventListener("click",()=>{SFX.menuConfirm?.();setRandomMapChoice(GA_MAPGEN.randomSeed());});
