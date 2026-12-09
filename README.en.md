@@ -245,7 +245,7 @@ Unit abilities must never test the side's faction (`state.factions`): in a free 
 
 Reference: the official Core Rulebook v1.2 (November 6, 2026; page numbers below are v1.0's, shifted by one page from "Moving" onward), the scenario sheets, Bandai's "new rules" and misprint-correction pages, and the official cards, kept in `docs/` and not tracked by git.
 
-- **v1.2 changes applied:** a unit deploying directly onto an Upgrade or Energy picks it up (deployment from a Carrier; switching exit hex undoes that pickup); Challenge does not resolve if the defending ally cannot swap places (never with a Carrier). The rest of v1.2 clarifies without changing play: resolve effects as far as possible, capturing a neutral Objective, Tactics discard pile, the "Primary" keyword (no current card uses it).
+- **v1.2 changes applied:** a unit deploying directly onto an Upgrade or Energy picks it up (deployment from a Carrier; switching exit hex undoes that pickup); Challenge does not resolve if the defending ally cannot swap places (never with a Carrier). Bandai's official FAQ (133 questions, November 2026) checked: our rules match; only Call to Arms (Musai) was fixed, since a Range requires Line of Sight (Q.62, Q.108). The FAQ glossary summarises Line of Sight more loosely than the rulebook (p. 20), whose detailed rule we keep. The rest of v1.2 clarifies without changing play: resolve effects as far as possible, capturing a neutral Objective, Tactics discard pile, the "Primary" keyword (no current card uses it).
 
 The original repository's rules are not authoritative.
 

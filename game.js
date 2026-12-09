@@ -5408,7 +5408,7 @@
     }
     // DX01 Musaï, Call to Arms : une autre Unité alliée à 4 cases ou moins inflige 2 Dégâts à une Unité ennemie à Portée 2 d'elle.
     if(ability.id==="call-to-arms"){
-      const foesOf=ally=>E.livingEnemies(state,ally).filter(foe=>E.distance(ally,foe)<=2);
+      const foesOf=ally=>E.livingEnemies(state,ally).filter(foe=>E.distance(ally,foe)<=2&&(E.distance(ally,foe)<=1||E.hasLineOfSight(state,ally,foe)));// FAQ Q.62/Q.108 : une Portée exige la ligne de vue
       const allies=state.units.filter(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&E.distance(unit,x)<=4&&foesOf(x).length);
       if(!allies.length){addLog("Call to Arms : aucun allié à 4 cases ou moins n’a d’ennemi à Portée 2");menuOpen=true;renderAll();return;}
       const foeScore=foe=>(foe.hp<=2?40+(foe.vp||0):10-foe.hp*.3);
@@ -6438,7 +6438,7 @@
     const baseId=unit.originalId||unit.id;
     // Vaisseaux : réparer un allié bien entamé ; Call to Arms dès qu'un allié peut achever ou entamer un ennemi.
     if(baseId==="white-base")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&x.maxHp-x.hp>=2&&E.distance(unit,x)<=4)?{slot:1,score:52}:null;
-    if(baseId==="musai")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&E.distance(unit,x)<=4&&E.livingEnemies(state,x).some(f=>E.distance(x,f)<=2))?{slot:1,score:56}:null;
+    if(baseId==="musai")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&E.distance(unit,x)<=4&&E.livingEnemies(state,x).some(f=>E.distance(x,f)<=2&&(E.distance(x,f)<=1||E.hasLineOfSight(state,x,f))))?{slot:1,score:56}:null;
     if(baseId==="dx-gundam")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&E.hasTrait(x,"trait-ef")&&E.distance(unit,x)<=4&&E.reachable(state,x,2).size>0)?{slot:1,score:40}:null;
     if(baseId==="zaku-i")return can1&&E.livingEnemies(state,unit).some(target=>E.distance(unit,target)<=2)?{slot:1,score:48}:null;
     if(baseId==="ball")return can1&&(state.rescuedGarrisons?.[unit.team]||0)>0&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&x.hp<=x.maxHp-2&&E.distance(unit,x)<=3&&(E.distance(unit,x)<=1||E.hasLineOfSight(state,unit,x)))?{slot:1,score:50}:null;
