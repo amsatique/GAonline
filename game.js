@@ -1191,7 +1191,7 @@
       setFormatTexts();
     };
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option cc-option" data-edition="challenger"><strong>TOURNOI · CHALLENGER CUP</strong><small>Format officiel de tournoi : chaque joueur compose un réservoir de 4 Unités et 12 cartes, puis choisit en secret 3 Unités et 9 cartes en voyant le réservoir adverse</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
         SFX.menuConfirm();
@@ -1312,7 +1312,11 @@
       launch(save.matchMode,save.matchFactions);
     });
     refreshResumeButton();
-    const toTeams=()=>{scenarioSelect?.classList.remove("show");scenarioSelect?.setAttribute("aria-hidden","true");applyFormat();showFactionStep(selectingMode,1);};
+    const toTeams=()=>{
+      scenarioSelect?.classList.remove("show");scenarioSelect?.setAttribute("aria-hidden","true");
+      if(selectedEdition==="challenger"){const mode=selectingMode;openChallengerCup(mode,factions=>launch(mode,factions),()=>{netCc=null;closeExtras();showScenarioStep(mode);});return;}
+      applyFormat();showFactionStep(selectingMode,1);
+    };
     scenarioButtons.forEach(button=>button.addEventListener("click",()=>{
       if(!selectingMode)return;
       SFX.menuConfirm();
@@ -6827,7 +6831,7 @@
     if(msg.t==="created"){net.code=msg.code;netStoreToken(msg.code,msg.token);net.peer=!!msg.guest;renderNetBadge();net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="joined"){netStoreToken(msg.code,msg.token);net.peer=!!msg.host;renderNetBadge();netRelay({kind:"hello"});net.onJoined?.(msg.code);net.onJoined=null;return;}
     if(msg.t==="error"){const onError=net.onError;netLeave();onError?.(msg.message);return;}
-    if(msg.t==="peer-joined"){$("#invite-overlay")?.remove();net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();return;}
+    if(msg.t==="peer-joined"){$("#invite-overlay")?.remove();net.peer=true;net.last="";renderNetBadge();if(net.role==="guest")netRelay({kind:"hello"});else netDraft?.refresh();netCc?.refresh();return;}
     if(msg.t==="peer-left"&&net.role==="host"&&netDraft){net.peer=false;renderNetBadge();netDraft.refresh();return;}
     if(msg.t==="peer-left"&&net.role==="guest"&&$("#extras-overlay.show .draft-card")){net.peer=false;renderNetBadge();netGuestDraftHostLost();return;}
     if(msg.t==="peer-left"){net.peer=false;renderNetBadge();return;}
@@ -6870,8 +6874,9 @@
   function netStartHost(){clearInterval(net.timer);document.body.classList.add("net-host");net.timer=setInterval(netHostTick,180);}
   // Clics de l'invité, exécutés chez l'hôte s'il a bien la main.
   function netHostInput(data){
-    if(data?.kind==="hello"){$("#invite-overlay")?.remove();net.peer=true;net.last="";renderNetBadge();netDraft?.refresh();return;}
+    if(data?.kind==="hello"){$("#invite-overlay")?.remove();net.peer=true;net.last="";renderNetBadge();netDraft?.refresh();netCc?.refresh();return;}
     if(data?.kind==="draft-pick"){netDraft?.guestPick(data.uid);return;}
+    if(data?.kind==="cc-pick"){netCc?.guestPick(data);return;}
     if(!state||state.status!=="playing")return;
     const guestTeam=humanTeam==="fed"?"zeon":"fed";
     if(netUiOwner()!==guestTeam)return;
@@ -6891,6 +6896,7 @@
   }
   function netGuestApply(raw){
     if(["draft","draft-cancel","draft-done"].includes(raw?.kind)){netGuestDraft(netSafe(raw));return;}
+    if(["cc-select","cc-done"].includes(raw?.kind)){netGuestCc(netSafe(raw));return;}
     if(raw?.kind!=="snap")return;
     const data={...netSafe({...raw,menu:null,modal:null,dice:null,phase:null}),menu:raw.menu,modal:raw.modal,dice:raw.dice,phase:raw.phase};
     net.snapshot=data;if(data.owner!==net.owner){const previous=net.owner;net.owner=data.owner;renderNetBadge();netTurnAlert(previous,data.owner);}
@@ -7128,6 +7134,110 @@
     overlay.querySelector("[data-draft-cancel]")?.addEventListener("click",()=>onCancel?.());
   }
   // Draft en cours chez l'hôte en ligne : reçoit les choix de l'invité et lui renvoie l'état.
+  // ---------------------------------------------------------------------------
+  // Tournoi « Challenger Cup » (guide officiel du jeu organisé v1.0.1, § 6.7.4) : chaque joueur compose un
+  // réservoir de 4 Unités et 12 cartes Tactique ; avant la partie, il en choisit en secret 3 Unités et 9 cartes
+  // légales pour ces 3 Unités, en voyant le réservoir adverse ; les deux choix sont révélés ensemble.
+  // ---------------------------------------------------------------------------
+  let netCc=null;
+  const CC_UNITS=4,CC_CARDS=12;
+  const ccUnit=id=>D.units.find(u=>u.id===id);
+  const ccCard=id=>D.tactics.find(c=>c.id===id);
+  // Cartes du réservoir légales pour un trio donné.
+  function ccLegalCards(pool,trio){return pool.deck.filter(id=>{const c=ccCard(id);return c&&E.tacticAllowedForSquad(c,trio);});}
+  // Choix valide : 3 Unités prises dans le réservoir (exemplaires compris) et 9 cartes du réservoir, légales pour elles.
+  function ccValidPick(pool,units,deck){
+    if(!Array.isArray(units)||!Array.isArray(deck)||units.length!==3||deck.length!==9||new Set(deck).size!==9)return false;
+    const left=[...pool.units];for(const id of units){const i=left.indexOf(id);if(i<0)return false;left.splice(i,1);}
+    if(E.validateSquad(units,3))return false;
+    const legal=ccLegalCards(pool,units);return deck.every(id=>legal.includes(id));
+  }
+  // IA : le trio le plus fort qui garde au moins 9 cartes légales ; Signatures d'abord.
+  function ccAiPick(pool){
+    let best=null;
+    for(let a=0;a<pool.units.length;a++)for(let b=a+1;b<pool.units.length;b++)for(let c=b+1;c<pool.units.length;c++){
+      const trio=[pool.units[a],pool.units[b],pool.units[c]];if(E.validateSquad(trio,3))continue;
+      const legal=ccLegalCards(pool,trio);if(legal.length<9)continue;
+      const value=trio.reduce((sum,id)=>sum+draftValue(ccUnit(id)),0)+legal.length;
+      if(!best||value>best.value)best={value,units:trio,deck:legal.sort((x,y)=>Number(E.tacticRequirement(ccCard(y)).type==="signature")-Number(E.tacticRequirement(ccCard(x)).type==="signature")).slice(0,9)};
+    }
+    return best?{units:best.units,deck:best.deck}:null;
+  }
+  function ccPoolHtml(pool,title){
+    return `<div class="cc-pool"><h3>${esc(title)}</h3><div class="cc-pool-units">${pool.units.map(id=>{const u=ccUnit(id);return `<span title="${esc(u?.name||id)}"><img src="${assetPath(u?.icon||"")}" alt="">${esc(u?.name||id)}</span>`;}).join("")}</div><p class="cc-pool-cards">${pool.deck.map(id=>esc(ccCard(id)?.name||id)).join(" · ")}</p></div>`;
+  }
+  // Écran de sélection secrète pour un camp. onConfirm({units, deck}).
+  function ccSelectOverlay(sideLabel,own,opponent,onConfirm,onBack=null){
+    const chosenUnits=[];let chosenCards=[];
+    const render=()=>{
+      const trio=chosenUnits.map(i=>own.units[i]);
+      const legal=trio.length===3?ccLegalCards(own,trio):[];
+      chosenCards=chosenCards.filter(id=>legal.includes(id));
+      const ok=trio.length===3&&ccValidPick(own,trio,chosenCards);
+      const units=own.units.map((id,i)=>{const u=ccUnit(id),on=chosenUnits.includes(i);return `<button type="button" class="squad-unit ${on?"selected":""}" data-cc-unit="${i}" aria-pressed="${on}"><img src="${assetPath(u.icon)}" alt=""><span><b>${esc(u.name)}</b><small>HP ${u.hp} · PV ${u.vp} · TL ${u.tl}</small></span></button>`;}).join("");
+      const cards=own.deck.map(id=>{const c=ccCard(id),allowed=trio.length<3||legal.includes(id),on=chosenCards.includes(id);return `<button type="button" class="deck-card ${on?"selected":""}" data-cc-card="${esc(id)}" ${allowed&&trio.length===3?"":"disabled"} aria-pressed="${on}" title="${esc(c?.text||"")}"><b>${esc(c?.name||id)}</b><small>${allowed?({COMMAND:"Commandement",ATTACK:"Attaque",RESPONSE:"Réaction"})[c?.timing]||"":"Non légale pour ce trio"}</small></button>`;}).join("");
+      const hint=trio.length<3?"Choisissez d’abord 3 de vos 4 Unités.":legal.length<9?`Seulement ${legal.length} cartes de votre réservoir sont légales pour ce trio : il en faut 9. Changez d’Unités.`:`Choisissez 9 cartes parmi les ${legal.length} légales pour ce trio (${chosenCards.length}/9).`;
+      const overlay=openExtras(`<span class="eyebrow">CHALLENGER CUP // SÉLECTION SECRÈTE · ${esc(sideLabel)}</span><h2>3 Unités et 9 cartes</h2>${ccPoolHtml(opponent,"Réservoir adverse (information publique)")}<div class="squad-scroll"><h3>Vos Unités (${chosenUnits.length}/3)</h3><div class="squad-grid">${units}</div><h3>Vos cartes</h3><p class="squad-hint">${esc(hint)}</p><div class="deck-grid">${cards}</div></div><div class="extras-actions">${onBack?`<button class="action-btn" data-cc-back>‹ Retour</button>`:""}<button class="action-btn" data-cc-auto>Choix conseillé</button><button class="primary-btn" data-cc-confirm ${ok?"":"disabled"}>Valider en secret</button></div>`,"Challenger Cup — sélection");
+      overlay.dataset.locked="1";overlay.querySelector(".extras-card").classList.add("squad-card");
+      overlay.querySelectorAll("[data-cc-unit]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.ccUnit),k=chosenUnits.indexOf(i);if(k>=0)chosenUnits.splice(k,1);else if(chosenUnits.length<3)chosenUnits.push(i);
+        const t=chosenUnits.map(j=>own.units[j]);if(t.length===3&&!chosenCards.length)chosenCards=ccLegalCards(own,t).slice(0,9);render();}));
+      overlay.querySelectorAll("[data-cc-card]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.ccCard;if(chosenCards.includes(id))chosenCards=chosenCards.filter(x=>x!==id);else if(chosenCards.length<9)chosenCards.push(id);render();}));
+      overlay.querySelector("[data-cc-auto]").addEventListener("click",()=>{const pick=ccAiPick(own);if(!pick)return;chosenUnits.length=0;const left=own.units.map((id,i)=>({id,i}));for(const id of pick.units){const k=left.findIndex(x=>x.id===id);chosenUnits.push(left[k].i);left.splice(k,1);}chosenCards=[...pick.deck];render();});
+      overlay.querySelector("[data-cc-back]")?.addEventListener("click",()=>{closeExtras();onBack();});
+      overlay.querySelector("[data-cc-confirm]").addEventListener("click",()=>{if(!ok)return;SFX.menuConfirm?.();closeExtras();onConfirm({units:trio,deck:[...chosenCards]});});
+    };
+    render();
+  }
+  function ccRevealOverlay(picks,names,onGo){
+    const side=(team,label)=>`<div class="cc-pool"><h3>${esc(label)}</h3><div class="cc-pool-units">${picks[team].units.map(id=>{const u=ccUnit(id);return `<span><img src="${assetPath(u.icon)}" alt="">${esc(u.name)}</span>`;}).join("")}</div><p class="cc-pool-cards">${picks[team].deck.map(id=>esc(ccCard(id)?.name||id)).join(" · ")}</p></div>`;
+    const overlay=openExtras(`<span class="eyebrow">CHALLENGER CUP // RÉVÉLATION</span><h2>Les équipes de la partie</h2>${side("fed",names.fed)}${side("zeon",names.zeon)}<div class="extras-actions"><button class="primary-btn" data-cc-go>Lancer la partie</button></div>`,"Challenger Cup — révélation");
+    overlay.dataset.locked="1";overlay.querySelector(".extras-card").classList.add("squad-card");
+    overlay.querySelector("[data-cc-go]").addEventListener("click",()=>{closeExtras();onGo();});
+  }
+  // Déroulé complet : réservoir J1, réservoir J2 (ou de l'IA), sélections secrètes, révélation, lancement.
+  function openChallengerCup(mode,onDone,onCancel){
+    const label="CHALLENGER CUP · RÉSERVOIR 4 UNITÉS / 12 CARTES";
+    const names={fed:mode==="online"?"Joueur 1 (hôte)":"Joueur 1",zeon:mode==="ai"?"IA":mode==="online"?"Joueur 2 (invité)":"Joueur 2"};
+    const finish=picks=>{
+      const factions={fed:E.registerCustomSquad("fed",picks.fed.units,picks.fed.deck,"cc"),zeon:E.registerCustomSquad("zeon",picks.zeon.units,picks.zeon.deck,"cc")};
+      if(mode==="online")netRelay({kind:"cc-done"});netCc=null;
+      ccRevealOverlay(picks,names,()=>onDone(factions));
+    };
+    openSquadBuilder("fed",[],false,poolA=>{
+      const taken=poolA.units.filter(id=>!E.mirrorSafeUnit(id));
+      openSquadBuilder("zeon",taken,mode==="ai",poolB=>{
+        const pools={fed:poolA,zeon:poolB},picks={};
+        if(mode==="ai"){
+          ccSelectOverlay(names.fed,poolA,poolB,pick=>{picks.fed=pick;picks.zeon=ccAiPick(poolB)||{units:poolB.units.slice(0,3),deck:poolB.deck.slice(0,9)};finish(picks);});
+          return;
+        }
+        if(mode==="online"){
+          const sendSelect=()=>{if(net.peer&&!picks.zeon)netRelay({kind:"cc-select",own:poolB,opponent:poolA});};
+          const maybeFinish=()=>{if(picks.fed&&picks.zeon)finish(picks);else if(picks.fed){const o=openExtras(`<span class="eyebrow">CHALLENGER CUP</span><h2>Sélection validée</h2><p class="squad-hint">${net.peer?"En attente de la sélection secrète de votre adversaire…":`En attente de votre adversaire (code ${esc(net.code||"…")})…`}</p>`,"Challenger Cup");o.dataset.locked="1";}};
+          netCc={refresh:()=>{sendSelect();if(picks.fed&&!picks.zeon)maybeFinish();},guestPick:data=>{if(picks.zeon||!ccValidPick(poolB,data?.units,data?.deck))return;picks.zeon={units:[...data.units],deck:[...data.deck]};maybeFinish();}};
+          sendSelect();
+          ccSelectOverlay(names.fed,poolA,poolB,pick=>{picks.fed=pick;maybeFinish();});
+          return;
+        }
+        // Même écran : chaque joueur choisit à son tour, sans voir le choix de l'autre.
+        ccSelectOverlay(names.fed,poolA,poolB,pick=>{
+          picks.fed=pick;
+          const o=openExtras(`<span class="eyebrow">CHALLENGER CUP</span><h2>Passez l’appareil au Joueur 2</h2><p class="squad-hint">Le Joueur 1 a validé sa sélection en secret.</p><div class="extras-actions"><button class="primary-btn" data-cc-ready>Prêt</button></div>`,"Challenger Cup");
+          o.dataset.locked="1";o.querySelector("[data-cc-ready]").addEventListener("click",()=>ccSelectOverlay(names.zeon,poolB,poolA,pick2=>{picks.zeon=pick2;finish(picks);}));
+        });
+      },CC_UNITS,{deckSize:CC_CARDS,returnPool:true,label:`${label} · ${names.zeon.toUpperCase()}`,onCancel});
+    },CC_UNITS,{deckSize:CC_CARDS,returnPool:true,label:`${label} · ${names.fed.toUpperCase()}`,onCancel});
+  }
+  // Invité en ligne : sélection secrète dans son propre réservoir, envoyée à l'hôte.
+  function netGuestCc(data){
+    if(data.kind==="cc-select"){
+      const own={units:(data.own?.units||[]).map(String),deck:(data.own?.deck||[]).map(String)},opp={units:(data.opponent?.units||[]).map(String),deck:(data.opponent?.deck||[]).map(String)};
+      if(!own.units.every(ccUnit)||!own.deck.every(ccCard)||!opp.units.every(ccUnit)||!opp.deck.every(ccCard))return;
+      ccSelectOverlay("JOUEUR 2 (VOUS)",own,opp,pick=>{netRelay({kind:"cc-pick",units:pick.units,deck:pick.deck});const o=openExtras(`<span class="eyebrow">CHALLENGER CUP</span><h2>Sélection envoyée</h2><p class="squad-hint">En attente de l’hôte…</p>`,"Challenger Cup");o.dataset.locked="1";});
+      return;
+    }
+    if(data.kind==="cc-done"){closeExtras();const board=$("#board");if(board&&!state)board.innerHTML=`<text x="390" y="320" text-anchor="middle" fill="#9fb4c5" font-size="18">Équipes révélées — la partie va commencer…</text>`;}
+  }
   let netDraft=null;
   function openUnitDraft(mode,fedFaction,zeonFaction,onDone,onCancel){
     const pool=[...squadUnitIds(fedFaction).map(id=>({id,from:"fed"})),...squadUnitIds(zeonFaction).map(id=>({id,from:"zeon"}))].map((item,uid)=>({...item,uid}));
@@ -7270,6 +7380,11 @@
   }
   function openSquadBuilder(side,taken,forAi,onDone,size=3,options={}){
     const picked=[];
+    // options.deckSize : taille du paquet (12 pour un réservoir Challenger Cup) ; options.returnPool : rendre {units, deck}
+    // sans enregistrer d'équipe ; options.onCancel : fermeture par la croix.
+    const deckSize=options.deckSize||9;
+    const done=(units,deck)=>{closeExtras();if(options.returnPool)onDone({units:[...units],deck:[...deck]});else onDone(E.registerCustomSquad(side,units,deck));};
+    const bindClose=overlay=>{if(options.onCancel)overlay.querySelector("[data-extras-close]")?.addEventListener("click",()=>options.onCancel());};
     // options.pool : Unités autorisées (ex. les 5 Unités d'un camp du Deluxe Set 01) ; options.suggestion : trio proposé.
     const groups=options.pool?[{team:options.label||"",units:D.units.filter(unit=>options.pool.includes(unit.id)&&!unit.carrier)}]
       :(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team&&!unit.carrier)})).filter(group=>group.units.length);
@@ -7286,7 +7401,7 @@
         const cards=legal.filter(card=>E.tacticRequirement(card).type===type);if(!cards.length)return "";
         return `<h3>${title}</h3><div class="deck-grid">${cards.map(card=>`<button type="button" class="deck-card ${chosen.has(card.id)?"selected":""}" data-deck-card="${card.id}" aria-pressed="${chosen.has(card.id)}" title="${esc(card.text)}"><b>${esc(card.name)}</b><small>${timingLabel[card.timing]||card.timing}${type==="trait"?` · ${esc(requirementLabel(card).replace("Trait · ",""))}`:""}</small><em>${esc(card.text)}</em></button>`).join("")}</div>`;
       }).join("");
-      const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">${options.label?esc(options.label):"ÉQUIPE LIBRE"} // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Choisissez exactement 9 cartes. Un paquet légal est déjà proposé : cliquez sur une carte pour la retirer ou l’ajouter.</p><div class="squad-scroll">${body}</div>${size===3?`<div class="saved-team-save"><label>Nom <input type="text" maxlength="24" data-team-name value="${esc(teamName)}" placeholder="Mon équipe"></label><button class="action-btn" data-team-save ${chosen.size===9?"":"disabled"}>${editing!=null?"Mettre à jour l’équipe":"Enregistrer l’équipe"}</button><small class="saved-team-note" role="status">${esc(notice)}</small></div>`:""}<div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm ${chosen.size===9?"":"disabled"}>Confirmer (${chosen.size}/9)</button></div>`,"Paquet Tactique");
+      const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">${options.label?esc(options.label):"ÉQUIPE LIBRE"} // PAQUET TACTIQUE ${who.toUpperCase()}</span><h2>${picked.map(id=>esc(D.units.find(u=>u.id===id).name)).join(" · ")}</h2><p class="squad-hint">Choisissez exactement ${deckSize} cartes. Un paquet légal est déjà proposé : cliquez sur une carte pour la retirer ou l’ajouter.</p><div class="squad-scroll">${body}</div>${size===3?`<div class="saved-team-save"><label>Nom <input type="text" maxlength="24" data-team-name value="${esc(teamName)}" placeholder="Mon équipe"></label><button class="action-btn" data-team-save ${chosen.size===9?"":"disabled"}>${editing!=null?"Mettre à jour l’équipe":"Enregistrer l’équipe"}</button><small class="saved-team-note" role="status">${esc(notice)}</small></div>`:""}<div class="extras-actions"><button class="action-btn" data-squad-back>‹ Changer d’Unités</button><button class="action-btn" data-squad-redraw>Autre tirage</button><button class="primary-btn" data-squad-confirm ${chosen.size===deckSize?"":"disabled"}>Confirmer (${chosen.size}/${deckSize})</button></div>`,"Paquet Tactique");
       notice="";
       overlay.querySelector("[data-team-name]")?.addEventListener("input",event=>{teamName=event.target.value;});
       overlay.querySelector("[data-team-save]")?.addEventListener("click",()=>{
@@ -7304,8 +7419,9 @@
         const scroll=overlay.querySelector(".squad-scroll")?.scrollTop||0;showDeck([...chosen]);const next=$("#extras-overlay .squad-scroll");if(next)next.scrollTop=scroll;
       }));
       overlay.querySelector("[data-squad-back]").addEventListener("click",showUnits);
-      overlay.querySelector("[data-squad-redraw]").addEventListener("click",()=>showDeck(E.buildCustomDeck(picked)));
-      overlay.querySelector("[data-squad-confirm]").addEventListener("click",()=>{if(chosen.size!==9)return;const faction=E.registerCustomSquad(side,picked,[...chosen]);closeExtras();onDone(faction);});
+      overlay.querySelector("[data-squad-redraw]").addEventListener("click",()=>showDeck(E.buildCustomDeck(picked,Math.random,deckSize)));
+      overlay.querySelector("[data-squad-confirm]").addEventListener("click",()=>{if(chosen.size!==deckSize)return;done(picked,[...chosen]);});
+      bindClose(overlay);
     };
     // « Mes équipes » : jouer, modifier, partager ou supprimer une équipe sauvegardée.
     const savedTeamsHtml=()=>{
@@ -7369,7 +7485,8 @@
         while(picked.length<size&&pool.length)picked.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
         showUnits();
       });
-      overlay.querySelector("[data-squad-next]").addEventListener("click",()=>{if(!E.validateSquad(picked,size))showDeck(E.buildCustomDeck(picked));});
+      overlay.querySelector("[data-squad-next]").addEventListener("click",()=>{if(!E.validateSquad(picked,size))showDeck(E.buildCustomDeck(picked,Math.random,deckSize));});
+      bindClose(overlay);
     };
     showUnits();
   }

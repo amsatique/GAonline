@@ -2954,3 +2954,11 @@ body.cb .carrier-hull.side-red polygon { stroke:#ff9a1f; }
 .evac-launch.pinned image { opacity:.55; filter:grayscale(1); }
 .vantage-tag { pointer-events:none; }
 .vantage-tag text { fill:#ffe08a; font-size:7px; font-weight:900; letter-spacing:.04em; paint-order:stroke; stroke:#07111d; stroke-width:2.4px; }
+
+/* fr84 — Tournoi Challenger Cup */
+.cc-pool { margin:8px 0; padding:8px 10px; border:1px solid var(--line); border-radius:4px; background:rgba(255,255,255,.03); }
+.cc-pool h3 { margin:0 0 6px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:#9fdcff; }
+.cc-pool-units { display:flex; flex-wrap:wrap; gap:6px 12px; }
+.cc-pool-units span { display:inline-flex; align-items:center; gap:6px; font-size:.82rem; }
+.cc-pool-units img { width:28px; height:28px; border-radius:50%; object-fit:cover; background:#e8eef3; }
+.cc-pool-cards { margin:6px 0 0; font-size:.76rem; color:#a9bfd1; line-height:1.4; }

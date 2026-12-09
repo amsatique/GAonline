@@ -63,6 +63,7 @@ Screen order: number of players, then the game, then the map, then the squads. T
 - **Official game:** the Bandai boxes (Starter Set, EX-01, EX-02, Deluxe Set, Paint Pack), with the official English cards, as ready-made teams or a free squad. Only these units are offered in the free squad builder (`builderOrder` in `data.js`).
 - **Unofficial:** the Secret (EVA-01, Mazinger Z, Mechazawa) and GQX teams. The original game's author created them with home-made Thai cards (`unofficial: true` in `teams`).
 - **3 vs 3 or 5 vs 5:** the map decides. 5 vs 5 scenarios (Operation Star One, Operation Ghost Colony, official game only) need 5-unit squads (free squad, or the 5 units of one side of the Deluxe box) with one Carrier per side; no draft in this format.
+- **Tournament · Challenger Cup** (official Organized Play Reference Guide v1.0.1, § 6.7.4): each player builds a pool of 4 units and 12 Tactics cards, then secretly picks 3 units and 9 cards legal for them, seeing the opponent's pool; both picks are revealed together. 3 vs 3 maps only. Against the AI (it picks on its own, without seeing yours), on one screen (pass the device) or online (the guest picks on their own device, messages `cc-select` / `cc-pick` / `cc-done`). Squads registered as `cc-fed` / `cc-zeon`.
 - **Demo:** the two Federation / Zeon teams from the original demo set (`DM01` cards, in Thai, `demo: true`). Bandai later changed the names and effects of these cards, sometimes keeping the artwork, so they are not interchangeable with the final cards.
 
 ## In-game aids

@@ -1386,7 +1386,10 @@
       "draft-zeon": { name: "Draft · Joueur 2", short: "DRAFT 2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true },
       // Défi du jour : équipes tirées au sort à partir de la date (les mêmes pour tout le monde ce jour-là).
       "daily-fed": { name: "Défi du jour", short: "DÉFI", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
-      "daily-zeon": { name: "Adversaire du jour", short: "ADV. DU JOUR", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
+      "daily-zeon": { name: "Adversaire du jour", short: "ADV. DU JOUR", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true },
+      // Tournoi Challenger Cup : les 3 Unités et 9 cartes choisies dans le réservoir de chaque joueur.
+      "cc-fed": { name: "Challenger Cup · Joueur 1", short: "CUP J1", color: "#36b7ff", phaseTwoTacticDraw: 3, custom: true },
+      "cc-zeon": { name: "Challenger Cup · Joueur 2", short: "CUP J2", color: "#ff405a", phaseTwoTacticDraw: 3, custom: true }
     },
     // Unités choisies pour chaque équipe libre : { "custom-fed": [ids], "custom-zeon": [ids] }.
     customSquads: {},
