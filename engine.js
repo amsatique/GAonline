@@ -45,7 +45,15 @@
     return [cube.x, cube.z + (cube.x - (cube.x & 1)) / 2];
   }
 
+  // Vaisseaux (livret p.41-42) : une pièce de 3 cases (avant, milieu, arrière). La position de l'Unité (q, r) est
+  // sa case avant ; `carrierCells` donne les trois cases. Pour les distances, on prend la case la plus proche.
+  function onBoardCells(x){return x&&x.carrierCells&&x.zone==="board"?x.carrierCells:null;}
   function distance(a, b) {
+    const ca=onBoardCells(a),cb=onBoardCells(b);
+    if(ca||cb){let best=Infinity;for(const x of ca||[a])for(const y of cb||[b])best=Math.min(best,hexDistance(x,y));return best;}
+    return hexDistance(a,b);
+  }
+  function hexDistance(a, b) {
     const ac = oddqToCube(a.q, a.r);
     const bc = oddqToCube(b.q, b.r);
     return Math.max(Math.abs(ac.x - bc.x), Math.abs(ac.y - bc.y), Math.abs(ac.z - bc.z));
@@ -107,7 +115,54 @@
   }
 
   function unitAt(state, q, r) {
-    return state.units.find(unit => unit.zone === "board" && unit.q === q && unit.r === r) || null;
+    return state.units.find(unit => unit.zone === "board" && (unit.q === q && unit.r === r || !!unit.carrierCells?.some(c=>c.q===q&&c.r===r))) || null;
+  }
+  // --- Vaisseaux ------------------------------------------------------------------------------------------
+  function isCarrier(unit){return !!unit?.carrier;}
+  function carrierOf(state,team){return state.units.find(u=>u.carrier&&u.team===team&&u.zone==="board")||null;}
+  // Portée et ligne de vue d'un vaisseau : depuis sa case avant (p.42).
+  function attackOrigin(unit){return unit?.carrierCells?{q:unit.q,r:unit.r,team:unit.team,id:unit.id,carrierOrigin:true}:unit;}
+  const cubeAdd=(a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z}),cubeSub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+  const toCube=h=>oddqToCube(h.q,h.r),fromCube=c=>{const [q,r]=cubeToOddq(c);return {q,r};};
+  // Case située de l'autre côté de `pivot` par rapport à `from` (alignement de trois cases).
+  function oppositeHex(pivot,from){return fromCube(cubeAdd(toCube(pivot),cubeSub(toCube(pivot),toCube(from))));}
+  // Mouvement d'un vaisseau (p.42) : le joueur choisit la section qui mène (avant ou arrière) pour tout le
+  // déplacement. À chaque case, cette section avance d'une case dans n'importe quelle direction, le milieu prend
+  // la case libérée et le vaisseau pivote pour rester aligné. Il ignore Unités, Garnisons et pénalités de terrain
+  // en chemin, mais ne peut pas finir sur une Unité ou une Garnison, et ses trois cases doivent finir au même niveau.
+  // Résultat : Map « avant|milieu » -> {cells:[avant, milieu, arrière], cost, lead}.
+  function carrierMoves(state,carrier,allowance){
+    const out=new Map();if(!carrier?.carrierCells||carrier.zone!=="board"||carrier.disabled)return out;
+    const self=carrier.carrierCells,blocked=(q,r)=>{const u=unitAt(state,q,r);return (u&&u!==carrier)||!!garrisonAt(state,q,r)||!!baseAt(q,r)||!!rwsAt(state,q,r);};
+    const canEnd=cells=>cells.every(c=>!blocked(c.q,c.r))&&cells.every(c=>elevationAt(state,c.q,c.r)===elevationAt(state,cells[0].q,cells[0].r));
+    for(const lead of ["front","back"]){
+      const seen=new Set([self.map(c=>key(c.q,c.r)).join("|")]);let frontier=[{cells:self,cost:0}];
+      while(frontier.length){
+        const next=[];
+        for(const node of frontier){
+          if(node.cost>=allowance)continue;
+          const [f,m,b]=node.cells,head=lead==="front"?f:b;
+          for(const [nq,nr] of rawNeighbors(head.q,head.r)){
+            if(nq===m.q&&nr===m.r)continue;
+            const n={q:nq,r:nr},tail=oppositeHex(head,n);
+            const cells=lead==="front"?[n,head,tail]:[tail,head,n];
+            if(!cells.every(c=>inBounds(c.q,c.r)))continue;
+            const id=cells.map(c=>key(c.q,c.r)).join("|");if(seen.has(id))continue;seen.add(id);
+            const item={cells,cost:node.cost+1,lead};next.push(item);
+            if(canEnd(cells)){const k=key(cells[0].q,cells[0].r)+"|"+key(cells[1].q,cells[1].r);if(!out.has(k)||out.get(k).cost>item.cost)out.set(k,item);}
+          }
+        }
+        frontier=next;
+      }
+    }
+    return out;
+  }
+  function placeCarrier(carrier,cells){carrier.carrierCells=cells.map(c=>({q:c.q,r:c.r}));carrier.q=cells[0].q;carrier.r=cells[0].r;}
+  // Déploiement depuis un vaisseau (p.41) : sur une case libre adjacente à sa case du milieu, quel que soit le niveau.
+  function carrierDeployHexes(state,team){
+    const carrier=state.units.find(u=>u.carrier&&u.team===team&&u.zone==="board");if(!carrier)return [];
+    const mid=carrier.carrierCells[1];
+    return neighbors(mid.q,mid.r).map(([q,r])=>({q,r})).filter(h=>!unitAt(state,h.q,h.r)&&!garrisonAt(state,h.q,h.r)&&!baseAt(h.q,h.r)&&!rwsAt(state,h.q,h.r));
   }
 
   function garrisonAt(state, q, r) {
@@ -162,15 +217,24 @@
     const candidates=state.units.filter(u=>u.team===team&&u.zone==="board"&&!defenders.includes(u)&&(!onlyAerial||u.rwsType==="bit-stave"||u.challenge));
     return candidates.flatMap(unit=>defenders.filter(d=>d.team===team&&(d.weapons?d.zone==="board":d.entityType==="rws"?d.zone==="board":state.garrisons.includes(d))&&distance(unit,d)<=range&&hasLineOfSight(state,unit,d)&&!baseAt(unit.q,unit.r)&&(!d.weapons?!featureTokenAt(state,unit.q,unit.r):true)).map(defender=>({unit,defender})));
   }
-  function swapChallenge(unit,defender){const q=unit.q,r=unit.r;unit.q=defender.q;unit.r=defender.r;defender.q=q;defender.r=r;}
+  function swapChallenge(unit,defender){if(unit?.carrier||defender?.carrier)return;const q=unit.q,r=unit.r;unit.q=defender.q;unit.r=defender.r;defender.q=q;defender.r=r;}
 
   function baseAt(q, r) {
     return DATA.map.featureCoordinates.bases.find(base => base.q === q && base.r === r) || null;
   }
 
   function lineOfSightDetails(state, attacker, target, options={}) {
+    // Vaisseau ciblé : on peut viser n'importe laquelle de ses trois cases ; on garde la plus proche qui est visible.
+    if(target?.carrierCells&&target.zone==="board"){
+      const tries=target.carrierCells.slice().sort((a,b)=>hexDistance(attackOrigin(attacker),a)-hexDistance(attackOrigin(attacker),b))
+        .map(c=>lineOfSightDetails(state,attacker,{q:c.q,r:c.r,team:target.team,id:target.id,carrierPart:true},options));
+      return tries.find(t=>t.clear)||tries[0];
+    }
+    // Vaisseau attaquant : portée et ligne de vue depuis sa case avant ; ses autres cases bloquent sa vue.
+    const self=attacker?.carrierCells?attacker:null;
+    attacker=attackOrigin(attacker);
     // Adjacent targets never have an intervening hex, so LOS is automatically clear.
-    if (distance(attacker,target) <= 1) return {clear:true,paths:[{clear:true,path:line(attacker,target),blocker:null}]};
+    if (hexDistance(attacker,target) <= 1) return {clear:true,paths:[{clear:true,path:line(attacker,target),blocker:null}]};
     const aElev = elevationAt(state, attacker.q, attacker.r);
     const tElev = elevationAt(state, target.q, target.r);
     const highElev = Math.max(aElev,tElev);
@@ -189,6 +253,8 @@
       // the acting unit and target are on different levels. Objectives are not structures.
       // AoE (p.24) : options.ignorePieces ignore les Unités et les Garnisons, pas les Bases.
       if (hexElevation !== highElev) return null;
+      const ownHull=self&&self.carrierCells.some(c=>c.q===hex.q&&c.r===hex.r);
+      if (ownHull) return {...hex,type:"unit",elevation:hexElevation,id:self.id};
       const blockingUnit=options.ignorePieces?null:unitAt(state,hex.q,hex.r);
       if (blockingUnit && blockingUnit.team !== attacker.team) return {...hex,type:"unit",elevation:hexElevation,id:blockingUnit.id};
       const blockingGarrison=options.ignorePieces?null:garrisonAt(state,hex.q,hex.r);
@@ -220,9 +286,9 @@
   function engagedEnemies(state, unit) {
     // Une Unité qui se déploie est posée sur la case de sa Base (livret p.12) : elle est sur le plateau,
     // donc engagée comme les autres (p.15, -1 case à son déplacement si un ennemi la touche au même niveau).
-    if (!unit || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
+    if (!unit || unit.carrier || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
     const elevation = elevationAt(state, unit.q, unit.r);
-    return livingEnemies(state, unit).filter(enemy =>
+    return livingEnemies(state, unit).filter(enemy => !enemy.carrier &&
       distance(unit, enemy) === 1 && elevationAt(state, enemy.q, enemy.r) === elevation
     );
   }
@@ -230,7 +296,7 @@
   function engagedGarrisons(state, unit) {
     // Une Unité qui se déploie est posée sur la case de sa Base (livret p.12) : elle est sur le plateau,
     // donc engagée comme les autres (p.15, -1 case à son déplacement si un ennemi la touche au même niveau).
-    if (!unit || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
+    if (!unit || unit.carrier || (unit.zone !== "board" && unit.zone !== "deploying")) return [];
     const elevation = elevationAt(state, unit.q, unit.r);
     return (state.garrisons || []).filter(garrison =>
       garrison.team !== unit.team &&
@@ -315,6 +381,7 @@
     return best;
   }
   function reachable(state, unit, allowance, options = {}) {
+    if (unit?.carrier) return new Map();
     const engagementPenalty = !options.ignoreEngagement && engagedTargets(state, unit).length ? 1 : 0;
     // Hover ignores terrain effects during movement. That includes Azure Fang's
     // "start in Water: Move -1" penalty as well as elevation climb costs.
@@ -396,7 +463,7 @@
 
   function forcedMoveNeighbors(target){return rawNeighbors(target.q,target.r).filter(([q,r])=>inBounds(q,r)||impassableAt(q,r));}
   function pushDirectionOptions(state, source, target) {
-    if (!state || !source || !target || !forcedMoveTargetOnBoard(state,target)) return [];
+    if (!state || !source || !target || target.carrier || !forcedMoveTargetOnBoard(state,target)) return [];
     const currentDistance=distance(source,target);
     const targetCube=oddqToCube(target.q,target.r);
     // Les cases infranchissables restent proposées : y être poussé ou attiré est une collision avec le
@@ -414,7 +481,7 @@
   }
 
   function pullDirectionOptions(state, source, target) {
-    if (!state || !source || !target || !forcedMoveTargetOnBoard(state,target)) return [];
+    if (!state || !source || !target || target.carrier || !forcedMoveTargetOnBoard(state,target)) return [];
     const currentDistance=distance(source,target);
     const targetCube=oddqToCube(target.q,target.r);
     // Les cases infranchissables restent proposées : y être poussé ou attiré est une collision avec le
@@ -483,7 +550,7 @@
     return board;
   }
 
-  function setupGame(rng = Math.random, factions = { fed:"fed", zeon:"zeon" }) {
+  function setupGame(rng = Math.random, factions = { fed:"fed", zeon:"zeon" }, carrierChoice = null) {
     const selected = shuffle(DATA.mysteryPool, rng).slice(0, 9);
     const matchFactions={fed:factions.fed||"fed",zeon:factions.zeon||"zeon"};
     // Une équipe libre ("custom-…") prend ses Unités dans DATA.customSquads ; sinon, le trio de la faction.
@@ -528,6 +595,17 @@
       rescuedGarrisons: 0,
       hasDeployed: false
     }));
+    // Vaisseaux (scénarios qui en prévoient) : posés au départ sur leur emplacement, avant / milieu / arrière.
+    // Choix par camp (options.carriers) ; par défaut, White Base pour le camp bleu et Musaï pour le camp rouge.
+    for (const spot of DATA.map.featureCoordinates.carriers||[]) {
+      const wanted=carrierChoice?.[spot.team]||(matchSidePalette(matchFactions,spot.team)==="blue"?"white-base":"musai");
+      const card=DATA.units.find(u=>u.id===wanted&&u.carrier);if(!card)continue;
+      const cells=spot.cells.map(([q,r])=>({q,r}));
+      units.push({...card,originalTeam:card.team,team:spot.team,id:`${card.id}-${spot.team}`,originalId:card.id,maxHp:card.hp,zone:"board",q:cells[0].q,r:cells[0].r,carrierCells:cells,
+        energy:0,upgrades:{shield:0,speed:0,strength:0},inactiveShields:0,statuses:{slow:false,fracture:false,disarm:false},nextAt:card.tl,timelineSeq:units.length+1,
+        tempStrength:0,tempAccuracy:0,movementBonus:0,critFloorOverride:null,heroBeamSaberBonus:0,progressiveRepeatUsed:false,destroyUpgradeAfterAttack:false,berserkActive:false,
+        hackingPending:0,critBoost:false,nextAttackDiscount:0,lastShotBonus:false,nextAttackCriticalOverdrive:false,rescuedGarrisons:0,hasDeployed:true});
+    }
     const garrisons = [];
     for (const team of ["fed","zeon"]) {
       DATA.map.featureCoordinates.garrisons[team].forEach(([q,r], index) => garrisons.push({ id: `${team}-g${index+1}`, team, q, r, hp: 1, maxHp: 1 }));
@@ -539,6 +617,7 @@
     const state = {
       scenarioId: DATA.map.id, phase: 1, round: 1, status: "playing", board: boardData(), units, garrisons, upgrades, energy, objectives,rws,
       interactionPoints:(DATA.map.featureCoordinates.interactionPoints||[]).map(([q,r],index)=>({id:`ip-${index+1}`,q,r})), fusionCharges:[],
+      commandTowers:(DATA.map.featureCoordinates.commandTowers||[]).map(([q,r],index)=>({id:`tower-${index+1}`,q,r})),
       factions:matchFactions,
       vp: { fed: 0, zeon: 0 }, rescuedGarrisons: { fed: 0, zeon: 0 }, destroyedGarrisons: { fed: 0, zeon: 0 }, usedTactics: new Set(), hands: { fed: [], zeon: [] }, tacticDecks: { fed: [], zeon: [] }, retiredTactics: { fed: [], zeon: [] }, tacticCycles: { fed: 1, zeon: 1 },
       currentTick: 1, resolvedThisTick: new Set(), log: [], activeUnitId: null,
@@ -673,7 +752,7 @@
   function purgeDefeatedReinforcements(state){for(let i=state.units.length-1;i>=0;i--)if(state.units[i].removedFromGame)state.units.splice(i,1);}
   function chooseNextUnit(state) {
     purgeDefeatedReinforcements(state);
-    const candidates = state.units.filter(unit => unit.nextAt === state.currentTick && !state.resolvedThisTick.has(unit.id));
+    const candidates = state.units.filter(unit => !unit.disabled && unit.nextAt === state.currentTick && !state.resolvedThisTick.has(unit.id));
     if (!candidates.length) return null;
     const preferredTeam=state.lastActivatedTeam==="fed"?"zeon":state.lastActivatedTeam==="zeon"?"fed":(new Set(candidates.map(u=>u.team)).size>1?rollInitialInitiative(state)?.winner:null);
     const dataIndex=unit=>DATA.units.findIndex(x=>x.id===unit.id);
@@ -690,7 +769,7 @@
   }
 
   function livingEnemies(state, unit) {
-    return state.units.filter(other => other.zone === "board" && other.team !== unit.team);
+    return state.units.filter(other => other.zone === "board" && !other.disabled && other.team !== unit.team);
   }
 
   function legalWeaponTargets(state, unit, weapon) {
@@ -706,8 +785,9 @@
     // Armes SP (attaques de zone) : portée de leur schéma (3 cases) et ligne de vue des attaques de zone (p.24).
     // Elles ne font jamais d'attaque à cible unique ; ce test sert seulement à savoir si une cible est possible.
     const range = Number.isFinite(weapon?.range) ? weapon.range : weapon?.aoe ? 3 : 0;
+    const origin = attackOrigin(unit);
     return targetPool.filter(target => {
-      if (distance(unit, target) > range) return false;
+      if (distance(origin, target) > range) return false;
       if (weapon.ignoreLos) return true;
       return weapon.aoe ? hasLineOfSight(state, unit, target, {ignorePieces:true}) : hasLineOfSight(state, unit, target);
     });
@@ -757,6 +837,7 @@
   function entrenchedUnit(state,unit){
     return (unit?.originalId||unit?.id)==="dx-guntank"&&unit.zone==="board"&&(state.objectives||[]).some(o=>!o.carrierId&&distance(unit,o)<=1);
   }
+  function commandTowerStrength(state,team){return (state?.commandTowers||[]).filter(t=>{const u=unitAt(state,t.q,t.r);return u&&u.team===team&&!u.disabled;}).length;}
   function attackStrengthBonus(state,attacker,defender,weapon){
     const defenderIsDamaged=Number.isFinite(defender?.hp)&&Number.isFinite(defender?.maxHp)&&defender.hp<defender.maxHp;
     const damageTaken=Math.max(0,(attacker.maxHp||attacker.hp)-attacker.hp);
@@ -766,9 +847,13 @@
     const heroAllies=weapon.effect==="heroAlliesStrength"?state.units.filter(unit=>unit.id!==attacker.id&&unit.team===attacker.team&&unit.zone==="board"&&distance(attacker,unit)<=3&&hasLineOfSight(state,attacker,unit)).length*2:0;
     // DX01 Hyper Bazooka : Force +3 contre une cible valant 9 PV ou plus.
     const strengthVsVp9=weapon.effect==="strengthVsVp9"&&(defender?.vp||0)>=9?3:0;
+    // DX01 Musaï, Twin Mega Particle Gun : Force +3 contre un vaisseau.
+    const vsCarrier=weapon.effect==="strengthVsCarrier"&&defender?.carrier?3:0;
+    // Operation Ghost Colony : Force +1 par tour de commandement occupée par une Unité du camp (+2 avec les deux).
+    const towers=commandTowerStrength(state,attacker.team);
     // DX01 Guntank « Entrenched » : Force +2 sur un Objectif ou adjacent à un Objectif.
     const entrenched=entrenchedUnit(state,attacker)?2:0;
-    return strengthVsVp9+entrenched+(firingLine(attacker)?1:0)+(attacker.upgrades?.strength||0)+(attacker.tempStrength||0)+(weapon.effect==="speedStrength"?(attacker.upgrades.speed||0):0)+fightToEnd+exploitWeakness+heroSaber+heroAllies+(weapon.effect==="rwsAdjacentStrength"?adjacentRws(state,attacker.team,defender).length:0)+
+    return strengthVsVp9+vsCarrier+towers+entrenched+(firingLine(attacker)?1:0)+(attacker.upgrades?.strength||0)+(attacker.tempStrength||0)+(weapon.effect==="speedStrength"?(attacker.upgrades.speed||0):0)+fightToEnd+exploitWeakness+heroSaber+heroAllies+(weapon.effect==="rwsAdjacentStrength"?adjacentRws(state,attacker.team,defender).length:0)+
       Math.max(0,Number(weapon?.tacticStrengthBonus)||0)+
       (attacker.id==="zaku-enforcer"&&defenderIsDamaged?1:0);
   }
@@ -999,7 +1084,7 @@
     if (!unit || unit.zone !== "board") return [];
     if(supplyScenario(state))return [];
     return state.objectives.filter(objective=>distance(unit,objective)<=1).map(objective=>{
-      const nearby=state.units.filter(candidate=>candidate.zone==="board"&&distance(candidate,objective)<=1);
+      const nearby=state.units.filter(candidate=>candidate.zone==="board"&&!candidate.disabled&&distance(candidate,objective)<=1);
       const friendly=nearby.filter(candidate=>candidate.team===unit.team).length;
       const enemy=nearby.filter(candidate=>candidate.team!==unit.team).length;
       if (friendly<=enemy) return {objective,success:false,action:"blocked",friendly,enemy};
@@ -1034,6 +1119,15 @@
     // Vengeful Echo : la tête détruite, l'Unité retourne en réserve sous sa forme Zeong.
     if(unit.zeongHead){zeongTransform(unit,false);unit.hp=0;state.log.unshift("Vengeful Echo : Zeong Head est détruit — Zeong retourne en réserve");}
     if(unit.entityType==="rws")return defeatRws(state,unit);
+    // Vaisseau détruit (p.42) : désactivé, il reste sur le plateau (bloque toujours le passage et la ligne de vue),
+    // son jeton quitte la Chronologie, il ne conteste plus d'Objectif ; on peut toujours se déployer depuis lui.
+    if(unit.carrier){
+      if(unit.disabled)return false;
+      unit.disabled=true;unit.hp=0;unit.nextAt=Infinity;unit.timesDefeated=(unit.timesDefeated||0)+1;
+      if(byTeam){state.vp[byTeam]+=unit.vp;const faction=state.factions?.[byTeam]||byTeam;state.log.unshift(`${unit.name} est désactivé — ${DATA.teams[faction]?.short||byTeam} +${unit.vp} PV`);noteMatchEvent(state,{kind:"kill",team:byTeam,unit:unit.name,victimTeam:unit.team,vp:unit.vp});}
+      else state.log.unshift(`${unit.name} est désactivé`);
+      return true;
+    }
     const remote=ownRws(state,unit);if(remote&&remote.zone==="board"&&remote.hp>0)returnRws(remote);
     unit.timesDefeated=(unit.timesDefeated||0)+1;
     state.vp[byTeam] += unit.vp;
@@ -1056,7 +1150,17 @@
     return true;
   }
 
-  function beginDeploy(state, unit) {
+  function beginDeploy(state, unit, hex=null) {
+    // Scénario à vaisseaux : l'Unité est posée sur une case adjacente au milieu de son vaisseau et s'active aussitôt.
+    if(carrierOf(state,unit.team)||state.units.some(u=>u.carrier&&u.team===unit.team)){
+      const options=carrierDeployHexes(state,unit.team);
+      const at=hex&&options.find(h=>h.q===hex.q&&h.r===hex.r)||options[0];
+      if(!at)return false;
+      unit.zone="board";unit.mustLeaveBase=false;unit.q=at.q;unit.r=at.r;unit.hasDeployed=true;
+      if(unit.id==="mazinger-z")unit.upgrades.shield=(unit.upgrades.shield||0)+1;
+      if((unit.originalId||unit.id)==="dx-guntank"){unit.energy+=1;state.log.unshift(`Fueled : ${unit.name} gagne 1 Énergie`);}
+      return true;
+    }
     const base = DATA.map.featureCoordinates.bases.find(item => item.team === unit.team);
     // Livret p.12 : l'Unité est posée sur la case de sa Base et s'active aussitôt ; elle est sur le plateau
     // (elle peut attaquer, jouer une carte, etc.) et doit seulement avoir quitté la Base avant la fin de son Activation.
@@ -1076,7 +1180,7 @@
     for (const objective of state.objectives) if (objective.owner&&(!supplyScenario(state)||objective.carrierId)) state.vp[objective.owner] += objectiveVp(objective);
   }
 
-  const api = { noteMatchEvent, massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, scoreObjectives };
+  const api = { commandTowerStrength, isCarrier, carrierOf, attackOrigin, carrierMoves, placeCarrier, carrierDeployHexes, hexDistance, noteMatchEvent, massProducedUnit, addReinforcement, purgeDefeatedReinforcements, firingLine, chargeSupply, zeongTransform, judgementOfZeonBonus, entrenchedUnit, hasTrait, mirrorSafeUnit, tacticRequirement, tacticAllowedForSquad, validateSquad, buildCustomDeck, registerCustomSquad, impassableAt, minovskyAccuracy, fusionChargeDestinations, placeFusionCharge, fusionDetonations, fusionVictims, removeFusionCharge, unitLandingHex, rollInitialInitiative, supplyScenario, objectiveVp, carriedObjective, syncObjective, dropObjective, canCaptureObjective, captureObjective, objectiveCandidates, pickupObjective, attackStrengthBonus, hasHover, upgradeCriticalDamage, gruntEligible, responsesBlocked, movementBudget, pathSteps, pathAdjacentTargets, shortestMovementPath, bestMovementPath, attackAccuracy, rwsAt, deployedRws, ownRws, emptyHex, rwsDestinations, placeRws, returnRws, defeatRws, allEnemies, adjacentRws, blockingBitReduction, challengePairs, swapChallenge, setCriticalDie, key, fromKey, timelineSlot, inBounds, matchSidePalette, neighbors, distance, line, lineVariants, elevationAt, terrainAt, unitAt, garrisonAt, baseAt, lineOfSightDetails, hasLineOfSight, hasTwinBusterLine, engagedEnemies, engagedGarrisons, engagedTargets, reachable, pushDirectionOptions, pullDirectionOptions, forcedPushStep, shuffle, tacticCardIds, tacticDeckSize, buildTacticDeck, setupGame, dealTacticHand, dealTacticHands, retireTacticCard, advanceUnitTimeline, chooseNextUnit, livingEnemies, legalWeaponTargets, rollAttack, attackResultFromDice, rerollAttackPool, resolveDisarmAttack, resolveSharedDisarmAttack, rerollAttackDie, addAttackDice, reactivateShields, applyDamage, pickupAt, recordGarrisonRescue, contestObjectives, defeatUnit, beginDeploy, scoreObjectives };
   root.GA_ENGINE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -564,21 +564,21 @@ found('AI Command selection falls back to the next eligible card instead of aban
  const c=harness({fed:'white-devil',zeon:'rival'});const a=c.unit('hero-gundam',0,0,2);c.unit('gundam-vidar',0,1);c.state.activeUnitId=a.id;c.state.hands.fed=['field-engineers','armor-upgrade','limiter-release'];
  assert.equal(AI.chooseCommandTactic(c.state,a,D,E).id,'field-engineers');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,card=>card.id!=='field-engineers').id,'armor-upgrade');assert.equal(AI.chooseCommandTactic(c.state,a,D,E,()=>false),null);
 });
-found('All 138 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
- const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,138);assert.equal(new Set(cards.map(c=>c.card)).size,138);
+found('All 140 unit, tactic and RWS card paths and their unit/RWS icons resolve after asset reorganization',()=>{
+ const cards=[...D.units,...D.tactics,...Object.values(D.rwsTypes)];assert.equal(cards.length,140);assert.equal(new Set(cards.map(c=>c.card)).size,140);
  for(const card of cards){assert(fs.existsSync(base+card.card),card.card);if(card.icon)assert(fs.existsSync(base+card.icon),card.icon);}
  for(const side of ['red','blue'])for(const kind of ['base','garrison'])assert(fs.existsSync(base+`assets/tokens/${kind}-${side}.webp`));
  for(const kind of ['shield','speed','strength','fracture','slow','disarm','energy','mystery'])assert(fs.existsSync(base+`assets/tokens/${kind}.webp`));
 });
 found('Every supported ordered team matchup initializes on both maps with valid decks, unique unit ids and side-owned RWS',()=>{
  const original=D.map;let count=0;
- try{for(const map of Object.values(D.maps)){D.map=map;for(const fed of Object.keys(D.teams))for(const zeon of Object.keys(D.teams)){
+ try{for(const map of Object.values(D.maps).filter(m=>!m.carriers)){D.map=map;for(const fed of Object.keys(D.teams))for(const zeon of Object.keys(D.teams)){
   if(fed===zeon&&!['witch','unicorn'].includes(fed))continue;if(D.teams[fed].custom||D.teams[zeon].custom||D.teams[fed].builderOnly||D.teams[zeon].builderOnly)continue;
   const s=E.setupGame(st01Rng(++count),{fed,zeon});assert.equal(s.units.length,6);assert.equal(new Set(s.units.map(u=>u.id)).size,6);
   for(const side of ['fed','zeon']){const faction=s.factions[side],deck=st01FullDeck(s,side);assert.equal(deck.length,E.tacticDeckSize(faction));assert.equal(new Set(deck).size,deck.length);assert(deck.every(id=>E.tacticCardIds(faction).includes(id)));assert.equal(s.hands[side].length,3);assert.equal(s.units.filter(u=>u.team===side).length,3);}
   for(const rws of s.rws)assert(s.units.some(u=>u.id===rws.ownerId&&u.team===rws.team));
   assert(s.garrisons.every(g=>E.inBounds(g.q,g.r)));assert(s.objectives.every(o=>E.inBounds(o.q,o.r)));
- }}}finally{D.map=original;}assert.equal(count,58*Object.keys(D.maps).length);
+ }}}finally{D.map=original;}assert.equal(count,58*Object.values(D.maps).filter(m=>!m.carriers).length);
 });
 
 // Beta15.3: scenario-specific objectives, action timing, and download archive.
@@ -972,7 +972,7 @@ found('DX01/PA01 tactics batch 3: requirements and data integrity',()=>{
  for(const id of ['saylas-encouragement','federation-advance'])assert.deepEqual(E.tacticRequirement(card(id)),{type:'trait',team:'trait-ef'});
  for(const id of ['interference','saylas-encouragement','veteran-swing','federation-advance','minefield-cascade','cowardly-reflex']){assert(fs.existsSync(base+card(id).card),id);assert(['COMMAND','RESPONSE'].includes(card(id).timing));}
  // Every official unit added so far gets a legal 9-card deck with all of its Signature cards.
- const official=D.units.filter(u=>['dx01-fed','dx01-zeon','pa01-fed'].includes(u.team)).map(u=>u.id);assert.equal(official.length,13);
+ const official=D.units.filter(u=>['dx01-fed','dx01-zeon','pa01-fed'].includes(u.team)&&!u.carrier).map(u=>u.id);assert.equal(official.length,13);
  for(const id of official){const squad=[id,...official.filter(x=>x!==id).slice(0,2)],deck=E.buildCustomDeck(squad,()=>.5);assert.equal(deck.length,9);assert.equal(new Set(deck).size,9);for(const c of deck)assert(E.tacticAllowedForSquad(card(c),squad));}
 });
 found('Out-of-turn attack tactics: data, Signature ties, Last Shooting critical, full splash',()=>{
@@ -1289,4 +1289,60 @@ found('QR code: invitation links fit, the layout follows the standard (finder pa
  assert(m[size-8][8],'dark module');
  assert.equal(Q.encode('x'.repeat(213)).version,10);assert.throws(()=>Q.encode('x'.repeat(214)));
  assert(/^<svg[^>]+viewBox="0 0 \d+ \d+"/.test(Q.svg('a',{label:'<x>'}))&&!Q.svg('a',{label:'<x>'}).includes('<x>'));
+});
+function ghostColony(){
+ const prev=D.map;D.map=D.maps['operation-ghost-colony'];
+ E.registerCustomSquad('fed',['dx-gundam','dx-guncannon','dx-guntank','gm','ball'],E.buildCustomDeck(['dx-gundam','dx-guncannon','dx-guntank','gm','ball'],()=>.5));
+ E.registerCustomSquad('zeon',['zaku-i','rick-dom','zeong','zaku-minelayer','oggo'],E.buildCustomDeck(['zaku-i','rick-dom','zeong','zaku-minelayer','oggo'],()=>.5));
+ const s=E.setupGame(()=>.5,{fed:'custom-fed',zeon:'custom-zeon'});return {s,restore:()=>{D.map=prev;}};
+}
+found('Operation Ghost Colony: 19 × 18 board transcribed point-symmetrically, 10 Garrisons a side, two Carriers instead of Bases',()=>{
+ const {s,restore}=ghostColony();try{
+  const m=D.maps['operation-ghost-colony'],f=m.featureCoordinates,mirror=([q,r])=>[18-q,(q%2?16:17)-r],has=(list,p)=>list.some(([q,r])=>q===p[0]&&r===p[1]);
+  for(const [a,b] of [[f.garrisons.fed,f.garrisons.zeon],[f.upgrades,f.upgrades],[f.energy,f.energy],[f.commandTowers,f.commandTowers],[m.elevation1,m.elevation1],[m.elevation2,m.elevation2]])for(const p of a)assert(has(b,mirror(p)),JSON.stringify(p));
+  assert(has(f.objectives,mirror(f.objectives[0]))&&has(f.objectives,mirror(f.objectives[2])));
+  assert.equal(s.garrisons.length,20);assert.equal(s.units.length,12);
+  const wb=s.units.find(u=>u.carrier&&u.team==='fed'),mu=s.units.find(u=>u.carrier&&u.team==='zeon');
+  assert.equal(wb.originalId,'white-base');assert.equal(mu.originalId,'musai');assert.deepEqual([wb.q,wb.r],[10,15]);assert.equal(E.unitAt(s,10,17),wb);
+  for(const u of [wb,mu])assert(u.carrierCells.every(c=>E.inBounds(c.q,c.r)));
+ }finally{restore();}
+});
+found('Carriers move as a rigid 3-hex line led by the bow or the stern, never moved by abilities, Push or Pull',()=>{
+ const {s,restore}=ghostColony();try{
+  const wb=s.units.find(u=>u.carrier&&u.team==='fed');E.placeCarrier(wb,[{q:12,r:9},{q:12,r:10},{q:12,r:11}]);const moves=E.carrierMoves(s,wb,3);assert(moves.size>10);
+  for(const m of moves.values()){
+   const [f,mid,b]=m.cells;assert.equal(E.hexDistance(f,mid),1);assert.equal(E.hexDistance(mid,b),1);assert.equal(E.hexDistance(f,b),2,'straight line');
+   assert(m.cost>=1&&m.cost<=3);assert(m.cells.every(c=>E.inBounds(c.q,c.r)&&!E.garrisonAt(s,c.q,c.r)));
+   const lv=E.elevationAt(s,f.q,f.r);assert(m.cells.every(c=>E.elevationAt(s,c.q,c.r)===lv));
+  }
+  assert(['front','back'].every(lead=>[...moves.values()].some(m=>m.lead===lead)));
+  assert.equal(E.reachable(s,wb,3).size,0);
+  const g=s.units.find(u=>u.id==='dx-gundam');E.beginDeploy(s,g);
+  assert.equal(E.hexDistance(g,wb.carrierCells[1]),1,'deployed next to the middle hex');Object.assign(g,{q:11,r:10});
+  assert.equal(E.pushDirectionOptions(s,g,wb).length,0);assert.equal(E.pullDirectionOptions(s,g,wb).length,0);
+  assert.equal(E.engagedTargets(s,g).length,0,'Carriers neither engage nor are engaged');
+ }finally{restore();}
+});
+found('Carriers: range and LOS from the bow (own hull blocks), targetable on any hex, disabled when defeated',()=>{
+ const {s,restore}=ghostColony();try{
+  const wb=s.units.find(u=>u.carrier&&u.team==='fed'),mu=s.units.find(u=>u.carrier&&u.team==='zeon');
+  E.placeCarrier(mu,[{q:10,r:11},{q:10,r:10},{q:10,r:9}]);
+  assert.equal(E.distance(E.attackOrigin(wb),mu),4);assert(E.legalWeaponTargets(s,wb,wb.weapons[0]).some(t=>t.id===mu.id));
+  // Une Unité derrière la White Base : hors de vue depuis la proue, la coque fait écran.
+  const z=s.units.find(u=>u.id==='zaku-i');Object.assign(z,{zone:'board',q:10,r:17});const back=wb.carrierCells[2];
+  E.placeCarrier(wb,[{q:10,r:13},{q:10,r:14},{q:10,r:15}]);z.q=10;z.r=16;
+  assert(!E.hasLineOfSight(s,wb,z),'own hull blocks');assert.equal(E.distance(E.attackOrigin(wb),z),3);
+  // Ciblé : n'importe quelle case de la coque, et Force +3 du Musaï contre un vaisseau.
+  assert(E.legalWeaponTargets(s,z,z.weapons[0]).some(t=>t.id===wb.id),'Zaku I adjacent to the stern can shoot the Carrier');
+  assert.equal(E.attackStrengthBonus(s,mu,wb,mu.weapons[0])-E.attackStrengthBonus(s,mu,z,mu.weapons[0]),3);
+  wb.hp=0;assert(E.defeatUnit(s,wb,'zeon'));assert(wb.disabled);assert.equal(s.vp.zeon,15);assert.equal(wb.zone,'board');assert.equal(E.unitAt(s,10,14),wb,'still blocks');
+  assert(!E.livingEnemies(s,z).includes(wb));s.currentTick=wb.tl;assert.notEqual(E.chooseNextUnit(s)?.id,wb.id);
+ }finally{restore();}
+});
+found('Ghost Colony Command Towers: Strength +1 per tower held by one of the side\'s units',()=>{
+ const {s,restore}=ghostColony();try{
+  const g=s.units.find(u=>u.id==='gm');const [t1,t2]=s.commandTowers;
+  assert.equal(E.commandTowerStrength(s,'fed'),0);Object.assign(g,{zone:'board',q:t1.q,r:t1.r});assert.equal(E.commandTowerStrength(s,'fed'),1);
+  const b=s.units.find(u=>u.id==='ball');Object.assign(b,{zone:'board',q:t2.q,r:t2.r});assert.equal(E.commandTowerStrength(s,'fed'),2);assert.equal(E.commandTowerStrength(s,'zeon'),0);
+ }finally{restore();}
 });

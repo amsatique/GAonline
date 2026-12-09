@@ -2923,3 +2923,28 @@ body.dice-kept #game-modal.show { z-index: 70; }
 .invite-link { margin:8px 0 4px; font-size:.74rem; word-break:break-all; color:#9fb4c5; }
 .invite-link code { user-select:all; -webkit-user-select:all; }
 .invite-status { min-height:1.2em; margin:2px 0 8px; color:#7ce5bc; font-size:.82rem; }
+
+/* fr79 — 5 contre 5 (Deluxe Set 01) : équipe libre ou coffret, puis scénarios 5 contre 5 seulement */
+.faction-select.edition-five .faction-group:not(.dx01-group):not(.custom-group),
+.faction-select.edition-five #secret-team-toggle,
+.faction-select.edition-five #secret-team-drawer { display:none; }
+.scenario-select:not(.format-five) .scenario-option.five-only,
+.scenario-select.format-five .scenario-option:not(.five-only) { display:none; }
+
+/* fr79 — Vaisseaux (3 cases) et tours de commandement */
+.carrier-hull { cursor:pointer; }
+.carrier-hull polygon { fill:rgba(60,72,86,.55); stroke-width:2.6; }
+.carrier-hull.side-blue polygon { stroke:#36b7ff; fill:rgba(28,74,110,.55); }
+.carrier-hull.side-red polygon { stroke:#ff405a; fill:rgba(110,30,42,.55); }
+.carrier-hull.active polygon { stroke:#ffe08a; }
+.carrier-hull .bow-mark { fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+.carrier-hull.disabled polygon { fill:rgba(40,40,40,.7); stroke:#777; stroke-dasharray:4 3; }
+.carrier-ghost { fill:rgba(255,224,138,.16); stroke:#ffe08a; stroke-width:1.6; stroke-dasharray:3 3; }
+.unit-node.carrier-node.disabled { opacity:.55; filter:grayscale(1); }
+.command-tower { pointer-events:none; }
+.command-tower polygon { fill:#1d2630; stroke:#c9d6e2; stroke-width:2; }
+.command-tower.fed polygon { stroke:#36b7ff; }
+.command-tower.zeon polygon { stroke:#ff405a; }
+.command-tower text { fill:#e8f3fb; font-size:8.5px; font-weight:900; }
+.hex.deploy-choice polygon { fill:#1c4a3a; stroke:#7ce5bc; }
+body.cb .carrier-hull.side-red polygon { stroke:#ff9a1f; }

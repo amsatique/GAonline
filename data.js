@@ -265,6 +265,26 @@
       response: { id: "artillery-support", name: "Artillery Support", text: "Après les Dégâts de combat, infligez 1 Dégât à chaque ennemi à Portée 3 qui a été attaqué par un autre allié", textEn: "Après les Dégâts de combat : infligez 1 Dégât à chaque ennemi à Portée 3 qui a été attaqué par un autre allié." },
       ongoing: { id: "hover", name: "Hover", text: "Ignore les pénalités de déplacement dues au terrain", textEn: "Cette Unité ignore les pénalités de déplacement dues au terrain." }
     },
+    // Vaisseaux (DX01-U06 / U12, livret p.41-42) : pièce de 3 cases, ne se joignent pas à l'équipe de 3 ou 5 Unités ;
+    // chaque camp reçoit le sien dans les scénarios à vaisseaux (Operation Ghost Colony, Operation Star One).
+    {
+      id: "white-base", carrier: true, traits: ["trait-ef"], team: "dx01-fed", name: "White Base", model: "SCV-70", role: "Trojan Horse",
+      hp: 30, vp: 15, tl: 5, card: "assets/cards/units/dx01/unit-dx01-u06-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u06.webp",
+      weapons: [
+        { id: "white-base-main-guns", name: "2-Barrel Main Guns", timeline: 5, range: 5, strength: 10, critical: "criticalDamageUpTo4" }
+      ],
+      command: { id: "battlefield-assistance", name: "Battlefield Assistance", energy: 1, text: "Une autre Unité alliée à 4 cases ou moins Répare 2 Dégâts", textEn: "Une autre Unité alliée à 4 cases ou moins Répare [Dégâts 2]." },
+      ongoing: { id: "carrier-rules", name: "Vaisseau", text: "Occupe 3 cases ; portée et ligne de vue depuis la case avant ; ni Engagement, ni Poussée/Attraction, ni déplacement par une capacité ; les Unités alliées se déploient à côté de sa case du milieu ; détruit, il est désactivé et reste sur le plateau", textEn: "Règles des vaisseaux, livret p.41-42." }
+    },
+    {
+      id: "musai", carrier: true, traits: ["trait-zeon"], team: "dx01-zeon", name: "Musai", model: "Musai-class", role: "Light Cruiser",
+      hp: 20, vp: 12, tl: 5, card: "assets/cards/units/dx01/unit-dx01-u12-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u12.webp",
+      weapons: [
+        { id: "musai-mega-particle-gun", name: "Twin Mega Particle Gun", timeline: 5, range: 5, strength: 13, effect: "strengthVsCarrier", critical: "criticalDamageUpTo4" }
+      ],
+      command: { id: "call-to-arms", name: "Call to Arms", energy: 1, text: "Une autre Unité alliée à 4 cases ou moins inflige 2 Dégâts à une Unité ennemie à Portée 2 d’elle", textEn: "Une autre Unité alliée à 4 cases ou moins inflige [Dégâts 2] à une Unité ennemie à [Portée 2] d’elle." },
+      ongoing: { id: "carrier-rules", name: "Vaisseau", text: "Occupe 3 cases ; portée et ligne de vue depuis la case avant ; ni Engagement, ni Poussée/Attraction, ni déplacement par une capacité ; les Unités alliées se déploient à côté de sa case du milieu ; détruit, il est désactivé et reste sur le plateau", textEn: "Règles des vaisseaux, livret p.41-42." }
+    },
     {
       id: "zeong", traits: ["trait-zeon"], team: "dx01-zeon", name: "Zeong", model: "MSN-02", role: "Zeon’s Final Weapon", hover: true,
       hp: 13, vp: 9, tl: 3, card: "assets/cards/units/dx01/unit-dx01-u09-en.webp", portrait: "right", icon: "assets/icons/icon-dx01-u09.webp",
@@ -478,7 +498,7 @@
     "unicorn-gundam": "ex01-u01", "torohachi": "ex01-u02", "delta-plus": "ex01-u03", "aerial": "ex02-u01", "pharact": "ex02-u02", "darilbalde": "ex02-u03",
     "dx-gundam": "dx01-u01", "dx-guncannon": "dx01-u02", "dx-guntank": "dx01-u03", "gm": "dx01-u04", "ball": "dx01-u05", "zaku-i": "dx01-u07", "rick-dom": "dx01-u08",
     "zeong": "dx01-u09", "zaku-minelayer": "dx01-u10", "oggo": "dx01-u11", "pa-gundam": "pa01-u01", "pa-guncannon": "pa01-u02", "pa-guntank": "pa01-u03",
-    "gundam": "dx01-u01", "guncannon": "dx01-u02", "guntank": "dx01-u03", "chars-zaku": "st01-u04"
+    "gundam": "dx01-u01", "guncannon": "dx01-u02", "guntank": "dx01-u03", "chars-zaku": "st01-u04", "white-base": "dx01-u06", "musai": "dx01-u12"
   };
   for (const unit of units) {
     const abilities = [unit.command, unit.command2, unit.ongoing, unit.ongoing2, unit.response].filter(Boolean);
@@ -1246,11 +1266,52 @@
     elevation1: gravediggerElevation1, elevation2: [], water: [], impassable: gravediggerImpassable, minovsky: gravediggerMinovsky
   };
 
+  // Operation Ghost Colony (Deluxe Set 01, scénario 02, 5 contre 5) — retranscrit case par case depuis la fiche
+  // officielle et validé par la symétrie centrale du plateau (chaque élément a son pendant de l'autre camp).
+  // Grand plateau 19 colonnes (18 cases en colonnes paires, 17 en impaires). Vaisseaux à la place des Bases :
+  // Musaï (rouge) en haut, White Base (bleu) en bas ; cases données de l'avant vers l'arrière.
+  // La fiche marque 5 cases autour de la White Base ; la règle des vaisseaux (p.41-42) n'en connaît que 3
+  // (avant, milieu, arrière) : on garde les 3 cases alignées.
+  // Silos 1 et 2 (près du centre) = 5 PV, silos 3 et 4 (bords) = 8 PV. Deux tours de commandement (points
+  // d'interaction) : Force +1 aux attaques de toutes les Unités d'un camp par tour occupée par l'une d'elles.
+  // Niveaux : cases brun foncé = niveau 1, colonne noire du centre = niveau 2.
+  const ghostColonyInvalid = [[1,17],[3,17],[5,17],[7,17],[9,17],[11,17],[13,17],[15,17],[17,17]];
+  const ghostColonyFeatures = {
+    bases: [],
+    carriers: [
+      { team: "zeon", cells: [[8,2],[8,1],[8,0]] },
+      { team: "fed", cells: [[10,15],[10,16],[10,17]] }
+    ],
+    garrisons: {
+      fed: [[4,3],[0,4],[10,3],[12,5],[2,6],[9,6],[3,9],[12,13],[3,14],[18,10]],
+      zeon: [[15,2],[6,4],[0,7],[15,7],[9,10],[16,11],[6,12],[18,13],[8,14],[14,14]]
+    },
+    objectives: [[7,9],[11,7],[0,9],[18,8]],
+    energy: [[3,10],[15,6]],
+    upgrades: [[9,5],[3,6],[16,4],[5,8],[9,8],[13,8],[15,10],[9,11],[2,13]],
+    commandTowers: [[8,7],[10,10]]
+  };
+  const ghostColonyElevation1 = [
+    [5,3],[13,13],[15,3],[3,13],[16,3],[2,14],[13,4],[5,12],[15,4],[3,12],[1,5],[17,11],
+    [7,7],[11,9],[10,7],[8,10],[8,8],[10,9],[10,8],[8,9],
+    [0,8],[18,9],[0,10],[18,7],[0,11],[18,6],
+    [4,3],[14,14],[6,4],[12,13],[10,3],[8,14],[12,5],[6,12],[2,6],[16,11],[3,9],[15,7],[0,7],[18,10],
+    [9,5],[9,11],[3,6],[15,10],[16,4],[2,13],[3,10],[15,6],[8,7],[10,10]
+  ];
+  const ghostColonyElevation2 = [[9,7],[9,8],[9,9]];
+  const operationGhostColony = {
+    id: "operation-ghost-colony", name: "Operation Ghost Colony", cols: 19, rows: 18, invalidCells: ghostColonyInvalid,
+    squadSize: 5, carriers: true,
+    featureCoordinates: ghostColonyFeatures, objectiveValues: [5,5,8,8],
+    elevation1: ghostColonyElevation1, elevation2: ghostColonyElevation2, water: []
+  };
+
   const maps = {
     "sleeping-leviathan": sleepingLeviathan,
     "azure-fang": azureFang,
     "operation-lockdown": operationLockdown,
-    "operation-gravedigger": operationGravedigger
+    "operation-gravedigger": operationGravedigger,
+    "operation-ghost-colony": operationGhostColony
   };
 
   const data = {

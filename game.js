@@ -1160,7 +1160,8 @@
       const showAiMode=nextMode==="ai"&&step===2;
       if(aiModeSelect)aiModeSelect.hidden=!showAiMode;
       // En ligne, l'hôte choisit les deux équipes ; avec le draft, l'invité pioche ensuite ses Unités sur son appareil.
-      if(draftSelect)draftSelect.hidden=step!==2;
+      if(draftSelect)draftSelect.hidden=step!==2||squadSize!==3;
+      if(squadSize!==3)setDraft(false);
       // Deux camps ne peuvent pas aligner la même Unité, sauf celles qui gèrent le miroir (EX-01 / EX-02).
       const firstIds=step===2&&firstFaction?squadUnitIds(firstFaction):[];
       factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction!=="custom"&&squadUnitIds(button.dataset.faction).some(id=>firstIds.includes(id)&&!E.mirrorSafeUnit(id));});
@@ -1173,8 +1174,16 @@
     };
     // Après le nombre de joueurs : jeu officiel (boîtes sorties) ou set de démonstration d'origine.
     let selectedEdition="standard";
+    // Format 5 contre 5 (Deluxe Set 01) : équipe libre ou coffret complet, puis seulement les scénarios 5 contre 5.
+    let squadSize=3;
+    const formatTexts=[[".dx01-group .faction-group-title small","3 CONTRE 3 · 3 UNITÉS SUR LES 5 DU CAMP","5 CONTRE 5 · LES 5 UNITÉS DU CAMP + LE VAISSEAU"],
+      ["[data-faction=\"dx01-box-fed\"] em","Choisissez 3 Unités du coffret · paquet de 9 Tactiques légal","Les 5 Unités du coffret, avec la White Base · paquet de 9 Tactiques légal"],
+      ["[data-faction=\"dx01-box-zeon\"] em","Choisissez 3 Unités du coffret · paquet de 9 Tactiques légal","Les 5 Unités du coffret, avec le Musaï · paquet de 9 Tactiques légal"],
+      ["[data-faction=\"custom\"] .faction-option-copy > span","3 UNITÉS AU CHOIX","5 UNITÉS AU CHOIX + LE VAISSEAU DU CAMP"]];
+    const setFormatTexts=()=>{for(const [selector,three,five] of formatTexts){const el=factionSelect.querySelector(selector);if(el)el.textContent=squadSize===5?five:three;}
+      scenarioSelect?.classList.toggle("format-five",squadSize===5);};
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option five-option" data-edition="five"><strong>5 CONTRE 5 · DELUXE SET 01</strong><small>Équipes de 5 Unités et un vaisseau chacune (White Base, Musaï) · scénario Operation Ghost Colony</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
         SFX.menuConfirm();
@@ -1189,7 +1198,8 @@
           return;
         }
         selectedEdition=button.dataset.edition;
-        for(const edition of ["standard","demo","unofficial"])factionSelect.classList.toggle(`edition-${edition}`,edition===selectedEdition);
+        for(const edition of ["standard","demo","unofficial","five"])factionSelect.classList.toggle(`edition-${edition}`,edition===selectedEdition);
+        squadSize=selectedEdition==="five"?5:3;setFormatTexts();
         closeExtras();showFactionStep(nextMode,1);
       }));
       overlay.dataset.locked="1";overlay.querySelector("[data-edition]")?.focus();
@@ -1260,7 +1270,7 @@
       if(button.dataset.faction==="custom"){
         const side=firstFaction?"zeon":"fed";
         const taken=firstFaction?squadUnitIds(firstFaction).filter(id=>!E.mirrorSafeUnit(id)):[];
-        openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed);return;
+        openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed,squadSize);return;
       }
       // Deluxe Set 01 (coffret 5 contre 5) : en 3 contre 3, on choisit 3 des 5 Unités d'un camp (livret p.39).
       const box={"dx01-box-fed":{team:"dx01-fed",label:"DELUXE SET 01 · FÉDÉRATION",suggestion:["dx-gundam","dx-guncannon","dx-guntank"],suggestionLabel:"Trio classique (Gundam, Guncannon, Guntank)"},
@@ -1268,7 +1278,8 @@
       if(box){
         const side=firstFaction?"zeon":"fed";
         const taken=firstFaction?squadUnitIds(firstFaction).filter(id=>!E.mirrorSafeUnit(id)):[];
-        openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed,3,{pool:D.units.filter(u=>u.team===box.team).map(u=>u.id),label:box.label,suggestion:box.suggestion,suggestionLabel:box.suggestionLabel});return;
+        const pool=D.units.filter(u=>u.team===box.team&&!u.carrier).map(u=>u.id);
+        openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed,squadSize,squadSize===5?{pool,label:box.label,suggestion:pool,suggestionLabel:"Les 5 Unités du coffret"}:{pool,label:box.label,suggestion:box.suggestion,suggestionLabel:box.suggestionLabel});return;
       }
       proceed(button.dataset.faction);
     }));
@@ -1902,9 +1913,19 @@
       const modal=ensureModal();modal.innerHTML=`<div class="modal-card"><span class="eyebrow">JET D’INITIATIVE · D10</span><h2>${result.winner==="fed"?"LE JOUEUR 1":"LE JOUEUR 2"} COMMENCE</h2><p>JOUEUR 1 (${teamName("fed")}) ${roll.fed} · JOUEUR 2 (${teamName("zeon")}) ${roll.zeon}</p><p>${result.rolls.length>1?`Égalités relancées : ${text}`:""}</p><div class="modal-actions"><button class="primary-btn" id="initiative-continue">CONTINUER</button></div></div>`;modal.classList.add("show");lockResolutionModal(modal);modal.querySelector("#initiative-continue").onclick=()=>{closeModal();startActivation(true);};return;
     }
     let deployed = false;
+    let fromCarrier=false;
     if (unit.zone === "reserve") {
       const shieldsBefore=unit.upgrades?.shield||0;
-      E.beginDeploy(state, unit);
+      fromCarrier=state.units.some(u=>u.carrier&&u.team===unit.team);
+      if(fromCarrier){
+        // Livret p.41 : à côté de la case du milieu du vaisseau (le niveau ne compte pas) ; sans case libre,
+        // l'Unité ne peut pas se déployer (comme une Base bloquée : Recharge et Chronologie +2).
+        const hexes=E.carrierDeployHexes(state,unit.team);
+        if(!hexes.length){state.activeUnitId=unit.id;state.activation={advanced:false,actionUsed:false,commandUsed:{},tacticUsed:{fed:false,zeon:false},timelineSpent:0};resolveBlockedDeployment(unit,true);return;}
+        const best=hexes.slice().sort((a,b)=>A.positionScore(state,unit,b.q,b.r,D,E)-A.positionScore(state,unit,a.q,a.r,D,E))[0];
+        E.beginDeploy(state,unit,best);
+        state.carrierDeployChoice={unitId:unit.id};
+      }else E.beginDeploy(state, unit);
       deployed = true;
       if(unit.id==="mazinger-z"&&(unit.upgrades?.shield||0)>shieldsBefore){
         addLog("Super Alloy Z : Mazinger Z reçoit 1 Amélioration Bouclier grâce au Déploiement");
@@ -1927,10 +1948,11 @@
     menuOpen = false;
     menuView = "main";
     state.justDeployedUnitId = deployed ? unit.id : null;
-    addLog(`${teamName(unit.team)} — ${unit.name} ${deployed ? "se déploie sur la Base" : "commence son Activation"}`);
+    if(!fromCarrier)state.carrierDeployChoice=null;
+    addLog(`${teamName(unit.team)} — ${unit.name} ${deployed ? (fromCarrier?"se déploie depuis son vaisseau":"se déploie sur la Base") : "commence son Activation"}`);
     // Livret p.12 : sans aucune case où Avancer une fois déployée, l'Unité Recharge (+1 Énergie, Chronologie +2)
     // et reste en Réserve.
-    if(deployed&&!E.reachable(state,unit,D.rules.advance.distance+(unit.upgrades?.speed||0)+(unit.movementBonus||0)).size&&resolveBlockedDeployment(unit))return;
+    if(deployed&&!fromCarrier&&!E.reachable(state,unit,D.rules.advance.distance+(unit.upgrades?.speed||0)+(unit.movementBonus||0)).size&&resolveBlockedDeployment(unit))return;
     renderAll();
     if(isAiTeam(unit.team)) {
       $("#pass-overlay")?.classList.remove("show");setPassControlLock(false);
@@ -2141,7 +2163,21 @@
   }
 
   function isTargetable(q, r) {
-    return mode && mode.targets && mode.targets.has(E.key(q,r));
+    if(!mode?.targets)return false;
+    if(mode.targets.has(E.key(q,r)))return true;
+    if(mode.type==="carrier-move")return false;
+    const hull=E.unitAt(state,q,r);return !!hull?.carrierCells&&mode.targets.has(E.key(hull.q,hull.r));
+  }
+  // Cases de sortie encore proposées à l'Unité qui vient de se déployer depuis son vaisseau (rien fait d'autre).
+  function carrierDeployChoices(){
+    const choice=state?.carrierDeployChoice,unit=choice&&activeUnit();
+    if(!unit||unit.id!==choice.unitId||mode||movementDraft||state.activation.advanced||state.activation.actionUsed||state.activation.timelineSpent||Object.keys(state.activation.commandUsed||{}).length)return null;
+    return E.carrierDeployHexes(state,unit.team).concat([{q:unit.q,r:unit.r}]);
+  }
+  function carrierDeployRepick(q,r){
+    const options=carrierDeployChoices(),unit=activeUnit();
+    if(!options||isAiTeam(unit.team)||!options.some(h=>h.q===q&&h.r===r)||(unit.q===q&&unit.r===r))return false;
+    unit.q=q;unit.r=r;addLog(`${unit.name} se déploie finalement sur une autre case à côté de son vaisseau`);renderAll();return true;
   }
 
   function unitMapEffects(unit) {
@@ -2593,7 +2629,10 @@
   function toggleThreatMap(){threatMapOn=!threatMapOn;const button=$("#threat-btn");if(button){button.setAttribute("aria-pressed",String(threatMapOn));button.classList.toggle("active",threatMapOn);}renderAll();}
   function renderBoard() {
     const size = 27, x0 = 72, y0 = 32, dx = size*1.5, dy = Math.sqrt(3)*size;
-    $("#board")?.setAttribute("viewBox",`0 0 780 ${D.map.rows>13?680:650}`);
+    // Grands plateaux (5 contre 5, 19 × 18) : le cadre suit la taille de la carte.
+    const boardW=Math.max(780,Math.ceil(2*x0+(D.map.cols-1)*dx)),boardH=Math.max(D.map.rows>13?680:650,Math.ceil(2*y0+(D.map.rows-.5)*dy));
+    $("#board")?.setAttribute("viewBox",`0 0 ${boardW} ${boardH}`);
+    const deployChoices=carrierDeployChoices();
     $("#board")?.classList.toggle("attack-mode",mode?.type==="attack"||mode?.type==="aoe-confirm");
     const active = activeUnit();
     const losMaximumRange=active?Math.max(0,...inspectionWeaponsFor(active).map(weaponRange)):0;
@@ -2618,7 +2657,8 @@
       const cls=["hex",`elevation-${hex.elevation}`,`map-${D.map.id}`];if(D.map.random)cls.push("map-random");
       if(hex.terrain==="water")cls.push("terrain-water");
       if(hex.terrain==="minovsky")cls.push("terrain-minovsky");
-      if ((mode?.type === "move" || mode?.type === "ex-hex"||mode?.type==="uni-path") && mode.targets.has(E.key(q,r))) cls.push("reachable");
+      if ((mode?.type === "move" || mode?.type === "ex-hex"||mode?.type==="uni-path"||mode?.type==="carrier-move") && mode.targets.has(E.key(q,r))) cls.push("reachable");
+      if(deployChoices&&!isAiTeam(active?.team)&&deployChoices.some(h=>h.q===q&&h.r===r)&&!(active.q===q&&active.r===r))cls.push("reachable","deploy-choice");
       if(mode?.type==="uni-path"&&mode.path.some(h=>h.q===q&&h.r===r))cls.push("uni-path-trail");
       if(mode?.type==="uni-path"&&mode.affected?.some(h=>h.q===q&&h.r===r))cls.push("uni-path-affected");
       if (mode?.type === "aoe-confirm" && mode.blockedTargets?.has(E.key(q,r))) cls.push("aoe-blocked");
@@ -2651,13 +2691,28 @@
       const ix=x0+ip.q*dx, iy=y0+(ip.r+(ip.q&1)*.5)*dy;
       cells+=`<g class="interaction-point" data-iso-q="${ip.q}" data-iso-r="${ip.r}" aria-label="Point d’interaction"><title>Point d’interaction — terminez un déplacement ici pour récupérer 2 Fusion Charges</title><polygon points="${hexPoints(ix,iy,13)}"></polygon><text x="${ix}" y="${iy+3.5}" text-anchor="middle">FC</text></g>`;
     }
+    for(const tower of state.commandTowers||[]){
+      const tx=x0+tower.q*dx, ty=y0+(tower.r+(tower.q&1)*.5)*dy,holder=E.unitAt(state,tower.q,tower.r);
+      cells+=`<g class="command-tower ${holder&&!holder.disabled?holder.team:""}" data-iso-q="${tower.q}" data-iso-r="${tower.r}" aria-label="Tour de commandement"><title>Tour de commandement — tant qu’une de vos Unités est sur cette case, toutes vos Unités ont Force +1 en attaque (+2 avec les deux tours)</title><polygon points="${hexPoints(tx,ty,13)}"></polygon><text x="${tx}" y="${ty+3.5}" text-anchor="middle">TC</text></g>`;
+    }
+    // Coques des vaisseaux : les trois cases, la proue marquée d'un chevron tourné dans le sens de la marche.
+    const bowAngle=ship=>{const [f,m]=ship.carrierCells;const fx=f.q*dx,fy=(f.r+(f.q&1)*.5)*dy,mx=m.q*dx,my=(m.r+(m.q&1)*.5)*dy;return Math.atan2(fy-my,fx-mx)*180/Math.PI+90;};
+    for(const ship of state.units.filter(u=>u.carrierCells&&u.zone==="board")){
+      ship.carrierCells.forEach((c,i)=>{
+        const hx=x0+c.q*dx,hy=y0+(c.r+(c.q&1)*.5)*dy;
+        cells+=`<g class="carrier-hull ${ship.team} side-${sidePalette(ship.team)} ${ship.disabled?"disabled":""} ${i===0?"bow":""} ${ship.id===state.activeUnitId?"active":""}" data-iso-q="${c.q}" data-iso-r="${c.r}" data-q="${c.q}" data-r="${c.r}"><title>${esc(ship.name)} · ${["proue (portée et ligne de vue)","milieu (déploiement autour)","poupe"][i]}${ship.disabled?" · désactivé":""}</title><polygon points="${hexPoints(hx,hy,size-3)}"></polygon>${i===0?`<path class="bow-mark" transform="rotate(${bowAngle(ship).toFixed(0)} ${hx} ${hy})" d="M ${hx-7} ${hy+5} L ${hx} ${hy-6} L ${hx+7} ${hy+5}"></path>`:""}</g>`;
+      });
+    }
+    // Choix d'orientation d'un vaisseau : silhouette de chaque position possible.
+    if(mode?.type==="carrier-move"&&mode.step==="orient")for(const m of mode.choices||[])for(const c of m.cells){const hx=x0+c.q*dx,hy=y0+(c.r+(c.q&1)*.5)*dy;cells+=`<polygon class="carrier-ghost" pointer-events="none" points="${hexPoints(hx,hy,size-6)}"></polygon>`;}
     for(const charge of state.fusionCharges||[]){
       const fx=x0+charge.q*dx, fy=y0+(charge.r+(charge.q&1)*.5)*dy;
       cells+=`<g class="fusion-charge ${charge.kind==="mine"?"space-mine":""} ${charge.team}" data-iso-q="${charge.q}" data-iso-r="${charge.r}" aria-label="${charge.kind==="mine"?"Space Mine":"Fusion Charge"}"><title>${charge.kind==="mine"?"Space Mine":"Fusion Charge"} (${teamName(charge.team)}) — explose si un ennemi termine un déplacement ici ou à côté : ${charge.kind==="mine"?"2 Dégâts":"1 Dégât + Fracture"}</title><path d="M ${fx} ${fy-11} L ${fx+10} ${fy} L ${fx} ${fy+11} L ${fx-10} ${fy} Z"></path><circle cx="${fx}" cy="${fy}" r="3"></circle></g>`;
     }
     let units = "";
     for (const unit of state.units.filter(u=>u.zone==="board"||u.zone==="deploying")) {
-      const cx=x0+unit.q*dx, cy=y0+(unit.r+(unit.q&1)*.5)*dy;
+      const at=unit.carrierCells?unit.carrierCells[1]:unit;
+      const cx=x0+at.q*dx, cy=y0+(at.r+(at.q&1)*.5)*dy;
       const clip=`clip-${unit.id}`;
       defs += `<clipPath id="${clip}"><circle cx="${cx}" cy="${cy-2}" r="17"></circle></clipPath>`;
       const teamClass=unit.team;
@@ -2666,7 +2721,7 @@
       const losInspectable=losInspection.enabled&&active&&unit.team!==active.team&&E.distance(active,unit)<=losMaximumRange;
       const losBlocked=losInspectable&&blockedForEveryInRangeWeapon(active,unit);
       const losEngagementBlocked=losInspectable&&engagementBlockedForLosInspection(active,unit);
-      units += `<g class="unit-node ${unit.id===state.activeUnitId?"active":""} ${(mode?.type==="attack"||mode?.type==="aoe-confirm")&&isTargetable(unit.q,unit.r)?"is-target":""} ${unit.id===state.justDeployedUnitId?"deploying":""} ${isEngaged?"engaged":""} ${mode?.type === "char-kick" && isTargetable(unit.q,unit.r) ? "char-kick-victim" : ""} ${losInspectable?"los-inspectable":""} ${losBlocked?"los-blocked-target":""} ${losEngagementBlocked?"los-engagement-target":""}" data-unit-id="${unit.id}" data-q="${unit.q}" data-r="${unit.r}">
+      units += `<g class="unit-node ${unit.carrier?"carrier-node":""} ${unit.disabled?"disabled":""} ${unit.id===state.activeUnitId?"active":""} ${(mode?.type==="attack"||mode?.type==="aoe-confirm")&&isTargetable(unit.q,unit.r)?"is-target":""} ${unit.id===state.justDeployedUnitId?"deploying":""} ${isEngaged?"engaged":""} ${mode?.type === "char-kick" && isTargetable(unit.q,unit.r) ? "char-kick-victim" : ""} ${losInspectable?"los-inspectable":""} ${losBlocked?"los-blocked-target":""} ${losEngagementBlocked?"los-engagement-target":""}" data-unit-id="${unit.id}" data-q="${at.q}" data-r="${at.r}">
         <circle class="unit-base ${teamClass}" cx="${cx}" cy="${cy}" r="20"></circle>
         ${isEngaged?`<circle class="engaged-outline" cx="${cx}" cy="${cy}" r="22.25"></circle>`:""}
         <image class="unit-portrait" href="${unit.icon}" x="${cx-18}" y="${cy-20}" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clip})"></image>
@@ -2883,8 +2938,8 @@
       positionCommandMenu(unit);
       return;
     }
-    const moveAvailable=adjustingMove||unit.statuses.slow||E.reachable(state,unit,moveDistance).size>0;
-    const dashAvailable=adjustingDash||E.reachable(state,unit,["chars-zaku","red-comet-zaku"].includes(unit.id)?D.rules.dash.distance+1:dashDistance).size>0;
+    const moveAvailable=adjustingMove||unit.statuses.slow||(unit.carrier?E.carrierMoves(state,unit,moveDistance).size>0:E.reachable(state,unit,moveDistance).size>0);
+    const dashAvailable=adjustingDash||(unit.carrier?E.carrierMoves(state,unit,dashDistance).size>0:E.reachable(state,unit,["chars-zaku","red-comet-zaku"].includes(unit.id)?D.rules.dash.distance+1:dashDistance).size>0);
     const main=([
       item(adjustingMove?"Ajuster l’Avancée":deploying?"Déploiement":"Avancée",adjustingMove?"Rechoisir dans la même zone":unit.statuses.slow?"RETIRER RALENTI":!moveAvailable?"AUCUNE CASE LÉGALE":`${moveDistance} CASES`,"advance",(a.advanced&&!adjustingMove)||!moveAvailable),
       canUndoAdvance(unit)?item("↶ Annuler le déplacement","AVANCÉE UNIQUEMENT · RETOUR AU DÉPART","undo-move",false,"undo-move"):"",
@@ -3281,6 +3336,7 @@
     if(action==="drop-objective"){clearAdvanceUndo(unit);if(E.dropObjective(state,unit))state.activation.droppedObjective=true;menuOpen=true;renderAll();return;}
     if(action==="fusion-charge"){useFusionCharges(unit);return;}
     if(action==="pickup-objective"){clearAdvanceUndo(unit);E.pickupObjective(state,unit);menuOpen=true;renderAll();return;}
+    if(unit.carrier&&(action==="advance"||action==="dash")&&!unit.statuses.slow){beginCarrierMove(unit,action);return;}
     if (action==="advance") {
       if (unit.statuses.slow) {
         unit.statuses.slow=false; state.activation.advanced=true; payTimeline(unit,D.rules.advance.timeline);
@@ -3302,6 +3358,64 @@
     } else if (action==="rescue") rescueGarrison(unit,1,true);
     else if (action==="ability") useUnitAbility(unit,1);
     else if (action==="ability2") useUnitAbility(unit,2);
+  }
+
+  // --- Vaisseaux : Avancée et Sprint (livret p.42) --------------------------------------------------------
+  // Le joueur choisit la case de la proue, puis, s'il y a plusieurs orientations possibles, la case du milieu.
+  function carrierAllowance(unit,kind){return kind==="dash"?D.rules.dash.distance+dashBonus(unit):D.rules.advance.distance+(unit.upgrades?.speed||0)+(unit.movementBonus||0);}
+  function beginCarrierMove(unit,kind,onDone=null){
+    const moves=E.carrierMoves(state,unit,carrierAllowance(unit,kind));
+    if(!moves.size){addLog(`${unit.name} : aucune position d’arrivée légale`);menuOpen=true;renderAll();onDone?.();return false;}
+    clearAdvanceUndo(unit);
+    if(isAiTeam(unit.team)){const best=aiCarrierMove(unit,moves);if(best)applyCarrierMove(unit,best,kind,onDone);else onDone?.();return !!best;}
+    const fronts=new Set([...moves.values()].map(m=>E.key(m.cells[0].q,m.cells[0].r)));
+    mode={type:"carrier-move",unitId:unit.id,kind,moves,targets:fronts,step:"front",returnMenu:"main",onDone,
+      hint:`${kind==="dash"?"Sprint":"Avancée"} du vaisseau : choisissez la case de sa proue (case avant)`};
+    menuOpen=true;renderAll();return true;
+  }
+  function carrierMoveClick(q,r){
+    const unit=modeUnit();if(!unit||mode?.type!=="carrier-move")return;
+    if(mode.step==="front"){
+      const list=[...mode.moves.values()].filter(m=>m.cells[0].q===q&&m.cells[0].r===r);
+      if(list.length===1){const {kind,onDone}=mode;mode=null;applyCarrierMove(unit,list[0],kind,onDone);return;}
+      mode={...mode,step:"orient",choices:list,targets:new Set(list.map(m=>E.key(m.cells[1].q,m.cells[1].r))),
+        hint:"Orientation : choisissez la case du milieu du vaisseau (l’arrière suit dans l’alignement)"};
+      renderAll();return;
+    }
+    const pick=mode.choices.find(m=>m.cells[1].q===q&&m.cells[1].r===r);const {kind,onDone}=mode;mode=null;
+    if(pick)applyCarrierMove(unit,pick,kind,onDone);else renderAll();
+  }
+  function applyCarrierMove(unit,move,kind,onDone=null){
+    E.placeCarrier(unit,move.cells);
+    if(kind==="dash"){state.activation.actionUsed=true;payTimeline(unit,D.rules.dash.timeline);}
+    else{state.activation.advanced=true;payTimeline(unit,D.rules.advance.timeline);}
+    addLog(`${unit.name} ${kind==="dash"?"sprinte":"avance"} de ${move.cost} case${move.cost>1?"s":""} (${move.lead==="back"?"poupe":"proue"} en tête)`);
+    SFX.dash?.();menuOpen=true;menuView="main";
+    afterUnitMove(unit,kind,onDone,true);
+    renderAll();
+  }
+  // IA : une position d'où le vaisseau a une cible, sinon la plus proche des ennemis et des Objectifs, sans s'exposer
+  // inutilement au contact (les Unités ennemies au corps à corps l'entourent vite).
+  function aiCarrierPositionScore(unit,cells){
+    const saved={cells:unit.carrierCells,q:unit.q,r:unit.r};E.placeCarrier(unit,cells);
+    let score=0;
+    try{
+      const targets=unit.weapons.flatMap(w=>E.legalWeaponTargets(state,unit,w));
+      score+=targets.length?30+Math.max(...targets.map(t=>(t.weapons?20:6)+(t.vp||0)+(t.hp<=10?8:0))):0;
+      const foes=E.livingEnemies(state,unit).filter(f=>!f.carrier);
+      const near=foes.length?Math.min(...foes.map(f=>E.distance(f,unit))):6;
+      score-=Math.abs(near-4)*3;
+      score-=foes.filter(f=>E.distance(f,unit)<=1).length*6;
+      const objectives=state.objectives.filter(o=>o.owner!==unit.team);
+      if(objectives.length)score-=Math.min(...objectives.map(o=>E.distance(o,unit)))*1.5;
+    }finally{unit.carrierCells=saved.cells;unit.q=saved.q;unit.r=saved.r;}
+    return score;
+  }
+  function aiCarrierMove(unit,moves){
+    const current=aiCarrierPositionScore(unit,unit.carrierCells);
+    let best=null,bestScore=current+3;
+    for(const m of moves.values()){const sc=aiCarrierPositionScore(unit,m.cells)-m.cost*.5;if(sc>bestScore){best=m;bestScore=sc;}}
+    return best;
   }
 
   function startMove(allowance, cost, label, afterMove, options={}) {
@@ -3330,8 +3444,8 @@
     return started;
   }
 
-  function resolveBlockedDeployment(unit) {
-    if(!leavingBase(unit))return false;
+  function resolveBlockedDeployment(unit,force=false) {
+    if(!leavingBase(unit)&&!force)return false;
     unit.zone="reserve";unit.mustLeaveBase=false;unit.q=null;unit.r=null;
     unit.energy+=1;
     payTimeline(unit,2);
@@ -3558,7 +3672,9 @@
     const controllingUnit=modeUnit();
     if(controllingUnit&&isAiTeam(controllingUnit.team)&&!aiPerforming)return;
     if (!mode) {
-      const clicked=state.units.find(x=>x.zone!=="reserve"&&x.q===q&&x.r===r);
+      const clicked=state.units.find(x=>x.zone!=="reserve"&&(x.q===q&&x.r===r||!!x.carrierCells?.some(c=>c.q===q&&c.r===r)));
+      // Déploiement depuis un vaisseau : tant que l'Unité n'a rien fait, le joueur peut changer de case de sortie.
+      if(!clicked&&carrierDeployRepick(q,r))return;
       if(clicked?.id===state.activeUnitId){
         const boardBounds=$("#board")?.getBoundingClientRect?.();
         const unitBounds=event?.currentTarget?.getBoundingClientRect?.();
@@ -3581,7 +3697,9 @@
       }
       return;
     }
-    const k=E.key(q,r);
+    let k=E.key(q,r);
+    // Clic sur la coque d'un vaisseau : la cible est le vaisseau, repéré par sa case avant.
+    if(mode.type!=="carrier-move"&&!mode.targets?.has(k)){const hull=E.unitAt(state,q,r);if(hull?.carrierCells&&mode.targets?.has(E.key(hull.q,hull.r))){q=hull.q;r=hull.r;k=E.key(q,r);}}
     if(mode.type==="attack"&&!mode.targets?.has(k)&&mode.losBlockedTargets?.has(k)){
       mode.losWarningKey=k;
       renderBoard();renderActions();
@@ -3589,7 +3707,8 @@
     }
     if (!mode.targets?.has(k)) return;
     const unit=modeUnit();
-    if(mode.type==="uni-path"){uniPathClick(q,r);}
+    if(mode.type==="carrier-move"){carrierMoveClick(q,r);}
+    else if(mode.type==="uni-path"){uniPathClick(q,r);}
     else if (mode.type==="ex-hex") {exPickHex(q,r);
     } else if (mode.type==="move") {
       completeMove(q,r);
@@ -5201,6 +5320,24 @@
       exChoose(unit.team,allies,"EMERGENCY REPAIRS",ally=>{spend();const repair=Math.min(amount,ally.maxHp-ally.hp);ally.hp+=repair;addLog(`Emergency Repairs : ${ally.name} répare ${repair} Dégât(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();},ally=>`${ally.name} · répare ${Math.min(amount,ally.maxHp-ally.hp)}`,ally=>Math.min(amount,ally.maxHp-ally.hp));
       return;
     }
+    // DX01 White Base, Battlefield Assistance : une autre Unité alliée à 4 cases ou moins Répare 2 Dégâts.
+    if(ability.id==="battlefield-assistance"){
+      const allies=state.units.filter(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&x.hp<x.maxHp&&E.distance(unit,x)<=4);
+      if(!allies.length){addLog("Battlefield Assistance : aucun allié endommagé à 4 cases ou moins");menuOpen=true;renderAll();return;}
+      exChoose(unit.team,allies,"BATTLEFIELD ASSISTANCE",ally=>{spend();const repair=Math.min(2,ally.maxHp-ally.hp);ally.hp+=repair;addLog(`Battlefield Assistance : ${ally.name} répare ${repair} Dégât(s)`);menuOpen=true;renderAll();},()=>{menuOpen=true;renderAll();},ally=>`${ally.name} · répare ${Math.min(2,ally.maxHp-ally.hp)}`,ally=>Math.min(2,ally.maxHp-ally.hp)+(ally.vp||0)*.05);
+      return;
+    }
+    // DX01 Musaï, Call to Arms : une autre Unité alliée à 4 cases ou moins inflige 2 Dégâts à une Unité ennemie à Portée 2 d'elle.
+    if(ability.id==="call-to-arms"){
+      const foesOf=ally=>E.livingEnemies(state,ally).filter(foe=>E.distance(ally,foe)<=2);
+      const allies=state.units.filter(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&E.distance(unit,x)<=4&&foesOf(x).length);
+      if(!allies.length){addLog("Call to Arms : aucun allié à 4 cases ou moins n’a d’ennemi à Portée 2");menuOpen=true;renderAll();return;}
+      const foeScore=foe=>(foe.hp<=2?40+(foe.vp||0):10-foe.hp*.3);
+      exChoose(unit.team,allies,"CALL TO ARMS · ALLIÉ",ally=>{
+        exChoose(unit.team,foesOf(ally),`CALL TO ARMS · CIBLE DE ${ally.name.toUpperCase()}`,foe=>{spend();damageUnitResolved(ally,foe,2,`Call to Arms (${ally.name})`,"direct",()=>{menuOpen=true;renderAll();});},()=>{menuOpen=true;renderAll();},foe=>`${foe.name} · HP ${foe.hp}`,foeScore);
+      },()=>{menuOpen=true;renderAll();},ally=>`${ally.name} · ${foesOf(ally).length} cible(s)`,ally=>Math.max(...foesOf(ally).map(foeScore)));
+      return;
+    }
     if(ability.id==="rescue-maneuver"){rescueGarrison(unit,3,false,spend,()=>renderAll(),{requireLos:true});return;}
     if(ability.id==="material-transfer"){exChoose(unit.team,uniTargets(unit).filter(t=>t.team===unit.team),ability.name,t=>uniTransfer(unit,t,spend),()=>renderAll(),t=>t.name,t=>t.upgrades.strength);return;}
     if(unit.rwsType){
@@ -6094,6 +6231,11 @@
   }
 
   function aiAdvance(unit,onComplete) {
+    if(unit.carrier&&!unit.statuses.slow){
+      const moves=E.carrierMoves(state,unit,carrierAllowance(unit,"advance")),best=moves.size?aiCarrierMove(unit,moves):null;
+      if(!best){onComplete();return;}
+      applyCarrierMove(unit,best,"advance",()=>scheduleAiCallback(onComplete,AI_PACE.between));return;
+    }
     if(unit.statuses.slow){handleAction("advance");scheduleAiCallback(onComplete,AI_PACE.between);return;}
     const allowance=D.rules.advance.distance+(unit.upgrades.speed||0)+(unit.movementBonus||0);
     const reachable=E.reachable(state,unit,allowance);
@@ -6147,6 +6289,9 @@
     }
     // Deluxe Set 01 / Paint Pack 01
     const baseId=unit.originalId||unit.id;
+    // Vaisseaux : réparer un allié bien entamé ; Call to Arms dès qu'un allié peut achever ou entamer un ennemi.
+    if(baseId==="white-base")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&x.maxHp-x.hp>=2&&E.distance(unit,x)<=4)?{slot:1,score:52}:null;
+    if(baseId==="musai")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&!x.disabled&&E.distance(unit,x)<=4&&E.livingEnemies(state,x).some(f=>E.distance(x,f)<=2))?{slot:1,score:56}:null;
     if(baseId==="dx-gundam")return can1&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&E.hasTrait(x,"trait-ef")&&E.distance(unit,x)<=4&&E.reachable(state,x,2).size>0)?{slot:1,score:40}:null;
     if(baseId==="zaku-i")return can1&&E.livingEnemies(state,unit).some(target=>E.distance(unit,target)<=2)?{slot:1,score:48}:null;
     if(baseId==="ball")return can1&&(state.rescuedGarrisons?.[unit.team]||0)>0&&state.units.some(x=>x.team===unit.team&&x!==unit&&x.zone==="board"&&x.hp<=x.maxHp-2&&E.distance(unit,x)<=3&&(E.distance(unit,x)<=1||E.hasLineOfSight(state,unit,x)))?{slot:1,score:50}:null;
@@ -6973,8 +7118,8 @@
   function openSquadBuilder(side,taken,forAi,onDone,size=3,options={}){
     const picked=[];
     // options.pool : Unités autorisées (ex. les 5 Unités d'un camp du Deluxe Set 01) ; options.suggestion : trio proposé.
-    const groups=options.pool?[{team:options.label||"",units:D.units.filter(unit=>options.pool.includes(unit.id))}]
-      :(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team)})).filter(group=>group.units.length);
+    const groups=options.pool?[{team:options.label||"",units:D.units.filter(unit=>options.pool.includes(unit.id)&&!unit.carrier)}]
+      :(D.builderOrder||D.factionOrder).map(team=>({team,units:D.units.filter(unit=>unit.team===team&&!unit.carrier)})).filter(group=>group.units.length);
     const allowedUnits=new Set(groups.flatMap(group=>group.units.map(unit=>unit.id)));
     let editing=null,teamName="",notice="";
     const who=forAi?"de l’IA":side==="fed"?"du Joueur 1":"du Joueur 2";
@@ -7138,7 +7283,7 @@
     const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
     const key=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,seed=y*10000+m*100+d;
     const rng=seededRandom(seed);
-    const pool=(D.builderOrder||[]).flatMap(team=>D.units.filter(u=>u.team===team).map(u=>u.id));
+    const pool=(D.builderOrder||[]).flatMap(team=>D.units.filter(u=>u.team===team&&!u.carrier).map(u=>u.id));
     const shuffled=pool.slice();for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
     const player=shuffled.slice(0,3);
     const ai=shuffled.slice(3).filter(id=>!player.includes(id)||E.mirrorSafeUnit(id)).slice(0,3);
@@ -7478,7 +7623,7 @@
   });
   $("#sound-btn")?.addEventListener("click",showSoundMenu);
   // « ?debug » : accès à l'état pour les scripts de test (placer des Unités, forcer un rendu). Sans effet sinon.
-  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},renderAll:()=>renderAll(),showResult:()=>showResult(),recordMatchResult:()=>recordMatchResult(),E,D};
+  if(typeof location!=="undefined"&&/[?&]debug\b/.test(location.search||""))window.__gaDebug={get state(){return state;},get mode(){return mode;},renderAll:()=>renderAll(),showResult:()=>showResult(),recordMatchResult:()=>recordMatchResult(),E,D};
   if(autoplayMode()){
     window.__gaTrace=[];
     window.__ga={snapshot:()=>({status:state?.status,winner:state?.winner||null,phase:state?.phase,round:state?.round,tick:state?.currentTick,vp:state?.vp,active:state?.activeUnitId,mode:mode?.type||null,modeHint:mode?.hint||null,menuOpen,aiBusy,aiPerforming,transitionBusy,

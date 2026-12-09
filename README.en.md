@@ -40,6 +40,7 @@ The game is plain HTML and vanilla JavaScript, with no dependencies and no build
 | Azure Fang | Starter Set 01 | Flags to pick up, water |
 | Operation Lockdown | Deluxe Set 01 | Objective control (8/5/5/5 VP), impassable terrain |
 | Operation Gravedigger | Deluxe Set 01 | Objectives (5/8/8 VP), Minovsky Particles, Fusion Charges |
+| Operation Ghost Colony | Deluxe Set 01 | 5 vs 5, 19 × 18 board, Carriers instead of Bases, silos (5/5/8/8 VP), Command Towers (Strength +1 per tower held) |
 
 A scenario is an entry in `maps` in `data.js` (token coordinates, levels, water, `impassable`), plus a button in `index.html` and a preview in `assets/scenarios/`. The official scenario sheets used as reference go in `docs/`, which is ignored by git.
 
@@ -60,6 +61,7 @@ After choosing the number of players, the game asks what to play:
 
 - **Official game:** the Bandai boxes (Starter Set, EX-01, EX-02, Deluxe Set, Paint Pack), with the official English cards, as ready-made teams or a free squad. Only these units are offered in the free squad builder (`builderOrder` in `data.js`).
 - **Unofficial:** the Secret (EVA-01, Mazinger Z, Mechazawa) and GQX teams. The original game's author created them with home-made Thai cards (`unofficial: true` in `teams`).
+- **5 vs 5 · Deluxe Set 01:** 5-unit squads (free squad, or the 5 units of one side of the box) and one Carrier per side; only 5 vs 5 scenarios are offered next. No draft in this format.
 - **Demo:** the two Federation / Zeon teams from the original demo set (`DM01` cards, in Thai, `demo: true`). Bandai later changed the names and effects of these cards, sometimes keeping the artwork, so they are not interchangeable with the final cards.
 
 ## In-game aids
@@ -222,10 +224,15 @@ Official content added from the cards and the rulebook. The Deluxe Set is a 5-vs
 - **Known rules deviation:** Oggo's "Saturated Fire" is played as a second Machine Gun attack at Timeline 0 against another enemy, with a separate roll, instead of one roll applied to two targets.
 - **Out-of-turn attacks:** `dxOutOfTurnAttack` (game.js) makes a unit attack outside its own Activation against a set target, on the model of Iron-Blooded Tenacity. Protective Shot, Zaku Ambush Tactics, Last Shooting and Three-Pronged Assault use it.
 - **Reinforcements:** `E.addReinforcement` adds a unit to the reserve during the game, using the card's `reinforcementProfile` (DX01-U05A / U11A). Once destroyed, it is removed from the game.
+- **Carriers (p. 41-42):** White Base (HP 30, VP 15, 2-Barrel Main Guns, Battlefield Assistance) and Musai (HP 20, VP 12, Twin Mega Particle Gun with Strength +3 against Carriers, Call to Arms). A 3-hex piece (bow, middle, stern); the unit's position is its bow and `carrierCells` holds the three hexes (`E.carrierMoves`, `E.placeCarrier`, `E.carrierDeployHexes`, `E.attackOrigin`).
+  - **Movement:** pick the bow hex, then the facing if several are possible. The bow or the stern leads the whole move, and the ship pivots to stay in line. It ignores pieces and terrain on the way, cannot end on a unit or a Garrison, and all 3 hexes must end at the same level.
+  - **Combat:** range and Line of Sight from the bow; its own hull blocks its view. It can be targeted on any of its hexes.
+  - **Restrictions:** no Engagement, no Push/Pull, never moved by abilities (`E.reachable` returns nothing for it).
+  - **Deployment:** units deploy on a free hex next to the middle hex. The AI picks the best one; a player may switch hexes until they act.
+  - **Defeat:** a defeated Carrier is disabled. It stays on the board, still blocks movement and LOS, leaves the Timeline, no longer contests Objectives, and units can still deploy from it.
+  - It does not pick up tokens (the rules are silent). By default the blue side gets White Base, the red side Musai.
 - **Still to do:**
-  - the ships (White Base, Musai);
-  - 5 vs 5 play;
-  - the 6 cards specific to the Operation Star One scenario: Hyperspeed, Amuro’s Guidance, N Field Assault, Casval’s Vengeance, Kycilia’s Final Stand and N Field Defense.
+  - the Operation Star One scenario and its 6 cards specific to the Operation Star One scenario: Hyperspeed, Amuro’s Guidance, N Field Assault, Casval’s Vengeance, Kycilia’s Final Stand and N Field Defense.
 
 Unit abilities must never test the side's faction (`state.factions`): in a free squad, a unit can be in any team. Test for the presence of the unit or the card instead.
 
@@ -269,7 +276,7 @@ Reference: the official Core Rulebook v1.0 (August 28, 2026), the scenario sheet
   - The Secret and GQX teams (unofficial) have a 3-card deck.
   - The same unit can be in both squads only for some boxes.
   - Debris Fields (p. 38) are not implemented; no map has any.
-  - Carriers (ships) are not implemented.
+  - The Ghost Colony sheet marks 5 hexes around White Base, while the Carrier rules only know 3; the 3 aligned hexes are used.
 
 ## Run locally with Docker
 
