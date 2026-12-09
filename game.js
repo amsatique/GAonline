@@ -1118,7 +1118,6 @@
     TitleBGM.start();
     let selectingMode=null;
     let firstFaction=null;
-    let pendingFactions=null;
     let selectedAiMode="normal";
     const selectTitle=$("#faction-select-title");
     const selectDescription=$("#faction-select-description");
@@ -1167,6 +1166,7 @@
       // Deux camps ne peuvent pas aligner la même Unité, sauf celles qui gèrent le miroir (EX-01 / EX-02).
       const firstIds=step===2&&firstFaction?squadUnitIds(firstFaction):[];
       factionButtons.forEach(button=>{button.disabled=step===2&&button.dataset.faction!=="custom"&&squadUnitIds(button.dataset.faction).some(id=>firstIds.includes(id)&&!E.mirrorSafeUnit(id));});
+      const backButton=$("#faction-select-back");if(backButton)backButton.textContent=step===2?"‹ Retour à l’équipe du Joueur 1":"‹ Retour au choix du terrain";
       selectEyebrow.textContent=nextMode==="ai"?(step===1?"1 JOUEUR // VOTRE ÉQUIPE":"1 JOUEUR // ADVERSAIRE IA"):(step===1?"2 JOUEURS // JOUEUR 1":"2 JOUEURS // JOUEUR 2");
       selectTitle.textContent=step===1?"Choisissez votre équipe":nextMode==="ai"?"Choisissez l’équipe adverse":"Joueur 2 : choisissez votre équipe";
       selectDescription.textContent=nextMode==="ai"&&step===2?"L’IA joue l’équipe choisie en se fondant uniquement sur les informations publiques":nextMode==="ai"?"Vous choisirez ensuite l’équipe à affronter":"Chaque joueur choisit son équipe (EX-01 et EX-02 peuvent s’affronter en match miroir)";
@@ -1182,10 +1182,16 @@
       ["[data-faction=\"dx01-box-fed\"] em","Choisissez 3 Unités du coffret · paquet de 9 Tactiques légal","Les 5 Unités du coffret, avec la White Base · paquet de 9 Tactiques légal"],
       ["[data-faction=\"dx01-box-zeon\"] em","Choisissez 3 Unités du coffret · paquet de 9 Tactiques légal","Les 5 Unités du coffret, avec le Musaï · paquet de 9 Tactiques légal"],
       ["[data-faction=\"custom\"] .faction-option-copy > span","3 UNITÉS AU CHOIX","5 UNITÉS AU CHOIX + LE VAISSEAU DU CAMP"]];
-    const setFormatTexts=()=>{for(const [selector,three,five] of formatTexts){const el=factionSelect.querySelector(selector);if(el)el.textContent=squadSize===5?five:three;}
-      scenarioSelect?.classList.toggle("format-five",squadSize===5);};
+    const setFormatTexts=()=>{for(const [selector,three,five] of formatTexts){const el=factionSelect.querySelector(selector);if(el)el.textContent=squadSize===5?five:three;}};
+    // Le terrain fixe le format (3 contre 3 ou 5 contre 5) et donc les équipes proposées ensuite.
+    const applyFormat=()=>{
+      squadSize=D.map?.squadSize||3;
+      const edition=squadSize===5?"five":selectedEdition;
+      for(const name of ["standard","demo","unofficial","five"])factionSelect.classList.toggle(`edition-${name}`,name===edition);
+      setFormatTexts();
+    };
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option five-option" data-edition="five"><strong>5 CONTRE 5 · DELUXE SET 01</strong><small>Équipes de 5 Unités et un vaisseau chacune (White Base, Musaï) · scénarios Operation Star One et Operation Ghost Colony</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
         SFX.menuConfirm();
@@ -1200,16 +1206,16 @@
           return;
         }
         selectedEdition=button.dataset.edition;
-        for(const edition of ["standard","demo","unofficial","five"])factionSelect.classList.toggle(`edition-${edition}`,edition===selectedEdition);
-        squadSize=selectedEdition==="five"?5:3;setFormatTexts();
-        closeExtras();showFactionStep(nextMode,1);
+        closeExtras();showScenarioStep(nextMode);
       }));
       overlay.dataset.locked="1";overlay.querySelector("[data-edition]")?.focus();
     };
-    const showScenarioStep=(nextMode,factions)=>{
-      selectingMode=nextMode;
+    // Ordre des écrans : nombre de joueurs > jeu > terrain > équipes.
+    const showScenarioStep=nextMode=>{
+      selectingMode=nextMode;firstFaction=null;
       if(!randomMapChoice)setRandomMapChoice(GA_MAPGEN.randomSeed());
-      pendingFactions={...factions};
+      // Démo et non officiel : équipes de 3, donc pas de scénario 5 contre 5.
+      scenarioSelect?.classList.toggle("edition-limited",selectedEdition!=="standard");
       factionSelect?.classList.remove("show","opponent-step","secret-revealed");
       factionSelect?.setAttribute("aria-hidden","true");
       scenarioSelect?.classList.add("show");
@@ -1264,10 +1270,10 @@
         if(draftEnabled){
           const mode=selectingMode,first=firstFaction;
           factionSelect?.classList.remove("show");factionSelect?.setAttribute("aria-hidden","true");
-          openUnitDraft(mode,first,faction,factions=>showScenarioStep(mode,factions),()=>showFactionStep(mode,2));
+          openUnitDraft(mode,first,faction,factions=>launch(mode,factions),()=>showFactionStep(mode,2));
           return;
         }
-        showScenarioStep(selectingMode,{fed:firstFaction,zeon:faction});
+        launch(selectingMode,{fed:firstFaction,zeon:faction});
       };
       if(button.dataset.faction==="custom"){
         const side=firstFaction?"zeon":"fed";
@@ -1306,27 +1312,25 @@
       launch(save.matchMode,save.matchFactions);
     });
     refreshResumeButton();
+    const toTeams=()=>{scenarioSelect?.classList.remove("show");scenarioSelect?.setAttribute("aria-hidden","true");applyFormat();showFactionStep(selectingMode,1);};
     scenarioButtons.forEach(button=>button.addEventListener("click",()=>{
-      if(!pendingFactions)return;
+      if(!selectingMode)return;
       SFX.menuConfirm();
-      if(button.dataset.scenario==="random"&&randomMapChoice){D.maps[randomMapChoice.id]=randomMapChoice;selectedScenarioId=randomMapChoice.id;D.map=randomMapChoice;randomMapChoice=null;scenarioSelect?.classList.remove("show");scenarioSelect?.setAttribute("aria-hidden","true");launch(selectingMode,pendingFactions);return;}
+      if(button.dataset.scenario==="random"&&randomMapChoice){D.maps[randomMapChoice.id]=randomMapChoice;selectedScenarioId=randomMapChoice.id;D.map=randomMapChoice;randomMapChoice=null;toTeams();return;}
       selectedScenarioId=D.maps?.[button.dataset.scenario]?button.dataset.scenario:"sleeping-leviathan";
       D.map=D.maps?.[selectedScenarioId]||D.map;
-      scenarioSelect?.classList.remove("show");
-      scenarioSelect?.setAttribute("aria-hidden","true");
-      launch(selectingMode,pendingFactions);
+      toTeams();
     }));
     $("#scenario-select-back")?.addEventListener("click",()=>{
       SFX.menuConfirm();
       scenarioSelect?.classList.remove("show");
       scenarioSelect?.setAttribute("aria-hidden","true");
-      pendingFactions=null;
-      showFactionStep(selectingMode,2);
+      chooseEdition(selectingMode);
     });
     $("#faction-select-back")?.addEventListener("click",()=>{
       SFX.menuConfirm();
       if(firstFaction){firstFaction=null;showFactionStep(selectingMode,1);return;}
-      factionSelect?.classList.remove("show","opponent-step","secret-revealed");factionSelect?.setAttribute("aria-hidden","true");one.inert=false;if(download)download.inert=false;two.inert=false;one?.focus();
+      showScenarioStep(selectingMode);
     });
     // Deux joueurs : sur le même écran, ou en ligne (créer une partie / rejoindre avec un code).
     const enterAsGuest=()=>{

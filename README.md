@@ -46,11 +46,11 @@ Dans le choix du terrain, « Carte aléatoire » génère un plateau de 15 × 13
 
 ## Jeu officiel, non officiel et démo
 
-Après le nombre de joueurs, le jeu demande à quoi jouer :
+Ordre des écrans : nombre de joueurs, puis le jeu, puis le terrain, puis les équipes. Le jeu :
 
 - **Jeu officiel** : les boîtes Bandai (Starter Set, EX-01, EX-02, Deluxe Set, Paint Pack), cartes officielles en anglais, équipes toutes faites ou équipe libre. Seules ces Unités sont proposées en équipe libre (`builderOrder` dans `data.js`).
 - **Non officiel** : les équipes Secret (EVA-01, Mazinger Z, Mechazawa) et GQX, créées par l'auteur du jeu d'origine avec des cartes maison en thaï (`unofficial: true` dans `teams`).
-- **5 contre 5 · Deluxe Set 01** : équipes de 5 Unités (équipe libre ou les 5 Unités d'un camp du coffret) et un vaisseau par camp ; seuls les scénarios 5 contre 5 sont proposés ensuite. Pas de draft dans ce format.
+- **Format 3 contre 3 ou 5 contre 5** : c'est le terrain qui le fixe. Les scénarios 5 contre 5 (Operation Star One, Operation Ghost Colony, jeu officiel seulement) demandent des équipes de 5 Unités (équipe libre ou les 5 Unités d'un camp du coffret Deluxe) avec un vaisseau par camp ; pas de draft dans ce format.
 - **Démo** : les deux équipes Fédération / Zeon du set de démonstration d'origine (cartes `DM01`, en thaï, `demo: true`). Bandai a ensuite changé le nom et l'effet de ces cartes, parfois en gardant l'illustration, donc elles ne sont pas interchangeables avec les cartes finales.
 
 ## Aides en partie

@@ -58,11 +58,11 @@ On the map screen, "Carte aléatoire" (random map) generates a 15 × 13 board (`
 
 ## Official, unofficial and demo content
 
-After choosing the number of players, the game asks what to play:
+Screen order: number of players, then the game, then the map, then the squads. The game:
 
 - **Official game:** the Bandai boxes (Starter Set, EX-01, EX-02, Deluxe Set, Paint Pack), with the official English cards, as ready-made teams or a free squad. Only these units are offered in the free squad builder (`builderOrder` in `data.js`).
 - **Unofficial:** the Secret (EVA-01, Mazinger Z, Mechazawa) and GQX teams. The original game's author created them with home-made Thai cards (`unofficial: true` in `teams`).
-- **5 vs 5 · Deluxe Set 01:** 5-unit squads (free squad, or the 5 units of one side of the box) and one Carrier per side; only 5 vs 5 scenarios are offered next. No draft in this format.
+- **3 vs 3 or 5 vs 5:** the map decides. 5 vs 5 scenarios (Operation Star One, Operation Ghost Colony, official game only) need 5-unit squads (free squad, or the 5 units of one side of the Deluxe box) with one Carrier per side; no draft in this format.
 - **Demo:** the two Federation / Zeon teams from the original demo set (`DM01` cards, in Thai, `demo: true`). Bandai later changed the names and effects of these cards, sometimes keeping the artwork, so they are not interchangeable with the final cards.
 
 ## In-game aids

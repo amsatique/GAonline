@@ -44,12 +44,13 @@ async function playOne(browser, index) {
   await page.click('#title-one-player');
   await page.click('[data-edition="standard"]');
   await page.clock.runFor(300);
+  // Ordre des écrans : terrain, puis équipes.
+  const scenario = process.env.SCENARIO || SCENARIOS[Math.floor(rnd() * SCENARIOS.length)];
+  await page.click(`[data-scenario="${scenario}"]`);
+  await page.clock.runFor(300);
   const a = await buildSquad(page, process.env.SQUAD_A ? process.env.SQUAD_A.split(',') : null);
   await page.clock.runFor(300);
   const b = await buildSquad(page, process.env.SQUAD_B ? process.env.SQUAD_B.split(',') : null);
-  await page.clock.runFor(300);
-  const scenario = process.env.SCENARIO || SCENARIOS[Math.floor(rnd() * SCENARIOS.length)];
-  await page.click(`[data-scenario="${scenario}"]`);
 
   let elapsed = 0, lastChange = 0, lastSignature = '', snapshot = null, outcome = 'timeout';
   while (elapsed < MAX_MS) {

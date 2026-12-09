@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr80">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr81">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -127,14 +127,14 @@
               </button>
             </div>
           </div>
-          <button id="faction-select-back" class="faction-select-back action-btn" type="button">‹ Retour à l’écran titre</button>
+          <button id="faction-select-back" class="faction-select-back action-btn" type="button">‹ Retour au choix du terrain</button>
         </div>
       </section>
       <section id="scenario-select" class="scenario-select" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="scenario-select-title" aria-describedby="scenario-select-description">
         <div class="scenario-select-panel" tabindex="-1">
           <span class="eyebrow">CHOISIR LE TERRAIN</span>
           <h2 id="scenario-select-title">Choisissez le champ de bataille</h2>
-          <p id="scenario-select-description">Choisissez un scénario avant de lancer la mission</p>
+          <p id="scenario-select-description">Le terrain fixe le format : 3 contre 3, ou 5 contre 5 avec un vaisseau par camp. Vous choisirez ensuite les équipes</p>
           <div class="scenario-options">
             <button type="button" class="scenario-option sleeping" data-scenario="sleeping-leviathan">
               <span class="scenario-preview"><img src="assets/scenarios/sleeping-leviathan-preview.webp" alt="Aperçu de la carte Sleeping Leviathan"></span>
@@ -142,7 +142,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr80" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr81" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -174,7 +174,7 @@
               <span class="random-map-tools"><button type="button" class="action-btn" id="random-map-reroll" title="Tirer une autre carte">↻ Autre carte</button><label>n° <input id="random-map-seed" inputmode="numeric" maxlength="6" aria-label="Numéro de la carte"></label></span>
             </div>
           </div>
-          <button id="scenario-select-back" class="faction-select-back scenario-select-back action-btn" type="button">‹ Retour au choix de l’équipe</button>
+          <button id="scenario-select-back" class="faction-select-back scenario-select-back action-btn" type="button">‹ Retour au choix du jeu</button>
         </div>
       </section>
     </div>
@@ -245,13 +245,13 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr80"></script>
-  <script src="engine.js?v=beta15-4-fr80"></script>
-  <script src="ai.js?v=beta15-4-fr80"></script>
-  <script src="card-download.js?v=beta15-4-fr80"></script>
-  <script src="mapgen.js?v=beta15-4-fr80"></script>
-  <script src="qr.js?v=beta15-4-fr80"></script>
-  <script src="game.js?v=beta15-4-fr80"></script>
+  <script src="data.js?v=beta15-4-fr81"></script>
+  <script src="engine.js?v=beta15-4-fr81"></script>
+  <script src="ai.js?v=beta15-4-fr81"></script>
+  <script src="card-download.js?v=beta15-4-fr81"></script>
+  <script src="mapgen.js?v=beta15-4-fr81"></script>
+  <script src="qr.js?v=beta15-4-fr81"></script>
+  <script src="game.js?v=beta15-4-fr81"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {
