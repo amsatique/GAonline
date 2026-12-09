@@ -1383,3 +1383,11 @@ found('Star One Newtype Duel: Gundam defeating Zeong scores 5 extra VP, a GM doe
   const zaku=Object.assign(s.units.find(u=>u.id==='zaku-i'),{zone:'board',q:6,r:9,hp:0,lastHitBy:'gm'});const before=s.vp.fed;E.defeatUnit(s,zaku,'fed');assert.equal(s.vp.fed,before+zaku.vp);
  }finally{restore();}
 });
+found('Rulebook v1.2: Challenge never involves a Carrier (it cannot swap places)',()=>{
+ const {s,restore}=ghostColony();try{
+  const wb=s.units.find(u=>u.carrier&&u.team==='fed'),gm=Object.assign(s.units.find(u=>u.id==='gm'),{zone:'board',q:11,r:15,challenge:true});
+  assert(!E.challengePairs(s,[wb],'fed').length,'no swap with a Carrier as defender');
+  const ball=Object.assign(s.units.find(u=>u.id==='ball'),{zone:'board',q:12,r:15});
+  assert(E.challengePairs(s,[ball],'fed').some(p=>p.unit===gm),'ordinary allies still can');
+ }finally{restore();}
+});

@@ -214,8 +214,9 @@
   function adjacentRws(state,team,target,type=null){return deployedRws(state,team).filter(r=>(!type||r.rwsType===type)&&distance(r,target)===1);}
   function blockingBitReduction(state,attacker,target){return attacker?.team!==target?.team?adjacentRws(state,target.team,target,"bit-stave").length:0;}
   function challengePairs(state,defenders,team,onlyAerial=false,range=2){
-    const candidates=state.units.filter(u=>u.team===team&&u.zone==="board"&&!defenders.includes(u)&&(!onlyAerial||u.rwsType==="bit-stave"||u.challenge));
-    return candidates.flatMap(unit=>defenders.filter(d=>d.team===team&&(d.weapons?d.zone==="board":d.entityType==="rws"?d.zone==="board":state.garrisons.includes(d))&&distance(unit,d)<=range&&hasLineOfSight(state,unit,d)&&!baseAt(unit.q,unit.r)&&(!d.weapons?!featureTokenAt(state,unit.q,unit.r):true)).map(defender=>({unit,defender})));
+    // Livret v1.2 : si le défenseur allié ne peut pas échanger sa place, Challenge ne se résout pas (vaisseaux : jamais déplacés).
+    const candidates=state.units.filter(u=>u.team===team&&u.zone==="board"&&!u.carrier&&!defenders.includes(u)&&(!onlyAerial||u.rwsType==="bit-stave"||u.challenge));
+    return candidates.flatMap(unit=>defenders.filter(d=>d.team===team&&!d.carrier&&(d.weapons?d.zone==="board":d.entityType==="rws"?d.zone==="board":state.garrisons.includes(d))&&distance(unit,d)<=range&&hasLineOfSight(state,unit,d)&&!baseAt(unit.q,unit.r)&&(!d.weapons?!featureTokenAt(state,unit.q,unit.r):true)).map(defender=>({unit,defender})));
   }
   function swapChallenge(unit,defender){if(unit?.carrier||defender?.carrier)return;const q=unit.q,r=unit.r;unit.q=defender.q;unit.r=defender.r;defender.q=q;defender.r=r;}
 

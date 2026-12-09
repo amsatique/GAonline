@@ -184,7 +184,9 @@ Les capacités liées à une Unité ne doivent jamais tester la faction du camp 
 
 ## Règles : points vérifiés contre le livret officiel
 
-Référence : le livret officiel v1.0 (28 août 2026), les fiches de scénario et les cartes officielles (rangés dans `docs/`, hors dépôt). Les règles du dépôt d'origine ne font pas foi.
+Référence : le livret officiel v1.2 (6 novembre 2026 ; les numéros de page ci-dessous sont ceux de la v1.0, décalés d'une page à partir de « Moving »), les fiches de scénario, les pages « nouvelles règles » et correctifs de Bandai, et les cartes officielles (rangés dans `docs/`, hors dépôt). Les règles du dépôt d'origine ne font pas foi.
+
+- **Changements de la v1.2 appliqués** : une Unité qui se déploie directement sur une Amélioration ou une Énergie la ramasse (déploiement depuis un vaisseau ; changer de case de sortie annule ce ramassage) ; Challenge ne se résout pas si le défenseur allié ne peut pas échanger sa place (jamais avec un vaisseau). Le reste de la v1.2 précise sans changer : effets résolus autant que possible, capture d'un Objectif neutre, défausse des Tactiques, mot-clé « Primary » (aucune carte actuelle ne l'utilise).
 
 - **Ligne de vue (p. 19-20)** : `sightGroups` (engine.js) calcule exactement les cases que traverse la ligne de centre à centre : une case coupée par un coin compte, un simple contact par un sommet non. Quand la ligne longe l'arête commune à deux cases, l'attaquant choisit laquelle compte, séparément à chaque arête. L'aperçu « LIGNE DE VUE » trace ce trait droit.
 - **Attaques de zone et SP (p. 24)** : ligne de vue normale, mais les Unités et les Garnisons ne bloquent pas ; le relief et les Bases ennemies, oui. Aucune carte ne donne de règle propre au Twin Buster Rifle.

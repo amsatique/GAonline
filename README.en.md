@@ -243,7 +243,11 @@ Unit abilities must never test the side's faction (`state.factions`): in a free 
 
 ## Rules checked against the official rulebook
 
-Reference: the official Core Rulebook v1.0 (August 28, 2026), the scenario sheets and the official cards, kept in `docs/` and not tracked by git. The original repository's rules are not authoritative.
+Reference: the official Core Rulebook v1.2 (November 6, 2026; page numbers below are v1.0's, shifted by one page from "Moving" onward), the scenario sheets, Bandai's "new rules" and misprint-correction pages, and the official cards, kept in `docs/` and not tracked by git.
+
+- **v1.2 changes applied:** a unit deploying directly onto an Upgrade or Energy picks it up (deployment from a Carrier; switching exit hex undoes that pickup); Challenge does not resolve if the defending ally cannot swap places (never with a Carrier). The rest of v1.2 clarifies without changing play: resolve effects as far as possible, capturing a neutral Objective, Tactics discard pile, the "Primary" keyword (no current card uses it).
+
+The original repository's rules are not authoritative.
 
 - **Line of Sight (p. 19-20):** `sightGroups` in engine.js computes exactly which hexes the centre-to-centre line crosses. A hex clipped at a corner counts; a single vertex contact does not. When the line runs along the edge shared by two hexes, the attacker chooses which one counts, separately at each such edge. The "LIGNE DE VUE" preview draws this straight line.
 - **AoE and SP attacks (p. 24):** normal Line of Sight, except that Units and Garrisons never block. Terrain and enemy Bases still do. No card gives the Twin Buster Rifle a Line of Sight rule of its own.

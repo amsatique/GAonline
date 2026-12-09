@@ -1940,6 +1940,7 @@
         redeploying=!!unit.hasDeployed;
         E.beginDeploy(state,unit,best);
         state.carrierDeployChoice={unitId:unit.id};
+        deployPickup(unit);
       }else E.beginDeploy(state, unit);
       deployed = true;
       if(unit.id==="mazinger-z"&&(unit.upgrades?.shield||0)>shieldsBefore){
@@ -2194,7 +2195,7 @@
     openResponse([card],played=>{
       useResponse(played);closeModal();
       const best=hexes.slice().sort((a,b)=>A.positionScore(state,unit,b.q,b.r,D,E)-A.positionScore(state,unit,a.q,a.r,D,E))[0];
-      unit.q=best.q;unit.r=best.r;state.carrierDeployChoice={unitId:unit.id,hexes};
+      undoDeployPickup(unit);unit.q=best.q;unit.r=best.r;state.carrierDeployChoice={unitId:unit.id,hexes};deployPickup(unit);
       addLog(`N Field Defense : ${unit.name} se redéploie sur le point d’observation ou à côté`);renderAll();
     },()=>{closeModal();},{unit});
   }
@@ -2205,10 +2206,23 @@
     if(choice.hexes)return choice.hexes.filter(h=>(h.q===unit.q&&h.r===unit.r)||(!E.unitAt(state,h.q,h.r)&&!E.garrisonAt(state,h.q,h.r)));
     return E.carrierDeployHexes(state,unit.team).concat([{q:unit.q,r:unit.r}]);
   }
+  // Livret v1.2 : une Unité qui se déploie directement sur une Amélioration ou une Énergie la ramasse.
+  // Si le joueur change ensuite de case de sortie, le ramassage précédent est annulé.
+  function deployPickup(unit){
+    const choice=state.carrierDeployChoice;
+    const before={energy:[...state.energy],upgrades:[...state.upgrades],ip:[...(state.interactionPoints||[])],uE:unit.energy,uU:{...unit.upgrades},uF:unit.fusionCharges||0};
+    const events=E.pickupAt(state,unit);
+    if(choice?.unitId===unit.id)choice.undo=events.length?before:null;
+    if(events.length&&typeof playPickupFeedback==="function")playPickupFeedback(unit,events);
+  }
+  function undoDeployPickup(unit){
+    const u=state.carrierDeployChoice?.undo;if(!u)return;
+    state.energy=u.energy;state.upgrades=u.upgrades;state.interactionPoints=u.ip;unit.energy=u.uE;unit.upgrades=u.uU;unit.fusionCharges=u.uF;state.carrierDeployChoice.undo=null;
+  }
   function carrierDeployRepick(q,r){
     const options=carrierDeployChoices(),unit=activeUnit();
     if(!options||isAiTeam(unit.team)||!options.some(h=>h.q===q&&h.r===r)||(unit.q===q&&unit.r===r))return false;
-    unit.q=q;unit.r=r;addLog(`${unit.name} se déploie finalement sur une autre case à côté de son vaisseau`);renderAll();return true;
+    undoDeployPickup(unit);unit.q=q;unit.r=r;deployPickup(unit);addLog(`${unit.name} se déploie finalement sur une autre case à côté de son vaisseau`);renderAll();return true;
   }
 
   function unitMapEffects(unit) {
