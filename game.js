@@ -1292,6 +1292,8 @@
         const side=firstFaction?"zeon":"fed";
         const taken=firstFaction?squadUnitIds(firstFaction).filter(id=>!E.mirrorSafeUnit(id)):[];
         const pool=D.units.filter(u=>u.team===box.team&&!u.carrier).map(u=>u.id);
+        // 5 contre 5 : le coffret a exactement 5 Unités, il n'y a rien à choisir — équipe toute faite, paquet légal tiré au sort.
+        if(squadSize===5&&pool.length===5&&!pool.some(id=>taken.includes(id))){proceed(E.registerCustomSquad(side,pool,E.buildCustomDeck(pool,Math.random)));return;}
         openSquadBuilder(side,taken,selectingMode==="ai"&&side==="zeon",proceed,squadSize,squadSize===5?{pool,label:box.label,suggestion:pool,suggestionLabel:"Les 5 Unités du coffret"}:{pool,label:box.label,suggestion:box.suggestion,suggestionLabel:box.suggestionLabel});return;
       }
       proceed(button.dataset.faction);
