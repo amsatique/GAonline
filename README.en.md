@@ -56,6 +56,7 @@ On the map screen, "Carte aléatoire" (random map) generates a 15 × 13 board (`
 - **Game mode, drawn from the seed:** area control (Sleeping Leviathan rules: 4 Objectives at 5, 5, 8 and 8 VP), supply (Azure Fang crates, 5 VP each when carried at Phase end), Fusion Charges (Gravedigger: central Objective 5 VP, edge Objectives 8 VP, two Fusion Charge caches) or Command Towers (Ghost Colony: usual Objectives plus two towers, Strength +1 per tower held). 7 Garrisons per side in every mode. Caches and towers come in symmetric pairs and must be reachable from each Base.
 - **Scenery, drawn from the seed:** earth, space (Gravedigger palette) or city (Lockdown palette).
 - **Saves and online games** regenerate the map from its number.
+- **5 vs 5:** the tile's "3 contre 3 / 5 contre 5" button (official game only) switches to the large format: a 19 × 18 board like Ghost Colony (odd columns one hex shorter), one Carrier per side instead of Bases (column drawn from the seed, the Federation's mirrors Zeon's), 10 Garrisons per side, more terrain and longer distances. The 4 modes and 3 sceneries are drawn the same way; squads have 5 units and each player picks a Carrier. A 5 vs 5 map number (`random5-<n>`) is separate from a 3 vs 3 one, and existing 3 vs 3 maps are unchanged. Over 24 AI-vs-AI 5 vs 5 random games, all finished, the blue side won 13.
 
 ## Official, unofficial and demo content
 

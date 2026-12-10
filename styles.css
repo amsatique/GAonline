@@ -2929,6 +2929,8 @@ body.dice-kept #game-modal.show { z-index: 70; }
 .faction-select.edition-five #secret-team-toggle,
 .faction-select.edition-five #secret-team-drawer { display:none; }
 .scenario-select.edition-limited .scenario-option.five-only { display:none; }
+.scenario-select.edition-limited .random-format-btn { display:none; }
+.random-format-btn[aria-pressed="true"] { border-color:#f0c95a; color:#f0c95a; }
 
 /* fr79 — Vaisseaux (3 cases) et tours de commandement */
 .carrier-hull { cursor:pointer; }

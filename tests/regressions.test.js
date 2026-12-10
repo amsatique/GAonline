@@ -1115,6 +1115,32 @@ found('Random maps are reproducible, point-symmetric and playable, with a random
  }finally{D.map=prev;}
 });
 
+found('5 vs 5 random maps: 19 × 18 board, Carriers instead of Bases, 10 Garrisons a side, point-symmetric, 3 vs 3 seeds unchanged',()=>{
+ const G=require(base+'mapgen.js');const prev=D.map;const modes=new Set();
+ try{
+  for(let seed=0;seed<30;seed++){
+   const m=G.generate(seed,5);assert.equal(JSON.stringify(m),JSON.stringify(G.generate(seed,5)),'same seed, same map');
+   assert.equal(m.id,'random5-'+seed);assert.equal(m.squadSize,5);assert.equal(m.carriers,true);assert.equal(m.cols,19);assert.equal(m.rows,18);
+   const mirror=([q,r])=>[18-q,(q%2?16:17)-r],has=(list,p)=>list.some(([q,r])=>q===p[0]&&r===p[1]);
+   const f=m.featureCoordinates;assert.equal(f.bases.length,0);
+   const [z,fd]=[f.carriers.find(c=>c.team==='zeon'),f.carriers.find(c=>c.team==='fed')];
+   z.cells.forEach((c,i)=>assert.deepEqual(mirror(c),fd.cells[i],'carriers mirror each other'));
+   for(const k of ['elevation1','elevation2','water','impassable','minovsky'])for(const c of m[k])assert(has(m[k],mirror(c)),k+' symmetric');
+   for(const c of f.garrisons.fed)assert(has(f.garrisons.zeon,mirror(c)),'garrisons mirror each other');
+   assert(![...f.objectives,...f.garrisons.fed,...f.garrisons.zeon,...f.upgrades].some(([q,r])=>q%2&&r===17),'never on a missing hex');
+   D.maps[m.id]=m;D.map=m;
+   E.registerCustomSquad('fed',['dx-gundam','dx-guncannon','dx-guntank','gm','ball'],E.buildCustomDeck(['dx-gundam','dx-guncannon','dx-guntank','gm','ball'],()=>.5));
+   E.registerCustomSquad('zeon',['zaku-i','rick-dom','zeong','zaku-minelayer','oggo'],E.buildCustomDeck(['zaku-i','rick-dom','zeong','zaku-minelayer','oggo'],()=>.5));
+   const s=E.setupGame(()=>.5,{fed:'custom-fed',zeon:'custom-zeon'});
+   assert.equal(s.garrisons.length,20);assert.equal(s.units.filter(u=>u.carrier).length,2);
+   assert.equal(s.objectives.length,m.mode==='fusion'?3:4);assert.equal(E.supplyScenario(s),m.mode==='supply');
+   modes.add(m.mode);delete D.maps[m.id];
+  }
+  assert.deepEqual([...modes].sort(),['fusion','supply','towers','zone']);
+  assert.equal(G.generate(7).id,'random-7');assert.equal(G.generate(7).cols,15);
+ }finally{D.map=prev;}
+});
+
 // ---- Livret officiel v1.0 : ligne de vue exacte (p.19-20), attaques de zone (p.24), collisions (p.34-35),
 // ---- déploiement engagé (p.12, p.15), Boucliers transférés (p.37).
 function terrainOnlyState(mapId){

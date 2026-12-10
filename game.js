@@ -1214,9 +1214,10 @@
     // Ordre des écrans : nombre de joueurs > jeu > terrain > équipes.
     const showScenarioStep=nextMode=>{
       selectingMode=nextMode;firstFaction=null;
-      if(!randomMapChoice)setRandomMapChoice(GA_MAPGEN.randomSeed());
-      // Démo et non officiel : équipes de 3, donc pas de scénario 5 contre 5.
+      // Démo et non officiel : équipes de 3, donc pas de scénario 5 contre 5 (ni de carte aléatoire 5 contre 5).
       scenarioSelect?.classList.toggle("edition-limited",selectedEdition!=="standard");
+      if(selectedEdition!=="standard"&&randomFormat===5)setRandomFormat(3);
+      if(!randomMapChoice)setRandomMapChoice(GA_MAPGEN.randomSeed());
       factionSelect?.classList.remove("show","opponent-step","secret-revealed");
       factionSelect?.setAttribute("aria-hidden","true");
       scenarioSelect?.classList.add("show");
@@ -6717,7 +6718,7 @@
   function storeSet(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
   function esc(value){return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
   function factionLabel(id){return D.teams?.[id]?.name||id||"?";}
-  function scenarioLabel(id){return D.maps?.[id]?.name||(/^random-\d+$/.test(id||"")?`Carte aléatoire n°${id.slice(7)}`:id||"?");}
+  function scenarioLabel(id){const r=/^random(5?)-(\d+)$/.exec(id||"");return D.maps?.[id]?.name||(r?`Carte aléatoire${r[1]?" 5 contre 5":""} n°${r[2]}`:id||"?");}
 
   function extrasOverlay(){
     let overlay=$("#extras-overlay");
@@ -6974,16 +6975,18 @@
   let randomMapChoice=null;
   function ensureMap(id){
     if(D.maps?.[id])return D.maps[id];
-    const seed=/^random-(\d+)$/.exec(id||"")?.[1];
-    if(seed==null||!window.GA_MAPGEN)return null;
-    try{D.maps[id]=GA_MAPGEN.generate(Number(seed));return D.maps[id];}catch{return null;}
+    const match=/^random(5?)-(\d+)$/.exec(id||"");
+    if(!match||!window.GA_MAPGEN)return null;
+    try{D.maps[id]=GA_MAPGEN.generate(Number(match[2]),match[1]?5:3);return D.maps[id];}catch{return null;}
   }
   function mapPreviewSvg(map){
     const size=10,x0=12,y0=10,dx=size*1.5,dy=Math.sqrt(3)*size;
     const set=list=>new Set((list||[]).map(([q,r])=>`${q},${r}`));
     const e1=set(map.elevation1),e2=set(map.elevation2),water=set(map.water),pillar=set(map.impassable),mino=set(map.minovsky);
     let cells="";
+    const invalid=set(map.invalidCells);
     for(let q=0;q<map.cols;q++)for(let r=0;r<map.rows;r++){
+      if(invalid.has(`${q},${r}`))continue;
       const k=`${q},${r}`,cx=x0+q*dx,cy=y0+(r+(q&1)*.5)*dy;
       // Couleurs du décor : terre (par défaut), espace (palette de Gravedigger), ville (palette de Lockdown).
       const pal=map.decor==="espace"?{e2:"#0d1430",e1:"#243f8c",e0:"#161a33"}:map.decor==="ville"?{e2:"#14181d",e1:"#333a43",e0:"#59626c"}:{e2:"#281f27",e1:"#7c4d2c",e0:"#49382e"};
@@ -6992,7 +6995,7 @@
     }
     const dot=([q,r],color,radius)=>`<circle cx="${x0+q*dx}" cy="${y0+(r+(q&1)*.5)*dy}" r="${radius}" fill="${color}"/>`;
     const f=map.featureCoordinates;
-    const marks=[...(f.interactionPoints||[]).map(p=>dot(p,"#f0c95a",3.2)),...(f.commandTowers||[]).map(p=>dot(p,"#e8f3fb",3.4)),...f.objectives.map(p=>dot(p,"#ffd24f",4)),...f.garrisons.fed.map(p=>dot(p,"#36b7ff",2.6)),...f.garrisons.zeon.map(p=>dot(p,"#ff405a",2.6)),...f.bases.map(b=>dot([b.q,b.r],b.team==="fed"?"#36b7ff":"#ff405a",5))].join("");
+    const marks=[...(f.interactionPoints||[]).map(p=>dot(p,"#f0c95a",3.2)),...(f.commandTowers||[]).map(p=>dot(p,"#e8f3fb",3.4)),...f.objectives.map(p=>dot(p,"#ffd24f",4)),...f.garrisons.fed.map(p=>dot(p,"#36b7ff",2.6)),...f.garrisons.zeon.map(p=>dot(p,"#ff405a",2.6)),...f.bases.map(b=>dot([b.q,b.r],b.team==="fed"?"#36b7ff":"#ff405a",5)),...(f.carriers||[]).flatMap(c=>c.cells.map(p=>dot(p,c.team==="fed"?"#36b7ff":"#ff405a",4.4)))].join("");
     const w=x0*2+(map.cols-1)*dx,h=y0*2+(map.rows-.5)*dy;
     return `<svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${cells}${marks}</svg>`;
   }
@@ -7003,13 +7006,24 @@
       towers:"Règles de Ghost Colony : Objectifs 1 et 2 à 5 PV, 3 et 4 à 8 PV. Deux tours de commandement : Force +1 à toutes vos attaques par tour occupée par une de vos Unités"})[map?.mode]
       ||"Règles de Sleeping Leviathan : Objectifs 1 et 2 à 5 PV, 3 et 4 à 8 PV, décomptés en fin de Phase";
   }
+  // Format de la carte aléatoire : 3 contre 3 (Bases) ou 5 contre 5 (grand plateau, vaisseaux, 10 Garnisons par camp).
+  let randomFormat=3;
+  function randomMapText(map){
+    return map?.format===5?`5 contre 5 sur le grand plateau 19 × 18 : un vaisseau par camp à la place des Bases, 10 Garnisons par camp. ${randomModeText(map)}`:randomModeText(map);
+  }
+  function setRandomFormat(format){
+    randomFormat=format===5?5:3;
+    const button=$("#random-map-format");if(button){button.textContent=randomFormat===5?"5 contre 5":"3 contre 3";button.setAttribute("aria-pressed",String(randomFormat===5));}
+    setRandomMapChoice(randomMapChoice?.seed??GA_MAPGEN.randomSeed());
+  }
   function setRandomMapChoice(seed){
-    try{randomMapChoice=GA_MAPGEN.generate(seed);}catch{randomMapChoice=GA_MAPGEN.generate(GA_MAPGEN.randomSeed());}
+    try{randomMapChoice=GA_MAPGEN.generate(seed,randomFormat);}catch{randomMapChoice=GA_MAPGEN.generate(GA_MAPGEN.randomSeed(),randomFormat);}
     const preview=$("#random-map-preview");if(preview)preview.innerHTML=mapPreviewSvg(randomMapChoice);
     const theme=$("#random-map-theme");if(theme)theme.textContent=`${(randomMapChoice.modeName||"Contrôle de zone").toUpperCase()} · ${randomMapChoice.themeName.toUpperCase()} · ${(randomMapChoice.decorName||"Terre").toUpperCase()}`;
-    const desc=$("#random-map-desc");if(desc)desc.textContent=randomModeText(randomMapChoice);
+    const desc=$("#random-map-desc");if(desc)desc.textContent=randomMapText(randomMapChoice);
     const input=$("#random-map-seed");if(input&&document.activeElement!==input)input.value=String(randomMapChoice.seed);
   }
+  $("#random-map-format")?.addEventListener("click",()=>{SFX.menuConfirm?.();setRandomFormat(randomFormat===5?3:5);});
   $("#random-map-reroll")?.addEventListener("click",()=>{SFX.menuConfirm?.();setRandomMapChoice(GA_MAPGEN.randomSeed());});
   $("#random-map-seed")?.addEventListener("input",event=>{const v=event.target.value.replace(/\D/g,"").slice(0,6);event.target.value=v;if(v)setRandomMapChoice(Number(v));});
 
@@ -7663,7 +7677,7 @@
     {id:"landslide",name:"Écrasement",text:"Gagner avec 30 PV d’écart ou plus",test:(gs)=>gs.some(g=>g.won&&g.vp&&g.vp[g.side]-g.vp[g.side==="fed"?"zeon":"fed"]>=30)},
     {id:"photo-finish",name:"Sur le fil",text:"Gagner avec 3 PV d’écart ou moins",test:(gs)=>gs.some(g=>g.won&&g.vp&&g.vp[g.side]-g.vp[g.side==="fed"?"zeon":"fed"]<=3)},
     {id:"all-maps",name:"Tour du front",text:"Gagner sur les 4 scénarios officiels",test:(gs)=>OFFICIAL_MAPS.every(id=>gs.some(g=>g.won&&g.scenario===id))},
-    {id:"random-map",name:"Terrain inconnu",text:"Gagner sur une carte aléatoire",test:(gs)=>gs.some(g=>g.won&&/^random-/.test(g.scenario||""))},
+    {id:"random-map",name:"Terrain inconnu",text:"Gagner sur une carte aléatoire",test:(gs)=>gs.some(g=>g.won&&/^random5?-/.test(g.scenario||""))},
     {id:"all-presets",name:"Toutes les couleurs",text:"Gagner avec chacune des équipes officielles toutes faites (White Devil, The Rival, Unicorn, The Witch from Mercury)",test:(gs)=>OFFICIAL_PRESETS.every(id=>gs.some(g=>g.won&&myFaction(g)===id))},
     {id:"free-squad",name:"Sur mesure",text:"Gagner avec une équipe libre",test:(gs)=>gs.some(g=>g.won&&/^custom-/.test(myFaction(g)||""))},
     {id:"draft",name:"Premier choix",text:"Gagner après un draft d’Unités",test:(gs)=>gs.some(g=>g.won&&/^draft-/.test(myFaction(g)||""))},
