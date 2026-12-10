@@ -1195,7 +1195,7 @@
       setFormatTexts();
     };
     const chooseEdition=nextMode=>{
-      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option cc-option" data-edition="challenger"><strong>TOURNOI · CHALLENGER CUP</strong><small>Format officiel de tournoi : chaque joueur compose un réservoir de 4 Unités et 12 cartes, puis choisit en secret 3 Unités et 9 cartes en voyant le réservoir adverse</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
+      const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option cc-option" data-edition="challenger"><strong>TOURNOI · CHALLENGER CUP</strong><small>Format officiel de tournoi : chaque joueur compose un réservoir de 4 Unités et 12 cartes, puis choisit en secret 3 Unités et 9 cartes en voyant le réservoir adverse</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>${new Date().getDay()===0?"Dimanche, 5 contre 5 : carte aléatoire 5 contre 5, un camp du coffret Deluxe Set 01 contre l’autre, chacun avec son vaisseau":"Carte et équipes tirées au sort"}, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
       // Revenir au titre depuis « Créer une partie en ligne » ferme le salon (et le bandeau EN LIGNE).
       overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{if(nextMode==="online"&&net.role)netLeave();closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
@@ -1207,7 +1207,7 @@
           D.customSquads["daily-zeon"]=daily.ai;D.tacticDecks["daily-zeon"]=daily.aiDeck;
           ensureMap(daily.mapId);selectedScenarioId=daily.mapId;D.map=D.maps[daily.mapId];
           setAiMode("hard");pendingDaily=daily.key;
-          launch("ai",{fed:"daily-fed",zeon:"daily-zeon"});
+          launch("ai",{fed:"daily-fed",zeon:"daily-zeon"},daily.carriers?{carriers:daily.carriers}:undefined);
           return;
         }
         selectedEdition=button.dataset.edition;
@@ -6760,11 +6760,12 @@
     storeSet(GUIDE_SEEN_KEY,true);
     const step=GUIDE_STEPS[index],last=index===GUIDE_STEPS.length-1;
     const dots=GUIDE_STEPS.map((_,i)=>`<i class="${i===index?"on":""}" aria-hidden="true"></i>`).join("");
-    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">GUIDE · ${index+1} / ${GUIDE_STEPS.length} // ${step.eyebrow}</span><h2>${step.title}</h2><div class="guide-body">${step.body}</div><div class="guide-dots">${dots}</div><div class="extras-actions">${index>0?`<button class="action-btn" data-guide-go="${index-1}">‹ Précédent</button>`:""}${(index===0||last)&&tutorialLauncher&&$("#title-screen")?.classList.contains("show")?`<button class="action-btn" data-guide-tutorial>Partie d’entraînement</button>`:""}${last?`<button class="action-btn" data-guide-rules>Règles résumées</button><button class="primary-btn" data-extras-close>C’est parti !</button>`:`<button class="primary-btn" data-guide-go="${index+1}">Suivant ›</button>`}</div>`,"Guide de première partie");
+    const overlay=openExtras(`<button class="modal-close extras-close" data-extras-close aria-label="Fermer">×</button><span class="eyebrow">GUIDE · ${index+1} / ${GUIDE_STEPS.length} // ${step.eyebrow}</span><h2>${step.title}</h2><div class="guide-body">${step.body}</div><div class="guide-dots">${dots}</div><div class="extras-actions">${index>0?`<button class="action-btn" data-guide-go="${index-1}">‹ Précédent</button>`:""}${(index===0||last)&&tutorialLauncher&&$("#title-screen")?.classList.contains("show")?`<button class="action-btn" data-guide-tutorial>Partie d’entraînement</button><button class="action-btn" data-guide-tutorial-five>Entraînement 5 contre 5</button>`:""}${last?`<button class="action-btn" data-guide-rules>Règles résumées</button><button class="primary-btn" data-extras-close>C’est parti !</button>`:`<button class="primary-btn" data-guide-go="${index+1}">Suivant ›</button>`}</div>`,"Guide de première partie");
     overlay.querySelectorAll("[data-guide-go]").forEach(button=>button.addEventListener("click",()=>showGuide(Number(button.dataset.guideGo))));
     overlay.querySelectorAll("[data-extras-close]").forEach(button=>button.addEventListener("click",closeExtras));
     overlay.querySelector("[data-guide-rules]")?.addEventListener("click",()=>{closeExtras();showRules();});
     overlay.querySelector("[data-guide-tutorial]")?.addEventListener("click",()=>{closeExtras();startTutorial();});
+    overlay.querySelector("[data-guide-tutorial-five]")?.addEventListener("click",()=>{closeExtras();startFiveTutorial();});
     overlay.querySelector(index>0||last?".primary-btn":"[data-guide-go]")?.focus();
   }
 
@@ -7070,20 +7071,49 @@
     {title:"Déployer",text:"Les Unités en réserve entrent par votre <b>Base</b> (l’icône bleue ▶ en bas du plateau) : leur première Avancée les déploie. Les cartes <b>Tactique</b> sont en bas de l’écran : cliquez-en une pour la lire.",next:true},
     {title:"Marquer des points",text:"Les <b>Objectifs</b> (drapeaux) rapportent leurs PV à la fin de chaque Phase. <b>Secourez</b> vos Garnisons (Portée 1) et détruisez celles de l’ennemi. Cliquez sur n’importe quelle case pour voir ce qu’elle contient. Le bouton <b>⬡</b> ouvre le pense-bête des symboles. À vous de jouer !",next:true,last:true},
   ];
+  // Entraînement 5 contre 5 (Ghost Colony, coffret Deluxe Set 01) : déploiement depuis le vaisseau, manœuvre de la
+  // White Base, puis les règles propres aux vaisseaux et au format. GM joue en premier (case 1), la White Base ensuite
+  // (case 2), l'IA à partir de la case 3.
+  const TUTORIAL_FIVE_SETUP={scenario:"operation-ghost-colony",fed:["dx-gundam","dx-guncannon","dx-guntank","gm","ball"],zeon:["zaku-i","rick-dom","zeong","zaku-minelayer","oggo"],carriers:{fed:"white-base",zeon:"musai"}};
+  function startFiveTutorial(){
+    if(!tutorialLauncher)return;
+    const setup=TUTORIAL_FIVE_SETUP;
+    const factions={fed:E.registerCustomSquad("fed",setup.fed,E.buildCustomDeck(setup.fed,()=>.4)),zeon:E.registerCustomSquad("zeon",setup.zeon,E.buildCustomDeck(setup.zeon,()=>.6))};
+    const previous=D.map;D.map=D.maps[setup.scenario];
+    const ready=E.setupGame(()=>.5,factions,{carriers:setup.carriers});D.map=previous;
+    const gm=ready.units.find(u=>u.id==="gm"),base=ready.units.find(u=>u.team==="fed"&&u.carrier);
+    Object.assign(gm,{nextAt:1,timelineSeq:-2});Object.assign(base,{nextAt:2,timelineSeq:-1});
+    for(const unit of ready.units)if(unit!==gm&&unit!==base)unit.nextAt=Math.max(3,unit.nextAt);
+    tutorial={step:0,five:true,steps:TUTORIAL_FIVE_STEPS,gmId:gm.id,carrierId:base.id,timer:null};
+    tutorialLauncher({version:1,state:ready,first:true,scenario:setup.scenario,matchFactions:factions},factions);
+    setTimeout(()=>{renderTutorial();tutorial&&(tutorial.timer=setInterval(tickTutorial,350));},700);
+  }
+  const tutorialUnit=id=>state?.units?.find(u=>u.id===id);
+  const TUTORIAL_FIVE_STEPS=[
+    {title:"Le vaisseau remplace la Base",text:"En 5 contre 5, chaque camp a un <b>vaisseau</b> à la place de sa Base : votre <b>White Base</b> en bas, le <b>Musaï</b> ennemi en haut. Il occupe <b>3 cases</b> (proue, milieu, poupe) ; le chevron indique la proue.",next:true},
+    {title:"Déployer depuis le vaisseau",text:"Votre <b>GM</b> joue en premier (case 1 de la Chronologie). Il est en réserve : <b>cliquez sur son portrait</b> pour ouvrir son menu.",done:()=>menuOpen&&state.activeUnitId===tutorial.gmId},
+    {title:"L’Avancée de déploiement",text:"Le GM sort sur une case <b>à côté du milieu du vaisseau</b> (tant qu’il n’a rien fait, cliquez une autre case libre autour du milieu pour changer de sortie). Choisissez <b>Avancée</b> et cliquez une case en surbrillance : il s’éloigne du vaisseau.",done:()=>state.activeUnitId===tutorial.gmId&&state.activation.advanced},
+    {title:"Finir l’Activation",text:"Il faut une <b>Action principale</b> avant d’<b>Attendre</b> : aucun ennemi n’est à portée, choisissez <b>Recharger</b> (+1 Énergie), puis <b>Attendre</b>. C’est ensuite au tour de la White Base.",done:()=>state.activeUnitId!==tutorial.gmId},
+    {title:"Le tour du vaisseau",text:"La <b>White Base</b> est une Unité comme les autres sur la Chronologie. <b>Cliquez sur son portrait</b> pour ouvrir son menu.",done:()=>menuOpen&&state.activeUnitId===tutorial.carrierId},
+    {title:"Manœuvrer",text:"Choisissez <b>Avancée</b>, puis la case de la <b>proue</b>, puis celle du <b>milieu</b> : le vaisseau avance en serpentant, mené par sa proue (ou à reculons, mené par sa poupe).",done:()=>state.activeUnitId===tutorial.carrierId&&state.activation.advanced},
+    {title:"Les canons du vaisseau",text:"Le vaisseau tire depuis sa <b>proue</b> (Portée et ligne de vue comptées depuis cette case) ; sa propre coque bloque la vue vers l’arrière. Aucun ennemi n’est à portée ici : choisissez <b>Recharger</b>, puis <b>Attendre</b>.",done:()=>state.activeUnitId!==tutorial.carrierId},
+    {title:"Règles des vaisseaux",text:"Un vaisseau <b>n’engage pas</b> et ne peut être ni engagé, ni poussé, ni attiré, ni déplacé par une capacité. On peut le viser sur n’importe laquelle de ses cases. Détruit, il <b>reste sur le plateau</b>, désactivé, et rapporte ses PV (15 pour la White Base, 12 pour le Musaï). Sa capacité de Commandement aide les alliés à 4 cases : <b>Battlefield Assistance</b> répare 2 Dégâts, <b>Call to Arms</b> inflige 2 Dégâts.",next:true},
+    {title:"Ghost Colony et le 5 contre 5",text:"Objectifs à <b>5, 5, 8 et 8 PV</b> en fin de Phase. Chaque <b>tour de commandement</b> occupée par l’une de vos Unités donne <b>Force +1</b> à toutes vos attaques. En 5 contre 5, chacun choisit son vaisseau ; Operation Star One ajoute ses propres règles (forteresse, capsules d’évacuation). À vous de jouer !",next:true,last:true},
+  ];
   function renderTutorial(){
     if(!tutorial)return;
     let panel=$("#tutorial-coach");
     if(!panel){panel=document.createElement("aside");panel.id="tutorial-coach";panel.className="tutorial-coach";panel.setAttribute("aria-live","polite");document.body.appendChild(panel);
       panel.addEventListener("click",event=>{const b=event.target.closest("button");if(!b)return;if(b.dataset.tutorial==="next")advanceTutorial();if(b.dataset.tutorial==="quit")endTutorial();});}
-    const step=TUTORIAL_STEPS[tutorial.step];
-    panel.innerHTML=`<span class="eyebrow">ENTRAÎNEMENT · ${tutorial.step+1} / ${TUTORIAL_STEPS.length}</span><h3>${step.title}</h3><p>${step.text}</p><div class="tutorial-actions"><button type="button" class="action-btn" data-tutorial="quit">${step.last?"Fermer":"Quitter le tutoriel"}</button>${step.next&&!step.last?`<button type="button" class="primary-btn" data-tutorial="next">Suivant ›</button>`:step.last?"":`<button type="button" class="action-btn tutorial-skip" data-tutorial="next">Passer</button>`}</div>`;
+    const steps=tutorial.steps||TUTORIAL_STEPS,step=steps[tutorial.step];
+    panel.innerHTML=`<span class="eyebrow">ENTRAÎNEMENT${tutorial.five?" 5 CONTRE 5":""} · ${tutorial.step+1} / ${steps.length}</span><h3>${step.title}</h3><p>${step.text}</p><div class="tutorial-actions"><button type="button" class="action-btn" data-tutorial="quit">${step.last?"Fermer":"Quitter le tutoriel"}</button>${step.next&&!step.last?`<button type="button" class="primary-btn" data-tutorial="next">Suivant ›</button>`:step.last?"":`<button type="button" class="action-btn tutorial-skip" data-tutorial="next">Passer</button>`}</div>`;
     panel.classList.add("show");
   }
-  function advanceTutorial(){if(!tutorial)return;if(tutorial.step>=TUTORIAL_STEPS.length-1){endTutorial();return;}tutorial.step++;SFX.menuConfirm?.();renderTutorial();}
+  function advanceTutorial(){if(!tutorial)return;if(tutorial.step>=(tutorial.steps||TUTORIAL_STEPS).length-1){endTutorial();return;}tutorial.step++;SFX.menuConfirm?.();renderTutorial();}
   function tickTutorial(){
     if(!tutorial)return;
     if(!state||state.status!=="playing"||$("#title-screen")?.classList.contains("show")){endTutorial();return;}
-    const step=TUTORIAL_STEPS[tutorial.step];
+    const step=(tutorial.steps||TUTORIAL_STEPS)[tutorial.step];
     try{if(!step.next&&step.done())advanceTutorial();}catch{}
   }
   function endTutorial(){if(!tutorial)return;clearInterval(tutorial.timer);tutorial=null;$("#tutorial-coach")?.remove();}
@@ -7648,6 +7678,17 @@
     const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
     const key=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,seed=y*10000+m*100+d;
     const rng=seededRandom(seed);
+    // Le dimanche : 5 contre 5 sur une carte aléatoire 5 contre 5, un camp du coffret Deluxe Set 01 contre l'autre
+    // (camp du joueur tiré au sort), chacun avec son vaisseau.
+    if(date.getDay()===0){
+      const mine=rng()<0.5?"fed":"zeon",other=mine==="fed"?"zeon":"fed";
+      const box=side=>D.units.filter(u=>u.team===`dx01-${side}`&&!u.carrier).map(u=>u.id);
+      const player=box(mine),ai=box(other);
+      let mapId=null;
+      for(let k=0;k<20&&!mapId;k++){const id=`random5-${(seed*7+k*104729)%1000000}`;if(ensureMap(id))mapId=id;}
+      return {key,seed,five:true,playerBox:mine,player,ai,playerDeck:E.buildCustomDeck(player,rng),aiDeck:E.buildCustomDeck(ai,rng),
+        carriers:{fed:mine==="fed"?"white-base":"musai",zeon:mine==="fed"?"musai":"white-base"},mapId:mapId||"operation-ghost-colony"};
+    }
     const pool=(D.builderOrder||[]).flatMap(team=>D.units.filter(u=>u.team===team&&!u.carrier).map(u=>u.id));
     const shuffled=pool.slice();for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
     const player=shuffled.slice(0,3);

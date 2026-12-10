@@ -1284,6 +1284,17 @@ found('Daily challenge: same squads, decks and map for everyone on a given date,
  assert(!a.ai.some(id=>a.player.includes(id)&&!E.mirrorSafeUnit(id)));
  for(const [units,deck] of [[a.player,a.playerDeck],[a.ai,a.aiDeck]]){assert.equal(deck.length,9);assert(deck.every(id=>E.tacticAllowedForSquad(D.tactics.find(t=>t.id===id),units)));}
  assert(/^random-\d+$/.test(a.mapId));
+ assert(!a.five&&!other.five,'weekdays stay 3 vs 3');
+});
+found('Daily challenge on Sundays: 5 vs 5 random map, one Deluxe Set 01 box side each, matching Carriers',()=>{
+ const c=harness();c.load('seededRandom','dailyChallenge');c.ensureMap=id=>/^random5?-\d+$/.test(id);
+ const sunday=new Date(2026,11,13),s=c.dailyChallenge(sunday);assert.equal(sunday.getDay(),0);
+ assert.deepEqual(s,c.dailyChallenge(new Date(2026,11,13)));assert(s.five);assert(/^random5-\d+$/.test(s.mapId));
+ const box=side=>D.units.filter(u=>u.team==='dx01-'+side&&!u.carrier).map(u=>u.id).sort();
+ assert.deepEqual([...s.player].sort(),box(s.playerBox));assert.deepEqual([...s.ai].sort(),box(s.playerBox==='fed'?'zeon':'fed'));
+ for(const [units,deck] of [[s.player,s.playerDeck],[s.ai,s.aiDeck]]){assert.equal(E.validateSquad(units,5),'');assert.equal(deck.length,9);assert(deck.every(id=>E.tacticAllowedForSquad(D.tactics.find(t=>t.id===id),units)));}
+ assert.equal(s.carriers.fed,s.playerBox==='fed'?'white-base':'musai');assert.notEqual(s.carriers.fed,s.carriers.zeon);
+ const sides=new Set([0,1,2,3,4,5,6,7].map(w=>c.dailyChallenge(new Date(2026,11,13+7*w)).playerBox));assert.equal(sides.size,2,'both box sides come up over the Sundays');
 });
 found('Achievements unlock from recorded games, including games recorded before achievements existed',()=>{
  const c=harness();c.load('unlockedAchievements','unlockAchievements');const store={};c.storeGet=(k,f)=>store[k]??f;c.storeSet=(k,v)=>{store[k]=v;return true;};

@@ -64,7 +64,7 @@ Ordre des écrans : nombre de joueurs, puis le jeu, puis le terrain, puis les é
 
 ## Défi du jour et succès
 
-- **Défi du jour** (après « 1 JOUEUR ») : une carte aléatoire et deux équipes libres de 3 Unités officielles, avec leurs paquets, tirées au sort à partir de la date. Elles sont donc les mêmes pour tout le monde ce jour-là, contre l'IA Difficile. Le meilleur résultat du jour et le nombre d'essais sont gardés dans le navigateur (`ga.daily.v1`) et rappelés sur le bouton, en fin de partie et dans les Statistiques.
+- **Défi du jour** (après « 1 JOUEUR ») : une carte aléatoire et deux équipes libres de 3 Unités officielles, avec leurs paquets, tirées au sort à partir de la date. Elles sont donc les mêmes pour tout le monde ce jour-là, contre l'IA Difficile. Le dimanche, le défi passe en 5 contre 5 : carte aléatoire 5 contre 5, un camp du coffret Deluxe Set 01 contre l'autre (camp du joueur tiré au sort), chacun avec son vaisseau. Le meilleur résultat du jour et le nombre d'essais sont gardés dans le navigateur (`ga.daily.v1`) et rappelés sur le bouton, en fin de partie et dans les Statistiques.
 - **Succès** : 20 objectifs, par exemple battre la Difficile, gagner sans perdre d'Unité, gagner sur les 4 scénarios officiels, avec chaque équipe officielle, après un draft, réussir des défis du jour… Ils se débloquent en fin de partie (`ga.achievements.v1`) et sont affichés dans les Statistiques. Les parties enregistrées avant leur ajout comptent aussi.
 
 ## Draft d'Unités
@@ -117,7 +117,7 @@ Protections :
 - **Son** : le bouton haut-parleur de l'écran titre coupe musique et effets, comme le menu audio en partie ; le choix est mémorisé (`ga.muted.v1`). Son coupé, le jeu ne démarre aucun son : la musique d'une autre application (iPhone) n'est pas interrompue.
 - **Pense-bête** (écran titre, ou bouton ⬡ en partie) : tous les symboles du plateau avec leur effet, et les abréviations (HP, PV, TL, P, F, LDV), aussi expliquées dans la page « Lexique » du Guide.
 - **Cartes** (écran titre) : galerie de toutes les cartes Unité et Tactique, par équipe, avec agrandissement ; le bouton du bas télécharge toutes les cartes dans un ZIP.
-- **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action.
+- **Partie d'entraînement** (depuis le Guide) : une partie préparée contre l'IA, avec un panneau qui guide chaque action. **Entraînement 5 contre 5** : sur Ghost Colony avec les deux camps du coffret Deluxe, il fait déployer une Unité depuis la White Base, manœuvrer le vaisseau, puis présente les règles des vaisseaux et des tours de commandement.
 
 ## Jouer hors ligne sur un réseau local (HTTPS avec un certificat maison)
 

@@ -76,7 +76,7 @@ Screen order: number of players, then the game, then the map, then the squads. T
 
 ## Daily challenge and achievements
 
-- **Daily challenge** (after "1 JOUEUR"): a random map and two free squads of 3 official units, with their decks, drawn from the date. They are therefore the same for everyone on a given day, against the Hard AI. The day's best result and number of attempts are kept in the browser (`ga.daily.v1`) and shown on the button, at the end of the game and in the statistics.
+- **Daily challenge** (after "1 JOUEUR"): a random map and two free squads of 3 official units, with their decks, drawn from the date. They are therefore the same for everyone on a given day, against the Hard AI. On Sundays the challenge is 5 vs 5: a 5 vs 5 random map, one Deluxe Set 01 box side against the other (the player's side drawn from the date), each with its Carrier. The day's best result and number of attempts are kept in the browser (`ga.daily.v1`) and shown on the button, at the end of the game and in the statistics.
 - **Achievements:** 20 goals, such as beating the Hard AI, winning without losing a unit, winning on the 4 official scenarios, with each official team or after a draft, or completing daily challenges. They unlock at the end of a game (`ga.achievements.v1`) and are listed in the statistics. Games recorded before achievements were added count too.
 
 ## Unit draft
@@ -155,7 +155,7 @@ Protections:
 - **Sound:** the speaker button on the title screen mutes music and effects, like the in-game audio menu. The choice is saved in `ga.muted.v1`. While muted the game starts no audio at all, so music from another app keeps playing on iPhone.
 - **Cheat sheet** (title screen, or the ⬡ button in game): every board symbol with its effect, plus the abbreviations (HP, PV = VP, TL, P, F, LDV = LOS). The "Lexique" page of the Guide also explains them.
 - **Cards** ("CARTES" on the title screen): a gallery of every unit and tactic card, by team, with a zoomed view. The button at the bottom downloads all cards as a ZIP.
-- **Training game** (from the Guide): a prepared game against the AI, with a panel that guides each action.
+- **Training game** (from the Guide): a prepared game against the AI, with a panel that guides each action. **5 vs 5 training**: on Ghost Colony with both Deluxe box sides, it has you deploy a unit from the White Base and manoeuvre the Carrier, then explains Carrier and Command Tower rules.
 
 ## Offline play on a home network (HTTPS with a home-made certificate)
 
