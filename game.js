@@ -1193,7 +1193,8 @@
     };
     const chooseEdition=nextMode=>{
       const overlay=openExtras(`<span class="eyebrow">${nextMode==="ai"?"1 JOUEUR":nextMode==="online"?"EN LIGNE":"2 JOUEURS"} // CHOISIR LE JEU</span><h2>À quoi voulez-vous jouer ?</h2><div class="edition-options"><button type="button" class="edition-option" data-edition="standard"><strong>JEU OFFICIEL</strong><small>Starter Set, extensions et Deluxe Set · cartes officielles Bandai en anglais · équipes toutes faites ou équipe libre</small></button><button type="button" class="edition-option cc-option" data-edition="challenger"><strong>TOURNOI · CHALLENGER CUP</strong><small>Format officiel de tournoi : chaque joueur compose un réservoir de 4 Unités et 12 cartes, puis choisit en secret 3 Unités et 9 cartes en voyant le réservoir adverse</small></button><button type="button" class="edition-option" data-edition="unofficial"><strong>NON OFFICIEL</strong><small>Les équipes créées par l’auteur du jeu : Secret (EVA-01, Mazinger Z, Mechazawa) et GQX. Cartes maison en thaï, texte français à côté</small></button><button type="button" class="edition-option" data-edition="demo"><strong>DÉMO</strong><small>Le duel d’initiation d’origine : Fédération contre Zeon, avec les cartes du set de démonstration (en thaï, texte français à côté)</small></button>${nextMode==="ai"?`<button type="button" class="edition-option daily-option" data-edition="daily"><strong>DÉFI DU JOUR</strong><small>Carte et équipes tirées au sort, les mêmes pour tout le monde aujourd’hui · contre l’IA Difficile · ${esc(dailySummaryText(dailyChallenge().key))}</small></button>`:""}</div><div class="extras-actions"><button type="button" class="action-btn" data-edition-back>‹ Retour</button></div>`,"Choix du jeu");
-      overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
+      // Revenir au titre depuis « Créer une partie en ligne » ferme le salon (et le bandeau EN LIGNE).
+      overlay.querySelector("[data-edition-back]").addEventListener("click",()=>{if(nextMode==="online"&&net.role)netLeave();closeExtras();one.inert=false;two.inert=false;if(download)download.inert=false;});
       overlay.querySelectorAll("[data-edition]").forEach(button=>button.addEventListener("click",()=>{
         SFX.menuConfirm();
         if(button.dataset.edition==="daily"){
@@ -6874,8 +6875,14 @@
     const status=text||(net.peer?"adversaire connecté":net.role==="host"?"en attente de l’adversaire":"hôte déconnecté");
     const turn=net.peer&&state&&net.owner?(net.owner===humanTeam?"à vous de jouer":"tour de l’adversaire"):"";
     const invite=net.role==="host"&&!net.peer&&net.code;
-    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b>${turn?`<em>${turn}</em>`:""}<small>${esc(status)}</small>${invite?`<button type="button" class="net-invite" data-net-invite>Inviter (QR code)</button>`:""}`;
+    badge.innerHTML=`<span>EN LIGNE</span><b>${esc(net.code||"…")}</b>${turn?`<em>${turn}</em>`:""}<small>${esc(status)}</small>${invite?`<button type="button" class="net-invite" data-net-invite>Inviter (QR code)</button>`:""}<button type="button" class="net-quit" data-net-quit title="Quitter la partie en ligne" aria-label="Quitter la partie en ligne">✕ Quitter</button>`;
     badge.querySelector("[data-net-invite]")?.addEventListener("click",showInvite);
+    // Quitter le salon à tout moment (partie lancée par erreur, adversaire qui ne vient pas) : retour à l'écran titre.
+    badge.querySelector("[data-net-quit]")?.addEventListener("click",()=>{
+      const playing=state&&state.status==="playing";
+      if((net.peer||playing)&&!confirm(net.peer?"Quitter la partie en ligne ? Votre adversaire sera déconnecté.":"Quitter la partie en ligne ?"))return;
+      netLeave();location.reload();
+    });
     badge.classList.toggle("waiting",!net.peer);
     badge.classList.toggle("your-turn",!!(net.peer&&state&&state.status==="playing"&&net.owner===humanTeam));
   }

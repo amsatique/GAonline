@@ -100,6 +100,8 @@ Le bouton « 3D » de la barre du haut incline le plateau et extrude chaque case
 
 **Inviter par QR code** : à la création de la partie, l'hôte voit un QR code et un lien (« Copier le lien », « Partager… » sur mobile) ; le bouton « Inviter (QR code) » du badge « EN LIGNE » le rouvre tant que l'adversaire n'est pas là. Scanner le code ou ouvrir le lien (`?join=CODE`) affiche directement « Rejoindre » avec le code déjà rempli. Le QR code est fabriqué dans le navigateur (`qr.js`, sans dépendance ni service externe).
 
+**Quitter une partie en ligne** : le bouton « ✕ Quitter » du badge « EN LIGNE » (visible même par-dessus les menus) ferme le salon et revient à l'écran titre, avec une confirmation si l'adversaire est connecté ou si la partie a commencé. Revenir au titre depuis le choix du jeu ferme aussi le salon.
+
 **À vous de jouer** : quand la main passe à un joueur (son tour ou une Réaction de son camp), le badge « EN LIGNE » pulse et un carillon retentit, sauf son coupé. Le téléphone vibre (Android). Si la page est en arrière-plan, le titre de l'onglet l'annonce, et une notification système apparaît si le joueur l'a autorisée en entrant en ligne ; la toucher ramène au jeu. Sur iPhone, les notifications ne fonctionnent que pour le jeu ajouté à l'écran d'accueil.
 
 Protections :

@@ -126,6 +126,7 @@ The "3D" button in the top bar tilts the board and extrudes each hex according t
 "2 JOUEURS" (2 players) offers three choices: play on the same screen, **create an online game**, or **join** one with a 4-letter code.
 
 - **Invite by QR code:** when the game is created, the host sees a QR code and a link ("Copier le lien", plus "Partager…" on mobile); the "Inviter (QR code)" button on the EN LIGNE badge reopens it until the opponent arrives. Scanning the code or opening the link (`?join=CODE`) goes straight to "Rejoindre" with the code filled in. The QR code is generated in the browser (`qr.js`, no dependency or external service).
+- **Leaving an online game:** the "✕ Quitter" button on the EN LIGNE badge (shown even above the menus) closes the room and returns to the title screen, asking for confirmation if the opponent is connected or the game has started. Going back to the title from the game choice also closes the room.
 - **Who does what:** player 1 (the host) chooses the teams and the map. The host's browser runs the game and sends the state to player 2, whose clicks are sent back to the host.
 - **Turns:** each screen locks when the other player must decide (their turn, or a Response from their side). At the end of the game, both players can use the result screen freely.
 - **Server:** `server.js` only relays messages within a room and knows nothing of the rules.
