@@ -561,8 +561,9 @@ body.modal-open { overflow: hidden; overscroll-behavior: none; }
 .modal-close {
   position: absolute;
   z-index: 12;
-  right: 12px;
-  top: 12px;
+  /* 18 px : hors du coin biseauté (28 px) des fenêtres, contour et ombre compris. */
+  right: 18px;
+  top: 18px;
   width: 38px;
   height: 38px;
   display: grid;
@@ -2719,6 +2720,8 @@ body.net-wait .net-badge em { color:#ffe08a; }
 /* fr51 — Téléphone : la barre du haut tient dans l'écran (marque et numéro de version masqués, boutons sur une ligne). */
 @media (max-width: 520px) {
   .topbar { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 8px; min-height: 0; }
+  /* Téléphone : le score adverse est en première ligne, contre le coin ; un biseau de 28 px mordait sur son cadre rouge. */
+  .topbar { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
   .topbar .brand, .topbar .build-version { display: none; }
   .topbar-actions { justify-self: stretch; justify-content: space-between; gap: 4px; min-width: 0; }
   .topbar-actions .icon-btn { width: 36px; height: 36px; font-size: 1.1rem; }

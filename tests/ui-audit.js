@@ -1,7 +1,8 @@
 // Audit de l'alignement de l'interface, menu par menu, sur 5 appareils émulés (iPhone et iPad en WebKit, Android et
 // ordinateur en Chromium, ordinateur en WebKit) :
 //  - icônes : pour chaque petit bouton visible, l'« encre » (pixels différents du fond) doit être centrée ;
-//  - rangées : deux boutons voisins de même hauteur doivent avoir le même centre vertical (à 1 px près).
+//  - rangées : deux boutons voisins de même hauteur doivent avoir le même centre vertical (à 1 px près) ;
+//  - coins biseautés : aucun élément avec cadre ou fond ne doit dépasser dans un coin coupé par clip-path.
 // Les écarts d'icône sont en pixels de l'appareil (×2 ou ×3 sur mobile) ; ceux des rangées en pixels CSS.
 // Le jeu doit tourner (docker compose up -d), puis :
 //   docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD/tests":/w -w /w \
@@ -80,6 +81,26 @@ async function audit(page, scene, rows) {
     return out;
   }).catch(() => []);
   for (const r of rowIssues) rows.push({ scene, row: true, ...r });
+  // Coins biseautés (clip-path « calc(100% - Npx) 0, 100% Npx » en haut à droite, « Npx 100%, 0 calc(100% - Npx) » en
+  // bas à gauche) : aucun élément visible avec un cadre ou un fond ne doit entrer dans le triangle coupé.
+  const cornerIssues = await page.evaluate(() => {
+    const out = [];
+    const painted = cs => parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderRightWidth) > 0 || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none';
+    for (const box of document.querySelectorAll('*')) {
+      const cp = getComputedStyle(box).clipPath; if (!cp || !cp.startsWith('polygon')) continue;
+      const br = box.getBoundingClientRect(); if (!br.width || !br.height) continue;
+      const tr = /calc\(100% - (\d+(?:\.\d+)?)px\) 0px, 100% (\d+(?:\.\d+)?)px/.exec(cp), bl = /(\d+(?:\.\d+)?)px 100%, 0px calc\(100% - (\d+(?:\.\d+)?)px\)/.exec(cp);
+      for (const el of box.querySelectorAll('*')) {
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || !painted(cs)) continue;
+        const name = (el.id ? '#' + el.id : (typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : el.tagName)) + ' dans ' + (box.id ? '#' + box.id : '.' + String(box.className).trim().split(/\s+/)[0]);
+        if (tr) { const c = +tr[1], dx = br.right - r.right, dy = r.top - br.top; if (dx >= 0 && dy >= 0 && dx + dy < c - 0.5) out.push(name + ` (haut droite, biseau ${c}px)`); }
+        if (bl) { const c = +bl[1], dx = r.left - br.left, dy = br.bottom - r.bottom; if (dx >= 0 && dy >= 0 && dx + dy < c - 0.5) out.push(name + ` (bas gauche, biseau ${c}px)`); }
+      }
+    }
+    return [...new Set(out)].slice(0, 8);
+  }).catch(() => []);
+  for (const c of cornerIssues) rows.push({ scene, corner: true, c });
   await page.screenshot({ path: `${OUT}/${page.__dev}-${scene}.png` }).catch(() => {});
 }
 
@@ -130,8 +151,9 @@ async function run([name, browserType, device]) {
   for (const r of report) {
     console.log(`== ${r.name} (${r.rows.length} mesures) erreurs: ${r.errors.join(' | ') || 'aucune'}`);
     const seen = new Map();
+    const cornerSeen = new Set(); for (const x of r.rows.filter(x => x.corner)) { if (cornerSeen.has(x.c)) continue; cornerSeen.add(x.c); console.log(`  COIN   ${x.scene.padEnd(14)} ${x.c}`); }
     const rowSeen = new Set(); for (const x of r.rows.filter(x => x.row)) { const k = x.a + '|' + x.b; if (rowSeen.has(k)) continue; rowSeen.add(k); console.log(`  RANGÉE ${x.scene.padEnd(14)} ${x.a} / ${x.b} décalage ${x.d}px`); }
-    for (const x of r.rows.filter(x => !x.row)) { const k = x.label + '|' + x.text; const bad = Math.abs(x.dx) >= 2 || Math.abs(x.dy) >= 2; if (!bad) continue; if (!seen.has(k)) seen.set(k, x); }
+    for (const x of r.rows.filter(x => !x.row && !x.corner)) { const k = x.label + '|' + x.text; const bad = Math.abs(x.dx) >= 2 || Math.abs(x.dy) >= 2; if (!bad) continue; if (!seen.has(k)) seen.set(k, x); }
     for (const x of seen.values()) console.log(`  ${x.scene.padEnd(14)} ${x.label.slice(0, 40).padEnd(40)} "${x.text}" ${x.w}x${x.h} dx=${x.dx} dy=${x.dy} ink=${x.ink.join('x')}`);
   }
 })();
