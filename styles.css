@@ -2980,3 +2980,13 @@ body.cb .carrier-hull.side-red polygon { stroke:#ff9a1f; }
 @media (max-width: 520px) { .topbar-actions .ui-icon { width:18px; height:18px; } }
 /* Textes en capitales (3D/2D, boutons du titre) : centrés sur la hauteur des capitales quand le navigateur le permet. */
 .iso-btn, .title-extra-btn { text-box: trim-both cap alphabetic; }
+
+/* Icônes en ligne avec du texte (MENACES, Autre carte, Quitter, Annuler…) : même dessin partout, centrées sur le texte. */
+.ui-icon.ui-icon-inline { display:inline-block; width:1.25em; height:1.25em; vertical-align:-0.28em; flex:none; }
+.log-toggle .log-chevron { display:inline-flex; vertical-align:middle; }
+.secret-team-toggle { display:grid; place-items:center; }
+.secret-team-toggle .ui-icon-inline { width:22px; height:22px; vertical-align:0; }
+/* Boutons voisins sur une même ligne : alignés sur leur centre, pas sur la ligne de base de leur texte (une icône
+   ou un caractère différent dans l'un d'eux décalait toute la rangée, ex. LIGNE DE VUE / MENACES). */
+button, .action-btn, .primary-btn, .los-btn { vertical-align: middle; }
+.hud-los-btn { line-height: 1; }

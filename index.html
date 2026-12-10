@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr92">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr93">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -113,7 +113,7 @@
                 </button></div>
               </section>
             </div>
-            <button id="secret-team-toggle" class="secret-team-toggle" type="button" aria-expanded="false" aria-controls="secret-team-drawer" aria-label="Ouvrir Secret / GQX" title="Secret / GQX">›</button>
+            <button id="secret-team-toggle" class="secret-team-toggle" type="button" aria-expanded="false" aria-controls="secret-team-drawer" aria-label="Ouvrir Secret / GQX" title="Secret / GQX"><svg class="ui-icon ui-icon-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
             <div id="secret-team-drawer" class="secret-team-drawer" aria-hidden="true">
               <button type="button" class="faction-option secret-team-option" data-faction="secret" tabindex="-1">
                 <span class="faction-option-art"><span class="secret-team-question" aria-hidden="true">?</span></span>
@@ -142,7 +142,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr92" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr93" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -171,7 +171,7 @@
                 <span class="scenario-preview random-preview" id="random-map-preview"></span>
                 <span class="scenario-copy"><strong>CARTE ALÉATOIRE</strong><small id="random-map-theme">CONTRÔLE DE ZONE</small><em id="random-map-desc">Plateau généré, identique pour les deux camps (symétrie centrale)</em></span>
               </button>
-              <span class="random-map-tools"><button type="button" class="action-btn random-format-btn" id="random-map-format" aria-pressed="false" title="Format de la carte aléatoire">3 contre 3</button><button type="button" class="action-btn" id="random-map-reroll" title="Tirer une autre carte">↻ Autre carte</button><label>n° <input id="random-map-seed" inputmode="numeric" maxlength="6" aria-label="Numéro de la carte"></label></span>
+              <span class="random-map-tools"><button type="button" class="action-btn random-format-btn" id="random-map-format" aria-pressed="false" title="Format de la carte aléatoire">3 contre 3</button><button type="button" class="action-btn" id="random-map-reroll" title="Tirer une autre carte"><svg class="ui-icon ui-icon-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.4 4.4v3.9h-3.9"/></svg> Autre carte</button><label>n° <input id="random-map-seed" inputmode="numeric" maxlength="6" aria-label="Numéro de la carte"></label></span>
             </div>
           </div>
           <button id="scenario-select-back" class="faction-select-back scenario-select-back action-btn" type="button">‹ Retour au choix du jeu</button>
@@ -211,12 +211,12 @@
         <div class="battlefield-head unit-data-head">
           <div class="hud-stack">
             <section id="active-hud" class="active-hud" aria-live="polite"></section>
-            <button id="log-toggle" class="log-toggle" type="button" aria-expanded="false" aria-controls="combat-feed">JOURNAL DE COMBAT <span aria-hidden="true">▾</span></button>
+            <button id="log-toggle" class="log-toggle" type="button" aria-expanded="false" aria-controls="combat-feed">JOURNAL DE COMBAT <span class="log-chevron" aria-hidden="true"><svg class="ui-icon ui-icon-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5L12 15l5.5-5.5"/></svg></span></button>
             <section id="combat-feed" class="combat-feed board-feed" aria-label="Journal de combat">
               <div id="dice-tray" class="dice-tray" aria-live="polite"></div>
               <ol id="battle-log"></ol>
             </section>
-            <button id="los-btn" class="los-btn hud-los-btn" type="button" aria-label="Activer la vérification de la ligne de vue" title="Afficher la ligne de vue selon la Portée de l’arme la plus longue" aria-pressed="false"><span class="los-eye" aria-hidden="true"><i></i></span><span>LIGNE DE VUE</span></button><button id="threat-btn" class="los-btn hud-los-btn threat-btn" type="button" aria-pressed="false" aria-label="Afficher les cases que l’ennemi peut attaquer à sa prochaine activation" title="Cases que l’ennemi peut attaquer à sa prochaine activation (Avancée puis attaque)"><span aria-hidden="true">⚠</span><span>MENACES</span></button>
+            <button id="los-btn" class="los-btn hud-los-btn" type="button" aria-label="Activer la vérification de la ligne de vue" title="Afficher la ligne de vue selon la Portée de l’arme la plus longue" aria-pressed="false"><span class="los-eye" aria-hidden="true"><i></i></span><span>LIGNE DE VUE</span></button><button id="threat-btn" class="los-btn hud-los-btn threat-btn" type="button" aria-pressed="false" aria-label="Afficher les cases que l’ennemi peut attaquer à sa prochaine activation" title="Cases que l’ennemi peut attaquer à sa prochaine activation (Avancée puis attaque)"><svg class="ui-icon ui-icon-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L21 19.5H3z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></svg><span>MENACES</span></button>
           </div>
         </div>
         <div id="board-wrap" class="board-wrap">
@@ -245,13 +245,13 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr92"></script>
-  <script src="engine.js?v=beta15-4-fr92"></script>
-  <script src="ai.js?v=beta15-4-fr92"></script>
-  <script src="card-download.js?v=beta15-4-fr92"></script>
-  <script src="mapgen.js?v=beta15-4-fr92"></script>
-  <script src="qr.js?v=beta15-4-fr92"></script>
-  <script src="game.js?v=beta15-4-fr92"></script>
+  <script src="data.js?v=beta15-4-fr93"></script>
+  <script src="engine.js?v=beta15-4-fr93"></script>
+  <script src="ai.js?v=beta15-4-fr93"></script>
+  <script src="card-download.js?v=beta15-4-fr93"></script>
+  <script src="mapgen.js?v=beta15-4-fr93"></script>
+  <script src="qr.js?v=beta15-4-fr93"></script>
+  <script src="game.js?v=beta15-4-fr93"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {
