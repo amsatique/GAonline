@@ -2971,3 +2971,12 @@ body.cb .carrier-hull.side-red polygon { stroke:#ff9a1f; }
 
 /* fr87 — Cartes aléatoires : décor « espace » (palette de Gravedigger), niveau 2 */
 .hex.map-random.map-operation-gravedigger.elevation-2 polygon { fill:#0d1430; stroke:#a9c8ff; stroke-width:2.2; }
+
+/* Icônes vectorielles (index.html, UI_ICONS) : centrées géométriquement, quelles que soient les polices de l'appareil. */
+.icon-btn, .board-zoom button, .title-extra-btn.title-sound { display:inline-grid; place-items:center; padding:0; line-height:1; }
+.ui-icon { display:block; width:20px; height:20px; pointer-events:none; }
+.board-zoom .ui-icon { width:18px; height:18px; }
+.title-sound .ui-icon { width:58%; height:58%; }
+@media (max-width: 520px) { .topbar-actions .ui-icon { width:18px; height:18px; } }
+/* Textes en capitales (3D/2D, boutons du titre) : centrés sur la hauteur des capitales quand le navigateur le permet. */
+.iso-btn, .title-extra-btn { text-box: trim-both cap alphabetic; }

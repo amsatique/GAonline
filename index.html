@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Gundam Assemble">
   <title>Gundam Assemble Online</title>
-  <link rel="stylesheet" href="styles.css?v=beta15-4-fr91">
+  <link rel="stylesheet" href="styles.css?v=beta15-4-fr92">
 </head>
 <body class="title-active">
   <section id="title-screen" class="title-screen show" aria-label="Écran titre de Gundam Assemble Online">
@@ -26,7 +26,7 @@
       <button id="title-two-player" class="title-hotspot title-two-player" type="button" aria-label="2 joueurs — partie sur le même écran"><span class="visually-hidden">2 JOUEURS</span></button>
       <button id="title-download-assets" class="title-hotspot title-download-assets" type="button" aria-label="Voir toutes les cartes Unité et Tactique">CARTES</button>
       <button id="title-resume" class="title-extra-btn title-resume" type="button" hidden>REPRENDRE LA PARTIE</button>
-      <div class="title-extra-buttons"><button id="title-guide" class="title-extra-btn" type="button">GUIDE</button><button id="title-cheat" class="title-extra-btn" type="button">PENSE-BÊTE</button><button id="title-stats" class="title-extra-btn" type="button">STATS</button><button id="title-sound" class="title-extra-btn title-sound" type="button" aria-pressed="false" aria-label="Couper le son" title="Couper le son">🔊</button></div>
+      <div class="title-extra-buttons"><button id="title-guide" class="title-extra-btn" type="button">GUIDE</button><button id="title-cheat" class="title-extra-btn" type="button">PENSE-BÊTE</button><button id="title-stats" class="title-extra-btn" type="button">STATS</button><button id="title-sound" class="title-extra-btn title-sound" type="button" aria-pressed="false" aria-label="Couper le son" title="Couper le son"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z" fill="currentColor"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button></div>
       <div id="title-version" class="title-version" aria-label="Version du jeu"></div>
       <div id="title-notice" class="title-notice" aria-live="polite"></div>
       <section id="faction-select" class="faction-select" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="faction-select-title" aria-describedby="faction-select-description">
@@ -142,7 +142,7 @@
               <i aria-hidden="true">CHOISIR</i>
             </button>
             <button type="button" class="scenario-option azure" data-scenario="azure-fang">
-              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr91" alt="Aperçu de la carte Azure Fang"></span>
+              <span class="scenario-preview"><img src="assets/scenarios/azure-fang-preview.webp?v=beta15-4-fr92" alt="Aperçu de la carte Azure Fang"></span>
               <span class="scenario-copy"><strong>AZURE FANG</strong><small>RÉCUPÉRATION DE RAVITAILLEMENT</small><em>Ramassez-le en terminant sur un drapeau. Un par Unité ; 5 PV chacun en fin de Phase. Un Sprint, une Poussée, une Attraction ou la destruction le fait tomber</em></span>
               <i aria-hidden="true">CHOISIR</i>
             </button>
@@ -192,12 +192,12 @@
       </section>
       <div class="topbar-actions">
         <span class="build-version" title="Version du jeu">Beta15.4</span>
-        <button id="guide-btn" class="icon-btn" type="button" aria-label="Guide et règles" title="Guide et règles">?</button>
-        <button id="cheat-btn" class="icon-btn cheat-btn" type="button" aria-label="Pense-bête des symboles" title="Pense-bête des symboles">⬡</button>
-        <button id="cb-btn" class="icon-btn cb-btn" type="button" aria-label="Mode daltonien" title="Activer le mode daltonien (formes en plus des couleurs)" aria-pressed="false">◐</button>
+        <button id="guide-btn" class="icon-btn" type="button" aria-label="Guide et règles" title="Guide et règles"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.4 8.6a3.6 3.6 0 1 1 5.1 3.3c-.9.4-1.5 1.2-1.5 2.2v.9"/><circle cx="12" cy="19.2" r="1.35" fill="currentColor" stroke="none"/></svg></button>
+        <button id="cheat-btn" class="icon-btn cheat-btn" type="button" aria-label="Pense-bête des symboles" title="Pense-bête des symboles"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l7.6 4.4v8.8L12 20.8l-7.6-4.4V7.6z"/></svg></button>
+        <button id="cb-btn" class="icon-btn cb-btn" type="button" aria-label="Mode daltonien" title="Activer le mode daltonien (formes en plus des couleurs)" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
         <button id="iso-btn" class="icon-btn iso-btn" type="button" aria-label="Vue en relief" title="Vue en relief (isométrique)" aria-pressed="false">3D</button>
-        <button id="sound-btn" class="icon-btn" type="button" aria-label="Choisir la musique et le son" title="Choisir la musique et le son" aria-pressed="false">🔊</button>
-        <button id="restart-btn" class="icon-btn" type="button" aria-label="Nouvelle partie" title="Nouvelle partie">↻</button>
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Choisir la musique et le son" title="Choisir la musique et le son" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z" fill="currentColor"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button>
+        <button id="restart-btn" class="icon-btn" type="button" aria-label="Nouvelle partie" title="Nouvelle partie"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.4 4.4v3.9h-3.9"/></svg></button>
       </div>
     </header>
 
@@ -220,7 +220,7 @@
           </div>
         </div>
         <div id="board-wrap" class="board-wrap">
-          <div id="board-zoom" class="board-zoom" aria-label="Zoom du plateau"><button type="button" data-zoom="in" aria-label="Zoomer" title="Zoomer (ou pincer, Ctrl + molette)">+</button><button type="button" data-zoom="out" aria-label="Dézoomer" title="Dézoomer">−</button><button type="button" data-zoom="reset" aria-label="Voir tout le plateau" title="Voir tout le plateau (ou double-clic sur le fond)">⤢</button></div>
+          <div id="board-zoom" class="board-zoom" aria-label="Zoom du plateau"><button type="button" data-zoom="in" aria-label="Zoomer" title="Zoomer (ou pincer, Ctrl + molette)"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" data-zoom="out" aria-label="Dézoomer" title="Dézoomer"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12h13"/></svg></button><button type="button" data-zoom="reset" aria-label="Voir tout le plateau" title="Voir tout le plateau (ou double-clic sur le fond)"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.8 10.2M4.5 19.5l5.7-5.7"/></svg></button></div>
           <svg id="board" viewBox="0 0 780 650" role="application" aria-label="Plateau hexagonal Gundam Assemble"></svg>
           <nav id="command-menu" class="unit-command-menu" aria-label="Ordres de l’Unité"></nav>
         </div>
@@ -245,13 +245,13 @@
     </div>
   </div>
 
-  <script src="data.js?v=beta15-4-fr91"></script>
-  <script src="engine.js?v=beta15-4-fr91"></script>
-  <script src="ai.js?v=beta15-4-fr91"></script>
-  <script src="card-download.js?v=beta15-4-fr91"></script>
-  <script src="mapgen.js?v=beta15-4-fr91"></script>
-  <script src="qr.js?v=beta15-4-fr91"></script>
-  <script src="game.js?v=beta15-4-fr91"></script>
+  <script src="data.js?v=beta15-4-fr92"></script>
+  <script src="engine.js?v=beta15-4-fr92"></script>
+  <script src="ai.js?v=beta15-4-fr92"></script>
+  <script src="card-download.js?v=beta15-4-fr92"></script>
+  <script src="mapgen.js?v=beta15-4-fr92"></script>
+  <script src="qr.js?v=beta15-4-fr92"></script>
+  <script src="game.js?v=beta15-4-fr92"></script>
   <script>
     // Application installable (PWA). Le cache hors ligne exige HTTPS ou localhost (contexte sécurisé) ; ailleurs, seul l'ajout à l'écran d'accueil fonctionne.
     if ("serviceWorker" in navigator && window.isSecureContext) {

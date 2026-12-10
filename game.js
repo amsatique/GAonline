@@ -147,6 +147,8 @@
   function sideColor(team) { return (colorblindMode?CB_SIDE_COLORS:SIDE_COLORS)[sidePalette(team)]; }
   function applyColorblindMode(){document.body.classList.toggle("cb",colorblindMode);const b=$("#cb-btn");if(b){b.setAttribute("aria-pressed",String(colorblindMode));b.title=colorblindMode?"Mode daltonien activé — cliquer pour le désactiver":"Activer le mode daltonien (formes en plus des couleurs)";}}
   function setColorblindMode(on){colorblindMode=!!on;try{localStorage.setItem(CB_KEY,colorblindMode?"1":"0");}catch{}applyColorblindMode();if(state)renderAll();}
+  // Icônes vectorielles des boutons : les caractères (🔊, ⬡, ◐…) dépendent des polices de chaque appareil et se décentraient.
+  const UI_ICONS={sound:`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z" fill="currentColor"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>`,mute:`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z" fill="currentColor"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>`};
   function addLog(message) { state.log.unshift(message); state.log = state.log.slice(0, 14); if (typeof window !== "undefined" && window.__gaTrace) { const used=/capacité de Commandement (.+)$/.exec(message); if (used) { const tally=(window.__gaAbilities ||= {}); tally[used[1]]=(tally[used[1]]||0)+1; } window.__gaTrace.push(message); if (window.__gaTrace.length > 400) window.__gaTrace.shift(); } }
   function totalUpgrades(unit) { return Object.values(unit.upgrades).reduce((a,b) => a+b, 0); }
   function getTactic(id,ownerTeam=null) {
@@ -7905,7 +7907,7 @@
   function renderSoundButton() {
     const button=$("#sound-btn");if(!button)return;
     const off=soundMuted||BGM.getSelection()==="off";
-    button.textContent=off?"🔇":"🔊";
+    button.innerHTML=off?UI_ICONS.mute:UI_ICONS.sound;
     button.setAttribute("aria-pressed",String(off));
     button.setAttribute("aria-label","Choisir la musique et le son");
     button.title="Choisir la musique et le son";
@@ -7953,7 +7955,7 @@
   }
   function renderTitleSoundButton(){
     const button=$("#title-sound");if(!button)return;
-    button.textContent=soundMuted?"🔇":"🔊";
+    button.innerHTML=soundMuted?UI_ICONS.mute:UI_ICONS.sound;
     button.setAttribute("aria-pressed",String(soundMuted));
     const label=soundMuted?"Son coupé — toucher pour le remettre":"Son activé — toucher pour le couper";
     button.setAttribute("aria-label",label);button.title=label;
