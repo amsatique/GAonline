@@ -490,7 +490,9 @@
       const energy = Math.max(0, unit.energy || 0);
       const energyCommands = [unit.command, unit.command2].filter(command => (command?.energy || 0) > 0);
       const canSpendEnergy = energyCommands.length > 0;
-      value += !canSpendEnergy ? 20 : energy === 0 ? 42 : energy === 1 ? 34 : energy === 2 ? 27 : 18;
+      // Les Réactions payées en Énergie (Emergency Escape, Tri-Star Assault…) comptent comme un usage de l'Énergie.
+      const energyResponses = [unit.response, unit.response2].some(response => (response?.energy || 0) > 0);
+      value += !canSpendEnergy && !energyResponses ? 20 : energy === 0 ? 42 : energy === 1 ? 34 : energy === 2 ? 27 : 18;
     }
     if (upgradeHere) {
       // Mystery tokens stay hidden from the AI; only scarcity changes their value.
@@ -931,7 +933,24 @@
     return false;
   }
 
-  const api = { attackOutcomeStats, hardOn, strategicContext, strategicPrimary, attackBoostValue, damageCardValue, attacksFrom, tacticAttacksFrom, chooseAttack, positionScore, chooseMove, chooseObjectiveMove, objectiveOpportunityAt, commandTacticScore, chooseCommandTactic, chooseModeTarget, choosePushDirection, choosePullDirection, chooseUpgrade, shouldUseResponse };
+  // DX01 Zeon : valeur d'1 Énergie pour une Unité qui n'en a plus. Ces Unités n'ont presque aucune source d'Énergie
+  // (pas de Critique « Énergie +1 » comme Ball ou Guncannon), si bien que l'IA tirait toujours et ne pouvait plus jouer
+  // Emergency Escape, Tri-Star Assault, Mine Cluster, Saturated Fire ni Push Through. Comparée au score d'attaque :
+  // une attaque faible cède la place à une Recharge.
+  function energyValue(state, unit, engine) {
+    if (!unit || unit.zone !== "board" || (unit.energy || 0) > 0) return 0;
+    const id = unit.originalId || unit.id;
+    const foes = engine.livingEnemies(state, unit);
+    const near = range => foes.some(foe => engine.distance(unit, foe) <= range);
+    if (id === "zeong" && !unit.zeongHead) return 18 + (unit.hp <= 8 ? 16 : 0) + (near(5) ? 6 : 0);
+    if (id === "rick-dom") return near(6) ? 20 : 8;
+    if (id === "zaku-minelayer") return (unit.spaceMines || 0) > 0 && near(7) ? 24 : 6;
+    if (id === "oggo") return foes.filter(foe => engine.distance(unit, foe) <= 4).length >= 2 ? 14 : 4;
+    if (id === "zaku-i") return near(3) ? 10 : 4;
+    return 0;
+  }
+
+  const api = { energyValue, attackOutcomeStats, hardOn, strategicContext, strategicPrimary, attackBoostValue, damageCardValue, attacksFrom, tacticAttacksFrom, chooseAttack, positionScore, chooseMove, chooseObjectiveMove, objectiveOpportunityAt, commandTacticScore, chooseCommandTactic, chooseModeTarget, choosePushDirection, choosePullDirection, chooseUpgrade, shouldUseResponse };
   root.GA_AI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

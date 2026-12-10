@@ -102,6 +102,7 @@ Team selection offers "Composer son équipe" (build your squad), following the o
 ## Board zoom and panning
 
 - **Zoom:** pinch with two fingers (or Ctrl + mouse wheel, or a trackpad pinch). The + / − / ⤢ buttons at the top right of the board do the same.
+- **Deluxe Set Zeon AI:** these units have almost no source of Energy, so the AI attacked every activation and could no longer use Emergency Escape, Tri-Star Assault, Mine Cluster, Saturated Fire or Push Through. It now Energizes when its attack is weak and Energy unlocks one of those abilities (`A.energyValue`), counts those Responses when valuing Energy tokens and keeps Zeong's last Energy for Emergency Escape. Over 64 AI-vs-AI 5 vs 5 games the Zeon box squad wins 34% instead of 22%; Mine Cluster went from 9 to 45 uses per 32 games.
 - **Phones, 5 vs 5 maps:** the 19 × 18 boards follow the active unit: each activation centres the view on it at ×1.9 zoom or more (`phoneFollowCamera`); otherwise a hex would be about 18 pixels wide.
 - **Pan:** once zoomed in, drag to move around: one finger or the mouse in 2D; two fingers or Shift + drag in the 3D view, where one finger always rotates the board.
 - **Reset:** double-click the background to return to the whole board.

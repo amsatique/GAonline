@@ -652,7 +652,8 @@
       return;
     }
     // DX01 Zeong — Arm Mega Particle Cannon : [Before Attack Roll] dépenser 1 Énergie pour Force +2.
-    if(weapon.effect==="energyStrength2"&&attacker.energy>=1&&!weapon.energyBoostOffered){
+    // L'IA garde sa dernière Énergie pour Emergency Escape.
+    if(weapon.effect==="energyStrength2"&&attacker.energy>=(isAiTeam(attacker.team)?2:1)&&!weapon.energyBoostOffered){
       weapon.energyBoostOffered=true;
       exChoose(attacker.team,[{name:"Dépenser 1 Énergie : Force +2 pour cette attaque"}],`${weapon.name.toUpperCase()} // AVANT LE JET D’ATTAQUE`,()=>{attacker.energy-=1;weapon.tacticStrengthBonus=(weapon.tacticStrengthBonus||0)+2;addLog(`${weapon.name} : Énergie 1 dépensée — Force +2`);renderAll();afterEnergyBoost();},afterEnergyBoost);
     }else afterEnergyBoost();
@@ -6585,6 +6586,12 @@
       }
     }
     if(strategyAction==="hold"){
+      handleAction("energize");scheduleAiCallback(()=>aiFinishTurn(unit),AI_PACE.between);return;
+    }
+    // DX01 Zeon : une attaque faible cède la place à une Recharge quand l'Énergie débloque une capacité clé (A.energyValue).
+    const energyWorth=A.energyValue(state,unit,E);
+    if(energyWorth>0&&attack&&!attack.tactic&&attack.score<energyWorth){
+      addLog(`IA · ${unit.name} se recharge pour garder une capacité disponible`);
       handleAction("energize");scheduleAiCallback(()=>aiFinishTurn(unit),AI_PACE.between);return;
     }
     if(attack){
